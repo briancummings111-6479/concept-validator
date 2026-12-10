@@ -1,0 +1,229 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileUp,
+  Link2,
+  Loader2,
+  Printer,
+} from "lucide-react";
+
+interface MemoActionsBarProps {
+  conceptId: string;
+  initialShareEnabled: boolean;
+  shareToken: string;
+  initialGoogleDocUrl: string | null;
+  googleDriveConnected: boolean;
+}
+
+export function MemoActionsBar({
+  conceptId,
+  initialShareEnabled,
+  shareToken,
+  initialGoogleDocUrl,
+  googleDriveConnected,
+}: MemoActionsBarProps) {
+  const [shareEnabled, setShareEnabled] = useState(initialShareEnabled);
+  const [togglingShare, setTogglingShare] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [exportingDoc, setExportingDoc] = useState(false);
+  const [googleDocUrl, setGoogleDocUrl] = useState<string | null>(
+    initialGoogleDocUrl
+  );
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function toggleShare() {
+    setTogglingShare(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/concepts/${conceptId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shareEnabled: !shareEnabled }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to update share link.");
+      const nextState = Boolean(json.concept.shareEnabled);
+      setShareEnabled(nextState);
+      setMessage(
+        nextState
+          ? "Public read-only link enabled."
+          : "Public read-only link disabled."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Share toggle failed.");
+    } finally {
+      setTogglingShare(false);
+    }
+  }
+
+  async function copyShareUrl() {
+    const url = `${window.location.origin}/share/${shareToken}`;
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function handleExportGoogleDoc() {
+    setExportingDoc(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await fetch(`/api/concepts/${conceptId}/export/google-doc`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Google Docs export failed.");
+      }
+      setGoogleDocUrl(json.webViewLink);
+      setMessage("Exported native Google Doc to your Drive.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Google Docs export failed."
+      );
+    } finally {
+      setExportingDoc(false);
+    }
+  }
+
+  return (
+    <div className="no-print mx-auto mb-6 max-w-4xl space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <Link
+          href={`/concepts/${conceptId}`}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Workspace
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/concepts/${conceptId}/export/markdown`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download .md
+          </a>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print / Save PDF
+          </button>
+
+          {googleDriveConnected ? (
+            <button
+              type="button"
+              disabled={exportingDoc}
+              onClick={handleExportGoogleDoc}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+            >
+              {exportingDoc ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileUp className="h-3.5 w-3.5" />
+              )}
+              Export to Google Docs
+            </button>
+          ) : (
+            <Link
+              href="/settings"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
+            >
+              <FileUp className="h-3.5 w-3.5" />
+              Connect Google Drive
+            </Link>
+          )}
+
+          <button
+            type="button"
+            disabled={togglingShare}
+            onClick={toggleShare}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              shareEnabled
+                ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            {shareEnabled ? "Share Link: ON" : "Enable Share Link"}
+          </button>
+        </div>
+      </div>
+
+      {/* Active Share URL & Google Doc Banner */}
+      {(shareEnabled || googleDocUrl) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-100/70 px-4 py-2.5 text-xs">
+          {shareEnabled ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-emerald-800">
+                Read-Only Share Link:
+              </span>
+              <Link
+                href={`/share/${shareToken}`}
+                target="_blank"
+                className="font-mono text-blue-700 hover:underline"
+              >
+                /share/{shareToken}
+              </Link>
+              <button
+                type="button"
+                onClick={copyShareUrl}
+                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy URL
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {googleDocUrl && (
+            <a
+              href={googleDocUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline"
+            >
+              Open Last Exported Google Doc
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-800">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}

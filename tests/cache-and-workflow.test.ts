@@ -1,0 +1,218 @@
+import { createClient } from "@libsql/client";
+import { and, eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ensureDbReady, resetDbForTests } from "@/db";
+import { concepts, pillarRuns } from "@/db/schema";
+import {
+  SpendCapExceededError,
+  assertWithinSpendCap,
+  getCachedPayload,
+  getMonthlyDataForSeoSpendUsd,
+  purgeCache,
+  setCachedPayload,
+} from "@/lib/cache";
+import {
+  buildCarryForwardSummaries,
+  createConceptRecord,
+  getConceptById,
+  getConceptByShareToken,
+  toMemoConceptData,
+} from "@/lib/concepts";
+import {
+  renderMemoHtmlForGoogleDoc,
+  renderMemoMarkdown,
+} from "@/lib/export/memo-markdown";
+import {
+  planPillarQueries,
+  runPillarChallengerChat,
+  runPillarEvaluation,
+  runSmartIntake,
+} from "@/lib/pillars/runner";
+import { setOfflineDemoMode } from "@/lib/settings";
+import type { EvidenceItem } from "@/lib/types";
+
+beforeEach(async () => {
+  const client = createClient({ url: ":memory:" });
+  resetDbForTests(client);
+  await ensureDbReady();
+  await setOfflineDemoMode(true);
+});
+
+describe("30-day API cache & monthly spend guardrail", () => {
+  it("caches payloads, tracks monthly DataForSEO spend, and blocks when cap is exceeded", async () => {
+    const payload = { keywords: ["pt prior authorization software"] };
+    expect(
+      await getCachedPayload("dataforseo", "keywords/search_volume", payload)
+    ).toBeNull();
+
+    await setCachedPayload({
+      provider: "dataforseo",
+      endpoint: "keywords/search_volume",
+      payload,
+      requestSummary: "test keyword batch",
+      responseData: { volume: 1200, cpc: 14.5 },
+      costUsd: 1.75,
+    });
+
+    const hit = await getCachedPayload<{ volume: number; cpc: number }>(
+      "dataforseo",
+      "keywords/search_volume",
+      payload
+    );
+    expect(hit).toEqual({ volume: 1200, cpc: 14.5 });
+
+    // Force refresh bypasses cache
+    expect(
+      await getCachedPayload(
+        "dataforseo",
+        "keywords/search_volume",
+        payload,
+        true
+      )
+    ).toBeNull();
+
+    // Spend tracking sums DataForSEO costs for current month
+    expect(await getMonthlyDataForSeoSpendUsd()).toBeCloseTo(1.75, 4);
+    await expect(assertWithinSpendCap(0.2, 2.0)).resolves.toBeUndefined();
+    await expect(assertWithinSpendCap(0.5, 2.0)).rejects.toBeInstanceOf(
+      SpendCapExceededError
+    );
+
+    const purged = await purgeCache("all");
+    expect(purged).toBe(1);
+    expect(await getMonthlyDataForSeoSpendUsd()).toBe(0);
+  });
+});
+
+describe("offline 7-pillar validation workflow & founder judgment persistence", () => {
+  it("runs intake, preserves founder field notes across re-runs, carries judgment to Pillar 7, and renders exports", async () => {
+    const intake = await runSmartIntake({
+      rawNotes:
+        "AI prior-auth & denial guard service for independent outpatient PT clinics.",
+      history: [],
+    });
+    expect(intake.draft_brief.target_customer.length).toBeGreaterThan(10);
+
+    const created = await createConceptRecord({
+      title: intake.suggested_title,
+      rawIntakeText: "Test raw pitch",
+      businessArchetype: intake.detected_archetype,
+      brief: intake.draft_brief,
+    });
+    expect(created.pillars).toHaveLength(7);
+
+    // Run Pillar 1 (Founder Fit)
+    const p1Res = await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 1,
+      founderContextInput: "I know 3 clinic directors in Missouri.",
+    });
+    expect(p1Res.offlineModeUsed).toBe(true);
+    expect(p1Res.actualDataForSeoCost).toBe(0);
+
+    // Plan and run Pillar 3 (Deep Customer Truth)
+    const plan3 = await planPillarQueries({
+      concept: created,
+      pillarNumber: 3,
+      founderContextInput: "Clinic owners complain about unpaid 4th visits.",
+    });
+    expect(plan3.subreddits?.length).toBeGreaterThan(0);
+
+    await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 3,
+    });
+
+    // Inject a Founder Field Note + override score + mitigate a red flag on Pillar 3
+    const db = await ensureDbReady();
+    const afterP3 = (await getConceptById(created.id))!;
+    const p3 = afterP3.pillars.find((p) => p.pillarNumber === 3)!;
+    const fieldNote: EvidenceItem = {
+      id: "founder-note-test-1",
+      quote_or_fact:
+        "Interviewed Kansas City PT owner: loses ~$2,400/mo on missed re-auths.",
+      source_type: "founder_field_note",
+      source_label: "Founder Discovery Call #1",
+      created_at: new Date().toISOString(),
+    };
+    const updatedFlags = p3.redFlags.map((rf, idx) =>
+      idx === 0
+        ? {
+            ...rf,
+            disposition: "mitigated" as const,
+            founder_note: "Validated willingness to pay in call #1.",
+          }
+        : rf
+    );
+    await db
+      .update(pillarRuns)
+      .set({
+        evidenceBundleJson: JSON.stringify([fieldNote, ...p3.evidence]),
+        redFlagsJson: JSON.stringify(updatedFlags),
+        operatorTakeawayMd: "Pain is concrete and quantifiable.",
+        founderScoreOverride: 88,
+        overrideReason: "Direct clinic owner interviews confirmed WTP",
+      })
+      .where(
+        and(
+          eq(pillarRuns.conceptId, created.id),
+          eq(pillarRuns.pillarNumber, 3)
+        )
+      );
+
+    // Re-running Pillar 3 MUST preserve Founder Field Notes and prior flag dispositions
+    await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 3,
+    });
+    const afterRerun = (await getConceptById(created.id))!;
+    const p3Rerun = afterRerun.pillars.find((p) => p.pillarNumber === 3)!;
+    expect(
+      p3Rerun.evidence.some((e) => e.id === "founder-note-test-1")
+    ).toBe(true);
+    if (p3Rerun.redFlags.length > 0) {
+      expect(p3Rerun.redFlags[0].disposition).toBe("mitigated");
+    }
+
+    // Carry-forward summary must include founder field notes and override
+    const carryForward = buildCarryForwardSummaries(afterRerun, 7);
+    const cfP3 = carryForward.find((c) => c.pillar_number === 3)!;
+    expect(cfP3.founder_score_override).toBe(88);
+    expect(cfP3.founder_field_notes).toHaveLength(1);
+
+    // Run Pillar 7 & Challenger Chat in offline mode
+    await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 7,
+    });
+    const refreshedForChat = (await getConceptById(created.id))!;
+    const chatReply = await runPillarChallengerChat({
+      concept: refreshedForChat,
+      pillarNumber: 3,
+      history: [],
+      userMessage: "Attack my biggest blind spot here.",
+    });
+    expect(chatReply.length).toBeGreaterThan(20);
+
+    // Public share link is hidden until explicitly enabled
+    expect(await getConceptByShareToken(created.shareToken)).toBeNull();
+    await db
+      .update(concepts)
+      .set({ shareEnabled: true, founderVerdict: "GO", founderConvictionMemo: "Strong unit economics and direct access." })
+      .where(eq(concepts.id, created.id));
+    const shared = await getConceptByShareToken(created.shareToken);
+    expect(shared).not.toBeNull();
+    expect(shared!.founderVerdict).toBe("GO");
+
+    // Markdown & Google Doc HTML render cleanly with founder judgment & field notes
+    const md = renderMemoMarkdown(toMemoConceptData(shared!));
+    expect(md).toContain("Founder Conviction Memo");
+    expect(md).toContain("Interviewed Kansas City PT owner");
+    expect(md).toContain("Pain is concrete and quantifiable.");
+    expect(md).toContain("18-Month Pre-Mortem Failure Audit");
+
+    const html = renderMemoHtmlForGoogleDoc(toMemoConceptData(shared!));
+    expect(html).toContain("<h1>");
+    expect(html).toContain("Interviewed Kansas City PT owner");
+  });
+});

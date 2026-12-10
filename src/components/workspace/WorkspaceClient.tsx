@@ -1,0 +1,1149 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  CircleDot,
+  FileText,
+  GitBranch,
+  HelpCircle,
+  MessageSquareWarning,
+  Save,
+  ShieldAlert,
+  Split,
+} from "lucide-react";
+import type { HydratedConcept, HydratedPillar } from "@/lib/concepts";
+import {
+  ARCHETYPE_LABELS,
+  PILLAR_DEFINITIONS,
+  PILLAR_TITLES,
+  getPillarDefinition,
+} from "@/lib/pillars/definitions";
+import type {
+  BusinessArchetype,
+  ConceptBrief,
+  ConceptStatus,
+  DataGapItem,
+  FlagDisposition,
+  FounderConviction,
+  Pillar7Synthesis,
+  RedFlagItem,
+  ScorecardWeights,
+  VerdictValue,
+  WedgeCandidate,
+} from "@/lib/types";
+import { QueryPreviewPanel } from "./QueryPreviewPanel";
+import { EvidenceTabsPanel } from "./EvidenceTabsPanel";
+import { FounderJudgmentPanel } from "./FounderJudgmentPanel";
+import { Pillar7Panel } from "./Pillar7Panel";
+import { ChallengerDrawer } from "./ChallengerDrawer";
+
+interface WorkspaceClientProps {
+  initialConcept: HydratedConcept;
+  offlineDemoMode: boolean;
+  initialPillar?: number;
+}
+
+const ORIGIN_BADGE: Record<
+  "external_evidence" | "founder_assumption" | "mixed",
+  { label: string; cls: string }
+> = {
+  external_evidence: {
+    label: "External Evidence",
+    cls: "border-blue-200 bg-blue-50 text-blue-800",
+  },
+  founder_assumption: {
+    label: "Founder Assumption",
+    cls: "border-violet-200 bg-violet-50 text-violet-900",
+  },
+  mixed: {
+    label: "Evidence + Founder Judgment",
+    cls: "border-amber-200 bg-amber-50 text-amber-900",
+  },
+};
+
+function statusLabel(status: ConceptStatus): string {
+  const map: Record<ConceptStatus, string> = {
+    backlog: "Backlog",
+    in_progress: "In Progress",
+    go: "GO",
+    pivot: "PIVOT",
+    no_go: "NO-GO",
+  };
+  return map[status] || status;
+}
+
+function statusPillCls(status: ConceptStatus): string {
+  switch (status) {
+    case "go":
+      return "bg-emerald-100 text-emerald-900";
+    case "pivot":
+      return "bg-amber-100 text-amber-900";
+    case "no_go":
+      return "bg-red-100 text-red-900";
+    case "backlog":
+      return "bg-slate-100 text-slate-700";
+    default:
+      return "bg-blue-100 text-blue-900";
+  }
+}
+
+export function WorkspaceClient({
+  initialConcept,
+  offlineDemoMode,
+  initialPillar = 1,
+}: WorkspaceClientProps) {
+  const router = useRouter();
+  const [concept, setConcept] = useState<HydratedConcept>(initialConcept);
+  const [activeStep, setActiveStep] = useState<number>(
+    initialPillar >= 0 && initialPillar <= 7 ? initialPillar : 1
+  );
+  const [challengerOpen, setChallengerOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [toastMsg, setToastMsg] = useState("");
+  const [forkedLink, setForkedLink] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+
+  // Step 0 inline edit state
+  const [editTitle, setEditTitle] = useState(initialConcept.title);
+  const [editStatus, setEditStatus] = useState<ConceptStatus>(
+    initialConcept.status
+  );
+  const [editArchetype, setEditArchetype] = useState<BusinessArchetype>(
+    initialConcept.businessArchetype
+  );
+  const [editBrief, setEditBrief] = useState<ConceptBrief>(
+    initialConcept.brief ?? {
+      target_customer: "",
+      core_problem_hypothesis: "",
+      delivery_mechanism: "",
+      monetization_model: "",
+      founder_background: "",
+    }
+  );
+  const [editOverrideText, setEditOverrideText] = useState(
+    initialConcept.founderOverrideText ?? ""
+  );
+  const [savingBrief, setSavingBrief] = useState(false);
+
+  // Inline note drafts for red flags & data gaps
+  const [flagNotes, setFlagNotes] = useState<Record<string, string>>({});
+  const [gapNotes, setGapNotes] = useState<Record<string, string>>({});
+  const [busyAction, setBusyAction] = useState(false);
+
+  const activePillar: HydratedPillar | null =
+    activeStep >= 1
+      ? concept.pillars.find((p) => p.pillarNumber === activeStep) ?? null
+      : null;
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((cur) => (cur === msg ? "" : cur));
+    }, 5000);
+  }
+
+  function syncStep0FromConcept(next: HydratedConcept) {
+    setEditTitle(next.title);
+    setEditStatus(next.status);
+    setEditArchetype(next.businessArchetype);
+    setEditBrief(
+      next.brief ?? {
+        target_customer: "",
+        core_problem_hypothesis: "",
+        delivery_mechanism: "",
+        monetization_model: "",
+        founder_background: "",
+      }
+    );
+    setEditOverrideText(next.founderOverrideText ?? "");
+  }
+
+  async function patchConcept(body: Record<string, unknown>) {
+    setErrorMsg("");
+    const res = await fetch(`/api/concepts/${concept.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      const msg = json.error || "Failed to update concept.";
+      setErrorMsg(msg);
+      throw new Error(msg);
+    }
+    const next = json.concept as HydratedConcept;
+    setConcept(next);
+    syncStep0FromConcept(next);
+    return next;
+  }
+
+  async function patchPillarJudgment(
+    pillarNumber: number,
+    body: Record<string, unknown>
+  ) {
+    setErrorMsg("");
+    const res = await fetch(
+      `/api/concepts/${concept.id}/pillars/${pillarNumber}/judgment`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      const msg = json.error || "Failed to save pillar judgment.";
+      setErrorMsg(msg);
+      throw new Error(msg);
+    }
+    const next = json.concept as HydratedConcept;
+    setConcept(next);
+    return next;
+  }
+
+  async function handleSaveStep0() {
+    setSavingBrief(true);
+    try {
+      await patchConcept({
+        title: editTitle,
+        status: editStatus,
+        businessArchetype: editArchetype,
+        brief: editBrief,
+        founderOverrideText: editOverrideText || null,
+      });
+      showToast("Concept brief saved.");
+    } finally {
+      setSavingBrief(false);
+    }
+  }
+
+  async function handleAdoptWedge(wedge: WedgeCandidate) {
+    setBusyAction(true);
+    try {
+      const nextBrief: ConceptBrief = {
+        ...(concept.brief ?? editBrief),
+        target_customer: wedge.target_customer,
+        delivery_mechanism: wedge.delivery_and_monetization,
+      };
+      await patchConcept({
+        title: wedge.name,
+        brief: nextBrief,
+      });
+      showToast(`Adopted "${wedge.name}" as the primary concept wedge.`);
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function handleForkWedgeToBacklog(wedge: WedgeCandidate) {
+    setBusyAction(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(`/api/concepts/${concept.id}/fork`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "wedge_split",
+          title: wedge.name,
+          status: "backlog",
+          briefOverride: {
+            target_customer: wedge.target_customer,
+            delivery_mechanism: wedge.delivery_and_monetization,
+          },
+          rawIntakeNote: `Split from "${concept.title}" during Pillar 1 Wedge Check. Why distinct: ${wedge.why_distinct}`,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save wedge.");
+      const forked = json.concept as HydratedConcept;
+      setForkedLink({ id: forked.id, title: forked.title });
+      showToast(`Saved "${forked.title}" to Portfolio Backlog.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to fork wedge."
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function handleForkPivot(suggestion?: string) {
+    setBusyAction(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(`/api/concepts/${concept.id}/fork`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "pivot_v2",
+          title: `${concept.title} (Pivot v2)`,
+          status: "in_progress",
+          briefOverride: suggestion
+            ? {
+                core_problem_hypothesis: `${
+                  concept.brief?.core_problem_hypothesis ?? ""
+                }\n\nPivot Direction: ${suggestion}`.trim(),
+              }
+            : undefined,
+          rawIntakeNote: suggestion
+            ? `Pivot v2 forked from "${concept.title}". Pivot thesis: ${suggestion}`
+            : undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to fork pivot.");
+      const forked = json.concept as HydratedConcept;
+      router.push(`/concepts/${forked.id}`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to fork pivot."
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function updateRedFlag(
+    flag: RedFlagItem,
+    disposition: FlagDisposition,
+    noteOverride?: string
+  ) {
+    if (!activePillar) return;
+    const note =
+      noteOverride !== undefined
+        ? noteOverride
+        : (flagNotes[flag.id] ?? flag.founder_note ?? "");
+    const nextFlags = activePillar.redFlags.map((f) =>
+      f.id === flag.id
+        ? { ...f, disposition, founder_note: note.trim() || undefined }
+        : f
+    );
+    await patchPillarJudgment(activePillar.pillarNumber, {
+      redFlags: nextFlags,
+    });
+    showToast(`Red flag marked "${disposition}". Scorecard updated.`);
+  }
+
+  async function updateDataGap(
+    gap: DataGapItem,
+    disposition: FlagDisposition,
+    noteOverride?: string
+  ) {
+    if (!activePillar) return;
+    const note =
+      noteOverride !== undefined
+        ? noteOverride
+        : (gapNotes[gap.id] ?? gap.founder_note ?? "");
+    const nextGaps = activePillar.dataGaps.map((g) =>
+      g.id === gap.id
+        ? { ...g, disposition, founder_note: note.trim() || undefined }
+        : g
+    );
+    await patchPillarJudgment(activePillar.pillarNumber, {
+      dataGaps: nextGaps,
+    });
+    showToast(`Data gap marked "${disposition}".`);
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-[1440px] flex-col lg:flex-row">
+      {/* ZONE 1: Left Pillar Stepper Rail */}
+      <aside className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-72 lg:border-r lg:border-b-0">
+        <div className="sticky top-14 flex flex-col gap-4 p-4 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+          {/* Concept Identity Header */}
+          <div className="space-y-2 border-b border-slate-100 pb-3">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-sm font-bold leading-snug text-slate-900">
+                {concept.title}
+              </h1>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
+                  concept.status
+                )}`}
+              >
+                {statusLabel(concept.status)}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {ARCHETYPE_LABELS[concept.businessArchetype]}
+            </div>
+
+            {/* Dual Score Mini-Bar */}
+            <div className="grid grid-cols-2 gap-1.5 pt-1 text-center">
+              <div className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
+                <div className="text-[10px] font-medium text-slate-500">
+                  AI Baseline
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {concept.scorecard.total_scored_weight > 0
+                    ? concept.scorecard.ai_baseline_score
+                    : "—"}
+                </div>
+              </div>
+              <div className="rounded-md border border-violet-200 bg-violet-50/70 px-2 py-1.5">
+                <div className="text-[10px] font-medium text-violet-800">
+                  Founder Adj.
+                </div>
+                <div className="text-sm font-bold text-violet-950">
+                  {concept.scorecard.total_scored_weight > 0
+                    ? concept.scorecard.adjusted_score
+                    : "—"}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Stepper Navigation (Non-Blocking) */}
+          <nav className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setActiveStep(0)}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                activeStep === 0
+                  ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span>0. Concept Brief</span>
+              </span>
+              <span className="text-[10px] text-slate-400">Edit</span>
+            </button>
+
+            {PILLAR_DEFINITIONS.map((def) => {
+              const p = concept.pillars.find(
+                (item) => item.pillarNumber === def.number
+              );
+              const effScore =
+                p?.founderScoreOverride ?? p?.aiScore ?? null;
+              const isOverridden = p?.founderScoreOverride !== null && p?.founderScoreOverride !== undefined;
+              const activeFatals =
+                p?.redFlags.filter(
+                  (f) => f.severity === "fatal" && f.disposition === "active"
+                ).length ?? 0;
+              const activeWarns =
+                p?.redFlags.filter(
+                  (f) => f.severity === "warning" && f.disposition === "active"
+                ).length ?? 0;
+
+              return (
+                <button
+                  key={def.number}
+                  type="button"
+                  onClick={() => setActiveStep(def.number)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                    activeStep === def.number
+                      ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {p?.status === "reviewed" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    ) : p?.status === "draft" ? (
+                      <CircleDot className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                    ) : (
+                      <Circle className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                    )}
+                    <span className="truncate">
+                      {def.number}. {def.shortTitle}
+                    </span>
+                  </span>
+
+                  <span className="flex shrink-0 items-center gap-1">
+                    {activeFatals > 0 && (
+                      <span
+                        className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-bold text-red-800"
+                        title={`${activeFatals} active fatal flag(s)`}
+                      >
+                        !
+                      </span>
+                    )}
+                    {activeFatals === 0 && activeWarns > 0 && (
+                      <span
+                        className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800"
+                        title={`${activeWarns} active warning(s)`}
+                      >
+                        {activeWarns}
+                      </span>
+                    )}
+                    {def.number <= 6 && effScore !== null && (
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          isOverridden
+                            ? "bg-violet-100 text-violet-900"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                        title={
+                          isOverridden
+                            ? `Founder Override (AI was ${p?.aiScore})`
+                            : "AI Evidence Score"
+                        }
+                      >
+                        {effScore}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Secondary Actions */}
+          <div className="space-y-2 border-t border-slate-100 pt-3">
+            <Link
+              href={`/concepts/${concept.id}/memo`}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Investor Memo &amp; Exports
+            </Link>
+            <button
+              type="button"
+              disabled={busyAction}
+              onClick={() => handleForkPivot()}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              Fork as Pivot v2
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ZONE 2: Center Evidence & Judgment Canvas */}
+      <main className="min-w-0 flex-1 bg-slate-50/50 p-4 sm:p-6">
+        <div className="mx-auto max-w-4xl space-y-5">
+          {/* Active Step Header */}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase">
+                {activeStep === 0
+                  ? "Step 0 · Framing"
+                  : `Pillar ${activeStep} of 7`}
+              </div>
+              <h2 className="mt-0.5 text-xl font-bold text-slate-900">
+                {PILLAR_TITLES[activeStep]}
+              </h2>
+              {activeStep >= 1 && (
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {getPillarDefinition(activeStep).subtitle}
+                </p>
+              )}
+            </div>
+
+            {activeStep >= 1 && (
+              <button
+                type="button"
+                onClick={() => setChallengerOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition ${
+                  challengerOpen
+                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <MessageSquareWarning className="h-4 w-4 text-amber-700" />
+                {challengerOpen ? "Hide Challenger" : "AI Challenger"}
+              </button>
+            )}
+          </div>
+
+          {/* Alerts / Toasts */}
+          {errorMsg && (
+            <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+              <span>{errorMsg}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMsg("")}
+                className="font-semibold hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {toastMsg && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
+              <span>{toastMsg}</span>
+              {forkedLink && (
+                <Link
+                  href={`/concepts/${forkedLink.id}`}
+                  className="underline hover:text-emerald-700"
+                >
+                  Open &ldquo;{forkedLink.title}&rdquo; &rarr;
+                </Link>
+              )}
+            </div>
+          )}
+
+          {/* STEP 0: Concept Brief & Archetype Inline Editor */}
+          {activeStep === 0 && (
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Concept Title
+                  </label>
+                  <input
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Business Archetype (Controls Adaptive Pillar 5)
+                  </label>
+                  <select
+                    value={editArchetype}
+                    onChange={(e) =>
+                      setEditArchetype(e.target.value as BusinessArchetype)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    {Object.entries(ARCHETYPE_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Portfolio Status
+                  </label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) =>
+                      setEditStatus(e.target.value as ConceptStatus)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    <option value="backlog">Backlog</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="go">GO</option>
+                    <option value="pivot">PIVOT</option>
+                    <option value="no_go">NO-GO</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-slate-100 pt-4">
+                {(
+                  [
+                    { key: "target_customer", label: "Target Customer" },
+                    {
+                      key: "core_problem_hypothesis",
+                      label: "Core Problem Hypothesis",
+                    },
+                    { key: "delivery_mechanism", label: "Delivery Mechanism" },
+                    { key: "monetization_model", label: "Monetization Model" },
+                    {
+                      key: "founder_background",
+                      label: "Concept-Specific Founder Background",
+                    },
+                  ] as const
+                ).map((field) => (
+                  <div key={field.key}>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {field.label}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editBrief[field.key]}
+                      onChange={(e) =>
+                        setEditBrief({
+                          ...editBrief,
+                          [field.key]: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                ))}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-violet-900">
+                    Concept-Level Founder Overrides &amp; Constraints (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editOverrideText}
+                    onChange={(e) => setEditOverrideText(e.target.value)}
+                    placeholder="Override global Founder Profile constraints for this specific idea (e.g., partner will handle cold outbound, $10k dedicated budget)..."
+                    className="w-full rounded-lg border border-violet-200 bg-violet-50/30 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  disabled={savingBrief}
+                  onClick={handleSaveStep0}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {savingBrief ? "Saving..." : "Save Brief"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800"
+                >
+                  Continue to Pillar 1
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* PILLARS 1-7 */}
+          {activeStep >= 1 && activePillar && (
+            <>
+              {/* Pre-Run Founder Context + Editable Query Preview + Run Trigger */}
+              <QueryPreviewPanel
+                conceptId={concept.id}
+                def={getPillarDefinition(activeStep)}
+                initialContext={activePillar.founderContextInput ?? ""}
+                initialPlan={
+                  activePillar.proposedQueries ?? activePillar.executedQueries
+                }
+                hasSynthesis={Boolean(activePillar.synthesis)}
+                offlineDemoMode={offlineDemoMode}
+                onSaveContext={async (ctx) => {
+                  await patchPillarJudgment(activeStep, {
+                    founderContextInput: ctx,
+                  });
+                  showToast("Founder context saved.");
+                }}
+                onRunComplete={(payload) => {
+                  const nextConcept = payload.concept as HydratedConcept;
+                  setConcept(nextConcept);
+                  const costStr = payload.offlineModeUsed
+                    ? "Offline Demo ($0)"
+                    : `DataForSEO $${Number(payload.actualDataForSeoCost || 0).toFixed(3)}`;
+                  showToast(`Pillar ${activeStep} completed (${costStr}).`);
+                }}
+                onError={(msg) => setErrorMsg(msg)}
+              />
+
+              {/* Pillar 1 Wedge-Split Checkpoint Banner */}
+              {activeStep === 1 &&
+                activePillar.synthesis?.wedge_split_detected &&
+                activePillar.synthesis.wedge_candidates &&
+                activePillar.synthesis.wedge_candidates.length > 0 && (
+                  <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-5 shadow-2xs">
+                    <div className="flex items-start gap-2.5">
+                      <Split className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
+                      <div>
+                        <h3 className="text-sm font-bold text-amber-950">
+                          Wedge-Split Checkpoint: Multiple Distinct Businesses
+                          Detected
+                        </h3>
+                        <p className="mt-0.5 text-xs text-amber-900">
+                          Trying to validate two different buyers or business
+                          models in one run muddies your scores. Adopt one
+                          primary wedge now and save the others to your
+                          Portfolio Backlog to test next.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {activePillar.synthesis.wedge_candidates.map((w) => (
+                        <div
+                          key={w.id}
+                          className={`flex flex-col justify-between rounded-lg border bg-white p-3.5 text-xs ${
+                            w.recommended
+                              ? "border-amber-400 ring-1 ring-amber-200"
+                              : "border-slate-200"
+                          }`}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-slate-900">
+                                {w.name}
+                              </span>
+                              {w.recommended && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                  Recommended Primary
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-700">
+                              <strong>Buyer:</strong> {w.target_customer}
+                            </p>
+                            <p className="text-slate-700">
+                              <strong>Delivery:</strong>{" "}
+                              {w.delivery_and_monetization}
+                            </p>
+                            <p className="text-slate-500">{w.why_distinct}</p>
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">
+                            <button
+                              type="button"
+                              disabled={busyAction}
+                              onClick={() => handleAdoptWedge(w)}
+                              className="rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                            >
+                              Adopt as Primary Wedge
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction}
+                              onClick={() => handleForkWedgeToBacklog(w)}
+                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              Save to Backlog
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {/* Pillar 7 Specialized Panel */}
+              {activeStep === 7 && (
+                <Pillar7Panel
+                  concept={concept}
+                  synthesis={
+                    (activePillar.synthesis as Pillar7Synthesis | null) ?? null
+                  }
+                  onJumpToPillar={(num) => setActiveStep(num)}
+                  onSaveWeights={async (weights: ScorecardWeights) => {
+                    await patchConcept({ scorecardWeights: weights });
+                    showToast("Scorecard weights normalized and saved.");
+                  }}
+                  onSaveFinalDecision={async (
+                    verdict: VerdictValue,
+                    convictionMemo: string
+                  ) => {
+                    await patchConcept({
+                      founderVerdict: verdict,
+                      founderConvictionMemo: convictionMemo,
+                    });
+                    showToast(
+                      `Official Founder Call (${verdict}) recorded.`
+                    );
+                  }}
+                  onForkPivot={handleForkPivot}
+                />
+              )}
+
+              {/* Structured AI Synthesis Card */}
+              {activePillar.synthesis && (
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      {activePillar.synthesis.headline}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                      {activePillar.synthesis.summary}
+                    </p>
+                  </div>
+
+                  {activePillar.synthesis.key_findings &&
+                    activePillar.synthesis.key_findings.length > 0 && (
+                      <div className="space-y-3 border-t border-slate-100 pt-4">
+                        {activePillar.synthesis.key_findings.map(
+                          (section, idx) => {
+                            const origin =
+                              ORIGIN_BADGE[section.external_vs_founder] ??
+                              ORIGIN_BADGE.mixed;
+                            return (
+                              <div
+                                key={idx}
+                                className="rounded-lg border border-slate-200 bg-slate-50/50 p-4"
+                              >
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                  <h4 className="text-xs font-bold text-slate-900">
+                                    {section.heading}
+                                  </h4>
+                                  <span
+                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${origin.cls}`}
+                                  >
+                                    {origin.label}
+                                  </span>
+                                </div>
+                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-700">
+                                  {(section.bullets ?? []).map((b, bIdx) => (
+                                    <li key={bIdx}>{b}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            );
+                          }
+                        )}
+                      </div>
+                    )}
+                </div>
+              )}
+
+              {/* Red Flags & [DATA GAP] Dispositions */}
+              {(activePillar.redFlags.length > 0 ||
+                activePillar.dataGaps.length > 0) && (
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Red Flags &amp; Data Gaps — Founder Dispositions
+                    </h3>
+                    <span className="text-[11px] text-slate-500">
+                      Mitigating or dismissing a fatal flag updates the
+                      Founder-Adjusted score
+                    </span>
+                  </div>
+
+                  {/* Red Flags */}
+                  {activePillar.redFlags.length > 0 && (
+                    <div className="space-y-3">
+                      {activePillar.redFlags.map((flag) => {
+                        const isFatal = flag.severity === "fatal";
+                        const noteVal =
+                          flagNotes[flag.id] ?? flag.founder_note ?? "";
+                        return (
+                          <div
+                            key={flag.id}
+                            className={`rounded-lg border p-3.5 text-xs ${
+                              flag.disposition !== "active"
+                                ? "border-emerald-200 bg-emerald-50/30"
+                                : isFatal
+                                  ? "border-red-300 bg-red-50/40"
+                                  : "border-amber-200 bg-amber-50/40"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                {isFatal ? (
+                                  <ShieldAlert className="h-4 w-4 shrink-0 text-red-700" />
+                                ) : (
+                                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                                )}
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                    isFatal
+                                      ? "bg-red-100 text-red-900"
+                                      : "bg-amber-100 text-amber-900"
+                                  }`}
+                                >
+                                  {flag.severity}
+                                </span>
+                                <span className="font-semibold text-slate-900">
+                                  {flag.title}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                {(
+                                  ["active", "mitigated", "dismissed"] as const
+                                ).map((disp) => (
+                                  <button
+                                    key={disp}
+                                    type="button"
+                                    onClick={() => updateRedFlag(flag, disp)}
+                                    className={`rounded px-2 py-0.5 text-[11px] font-medium capitalize transition ${
+                                      flag.disposition === disp
+                                        ? disp === "active"
+                                          ? "bg-slate-900 text-white"
+                                          : "bg-emerald-700 text-white"
+                                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    {disp}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <p className="mt-1.5 leading-relaxed text-slate-700">
+                              {flag.detail}
+                            </p>
+
+                            <div className="mt-2.5 flex gap-2">
+                              <input
+                                type="text"
+                                value={noteVal}
+                                onChange={(e) =>
+                                  setFlagNotes({
+                                    ...flagNotes,
+                                    [flag.id]: e.target.value,
+                                  })
+                                }
+                                placeholder="Founder mitigation plan or why you disagree with this flag..."
+                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateRedFlag(
+                                    flag,
+                                    flag.disposition,
+                                    noteVal
+                                  )
+                                }
+                                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                              >
+                                Save Note
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Data Gaps */}
+                  {activePillar.dataGaps.length > 0 && (
+                    <div className="space-y-3 border-t border-slate-100 pt-3">
+                      <div className="text-xs font-semibold text-slate-700">
+                        Explicit [DATA GAP] Items (Missing Public Data)
+                      </div>
+                      {activePillar.dataGaps.map((gap) => {
+                        const noteVal =
+                          gapNotes[gap.id] ?? gap.founder_note ?? "";
+                        return (
+                          <div
+                            key={gap.id}
+                            className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <HelpCircle className="h-4 w-4 shrink-0 text-slate-500" />
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
+                                  DATA GAP
+                                </span>
+                                <span className="font-semibold text-slate-900">
+                                  {gap.topic}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                {(
+                                  ["active", "mitigated", "dismissed"] as const
+                                ).map((disp) => (
+                                  <button
+                                    key={disp}
+                                    type="button"
+                                    onClick={() => updateDataGap(gap, disp)}
+                                    className={`rounded px-2 py-0.5 text-[11px] font-medium capitalize transition ${
+                                      gap.disposition === disp
+                                        ? disp === "active"
+                                          ? "bg-slate-900 text-white"
+                                          : "bg-emerald-700 text-white"
+                                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    {disp}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <p className="mt-1.5 text-slate-700">
+                              {gap.reason}
+                            </p>
+                            <p className="mt-1 text-slate-600">
+                              <strong>Suggested Manual Check:</strong>{" "}
+                              {gap.suggested_manual_check}
+                            </p>
+                            <div className="mt-2.5 flex gap-2">
+                              <input
+                                type="text"
+                                value={noteVal}
+                                onChange={(e) =>
+                                  setGapNotes({
+                                    ...gapNotes,
+                                    [gap.id]: e.target.value,
+                                  })
+                                }
+                                placeholder="Log manual check result or founder note..."
+                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateDataGap(gap, gap.disposition, noteVal)
+                                }
+                                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                              >
+                                Save Note
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Founder Judgment & Pillar Call Panel (for Pillars 1-6) */}
+              {activeStep >= 1 && activeStep <= 6 && (
+                <FounderJudgmentPanel
+                  pillarNumber={activeStep}
+                  aiScore={activePillar.aiScore}
+                  aiRationale={
+                    activePillar.synthesis?.ai_score_rationale ?? null
+                  }
+                  initialTakeaway={activePillar.operatorTakeawayMd ?? ""}
+                  initialConviction={activePillar.founderConviction}
+                  initialOverride={activePillar.founderScoreOverride}
+                  initialOverrideReason={activePillar.overrideReason ?? ""}
+                  status={activePillar.status}
+                  onSaveJudgment={async (payload: {
+                    operatorTakeawayMd: string;
+                    founderConviction: FounderConviction;
+                    founderScoreOverride: number | null;
+                    overrideReason: string | null;
+                    status?: "draft" | "reviewed";
+                  }) => {
+                    await patchPillarJudgment(activeStep, payload);
+                    showToast(`Pillar ${activeStep} founder judgment saved.`);
+                  }}
+                  onGoNext={() => {
+                    if (activeStep < 7) setActiveStep(activeStep + 1);
+                  }}
+                />
+              )}
+
+              {/* Raw Evidence & Founder Field Notes Panel */}
+              <EvidenceTabsPanel
+                evidence={activePillar.evidence}
+                onAddFieldNote={async (note) => {
+                  await patchPillarJudgment(activeStep, {
+                    addFieldNote: note,
+                  });
+                  showToast("Founder field note added to evidence.");
+                }}
+                onRemoveEvidence={async (evidenceId) => {
+                  await patchPillarJudgment(activeStep, {
+                    removeEvidenceId: evidenceId,
+                  });
+                  showToast("Field note removed.");
+                }}
+              />
+            </>
+          )}
+        </div>
+      </main>
+
+      {/* ZONE 3: Collapsible Right AI Challenger Drawer */}
+      <ChallengerDrawer
+        conceptId={concept.id}
+        pillarNumber={activeStep >= 1 ? activeStep : 1}
+        open={challengerOpen && activeStep >= 1}
+        onClose={() => setChallengerOpen(false)}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,211 @@
+export type ConceptStatus = "backlog" | "in_progress" | "go" | "pivot" | "no_go";
+export type VerdictValue = "GO" | "PIVOT" | "NO-GO";
+export type ForkReason = "wedge_split" | "pivot_v2" | null;
+export type PillarStatus = "ready" | "draft" | "reviewed";
+export type FounderConviction = "high" | "uncertain" | "red_flag" | null;
+export type RedFlagSeverity = "warning" | "fatal";
+export type FlagDisposition = "active" | "mitigated" | "dismissed";
+
+export type BusinessArchetype =
+  | "b2b_ops_mso"
+  | "ai_saas"
+  | "service_agency"
+  | "marketplace_directory"
+  | "info_community"
+  | "other";
+
+export interface SalesWillingnessProfile {
+  passive_affiliate_ads: boolean;
+  inbound_self_serve: boolean;
+  warm_network_outreach: boolean;
+  cold_outbound_sales: boolean;
+  high_touch_enterprise: boolean;
+}
+
+export interface FounderProfile {
+  name: string;
+  skills_summary: string;
+  domain_networks: string;
+  time_budget_hours_wk: number;
+  capital_budget_usd: number;
+  sales_willingness: SalesWillingnessProfile;
+  hard_constraints: string;
+}
+
+export interface ConceptBrief {
+  target_customer: string;
+  core_problem_hypothesis: string;
+  delivery_mechanism: string;
+  monetization_model: string;
+  founder_background: string;
+}
+
+export interface ScorecardWeights {
+  1: number;
+  2: number;
+  3: number;
+  4: number;
+  5: number;
+  6: number;
+}
+
+export const DEFAULT_SCORECARD_WEIGHTS: ScorecardWeights = {
+  1: 15, // Founder-Market Fit
+  2: 10, // Market Timing
+  3: 25, // Deep Customer Truth
+  4: 15, // Competition & 10X Wedge
+  5: 20, // Economic Viability & Adaptive Leverage
+  6: 15, // Distribution & Platform Risk
+};
+
+export const DEFAULT_FOUNDER_PROFILE: FounderProfile = {
+  name: "Founder",
+  skills_summary:
+    "Applied AI engineering, process architecture, full-stack web apps, operations workflows, and business systems.",
+  domain_networks: "",
+  time_budget_hours_wk: 15,
+  capital_budget_usd: 2500,
+  sales_willingness: {
+    passive_affiliate_ads: true,
+    inbound_self_serve: true,
+    warm_network_outreach: true,
+    cold_outbound_sales: false,
+    high_touch_enterprise: false,
+  },
+  hard_constraints:
+    "Prefer lean build-vs-integrate architectures that validate willingness to pay within 14 days before building heavy infrastructure.",
+};
+
+export type EvidenceSourceType =
+  | "arctic_shift_reddit"
+  | "dataforseo_serp"
+  | "dataforseo_metrics"
+  | "gemini_web_grounding"
+  | "founder_field_note";
+
+export interface EvidenceItem {
+  id: string;
+  quote_or_fact: string;
+  source_type: EvidenceSourceType;
+  source_url?: string;
+  source_label: string;
+  metadata?: Record<string, string | number | boolean | null>;
+  created_at: string;
+}
+
+export interface RedFlagItem {
+  id: string;
+  title: string;
+  detail: string;
+  severity: RedFlagSeverity;
+  disposition: FlagDisposition;
+  founder_note?: string;
+}
+
+export interface DataGapItem {
+  id: string;
+  topic: string;
+  reason: string;
+  suggested_manual_check: string;
+  disposition: FlagDisposition;
+  founder_note?: string;
+}
+
+export interface PillarQueryPlan {
+  subreddits?: string[];
+  reddit_queries?: string[];
+  reddit_lookback?: "1y" | "2y" | "all";
+  serp_queries?: string[];
+  keyword_seeds?: string[];
+  competitor_names?: string[];
+  web_grounding_angles?: string[];
+  estimated_dataforseo_cost_usd: number;
+  cached_calls_count: number;
+  live_calls_count: number;
+}
+
+export interface WedgeCandidate {
+  id: string;
+  name: string;
+  target_customer: string;
+  delivery_and_monetization: string;
+  why_distinct: string;
+  recommended?: boolean;
+}
+
+export interface PillarSynthesis {
+  headline: string;
+  summary: string;
+  key_findings: {
+    heading: string;
+    bullets: string[];
+    external_vs_founder: "external_evidence" | "founder_assumption" | "mixed";
+  }[];
+  structured_data?: Record<string, unknown>;
+  wedge_split_detected?: boolean;
+  wedge_candidates?: WedgeCandidate[];
+  ai_score_rationale: string;
+}
+
+export interface PreMortemFailureMode {
+  rank: number;
+  failure_mode: string;
+  trigger_assumption: string;
+  from_founder_override: boolean;
+  likelihood: "high" | "medium";
+  mitigation_experiment: string;
+}
+
+export interface SmokeTestStep {
+  day_range: string;
+  action: string;
+  success_metric: string;
+  kill_signal: string;
+}
+
+export interface Pillar7Synthesis extends PillarSynthesis {
+  pre_mortem: PreMortemFailureMode[];
+  smoke_test_plan: SmokeTestStep[];
+  pivot_suggestions: string[];
+  recommended_verdict_rationale: string;
+}
+
+export interface PillarSummaryForCarryForward {
+  pillar_number: number;
+  title: string;
+  status: PillarStatus;
+  ai_score: number | null;
+  founder_score_override: number | null;
+  override_reason: string | null;
+  founder_conviction: FounderConviction;
+  founder_context_input: string | null;
+  operator_takeaway_md: string | null;
+  active_red_flags: RedFlagItem[];
+  mitigated_or_dismissed_flags: RedFlagItem[];
+  founder_field_notes: EvidenceItem[];
+  headline: string | null;
+  summary: string | null;
+}
+
+export interface ScorecardBreakdown {
+  pillar_number: number;
+  title: string;
+  weight: number;
+  ai_score: number | null;
+  founder_score_override: number | null;
+  effective_score: number | null;
+  override_reason: string | null;
+  active_fatal_flags: number;
+  active_warning_flags: number;
+  mitigated_flags: number;
+}
+
+export interface ComputedScorecard {
+  ai_baseline_score: number;
+  adjusted_score: number;
+  ai_verdict: VerdictValue;
+  adjusted_verdict: VerdictValue;
+  active_fatal_flags: number;
+  total_scored_weight: number;
+  breakdown: ScorecardBreakdown[];
+}

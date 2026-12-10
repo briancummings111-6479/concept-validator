@@ -1,0 +1,392 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Columns3,
+  FileText,
+  GitBranch,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import type { HydratedConcept } from "@/lib/concepts";
+import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
+import type { ConceptStatus } from "@/lib/types";
+import { DEMO_CONCEPT_BRIEF } from "@/lib/clients/fixtures";
+
+interface PortfolioClientProps {
+  initialConcepts: HydratedConcept[];
+  monthlySpendUsd: number;
+  monthlyCapUsd: number;
+  offlineDemoMode: boolean;
+}
+
+const STATUS_TABS: { key: "all" | ConceptStatus; label: string }[] = [
+  { key: "all", label: "All Concepts" },
+  { key: "in_progress", label: "In Progress" },
+  { key: "backlog", label: "Backlog" },
+  { key: "go", label: "GO" },
+  { key: "pivot", label: "PIVOT" },
+  { key: "no_go", label: "NO-GO" },
+];
+
+function statusBadge(status: ConceptStatus) {
+  switch (status) {
+    case "go":
+      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+    case "pivot":
+      return "bg-amber-50 text-amber-800 border-amber-200";
+    case "no_go":
+      return "bg-red-50 text-red-800 border-red-200";
+    case "backlog":
+      return "bg-slate-100 text-slate-700 border-slate-200";
+    default:
+      return "bg-blue-50 text-blue-800 border-blue-200";
+  }
+}
+
+export function PortfolioClient({
+  initialConcepts,
+  monthlySpendUsd,
+  monthlyCapUsd,
+  offlineDemoMode,
+}: PortfolioClientProps) {
+  const router = useRouter();
+  const [items, setItems] = useState<HydratedConcept[]>(initialConcepts);
+  const [filter, setFilter] = useState<"all" | ConceptStatus>("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [creatingDemo, setCreatingDemo] = useState(false);
+
+  const filtered =
+    filter === "all" ? items : items.filter((c) => c.status === filter);
+
+  function toggleCompare(id: string) {
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 4) return prev;
+      return [...prev, id];
+    });
+  }
+
+  async function handleDelete(id: string, title: string) {
+    if (!confirm(`Delete "${title}" and all pillar research?`)) return;
+    const res = await fetch(`/api/concepts/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setItems((prev) => prev.filter((c) => c.id !== id));
+      setSelectedIds((prev) => prev.filter((x) => x !== id));
+    }
+  }
+
+  async function handleCreateDemoConcept() {
+    setCreatingDemo(true);
+    try {
+      const res = await fetch("/api/concepts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "PT Clinic Prior-Auth & Denial Guard",
+          businessArchetype: "b2b_ops_mso",
+          status: "in_progress",
+          rawIntakeText:
+            "API-first Prior-Auth & Denial Prevention guard for independent physical therapy clinics losing 12-18% of billed visits to unmonitored payer authorization ceilings.",
+          brief: DEMO_CONCEPT_BRIEF,
+        }),
+      });
+      const json = (await res.json()) as { concept?: HydratedConcept };
+      if (res.ok && json.concept) {
+        router.push(`/concepts/${json.concept.id}`);
+      }
+    } finally {
+      setCreatingDemo(false);
+    }
+  }
+
+  const spendPct =
+    monthlyCapUsd > 0
+      ? Math.min(100, Math.round((monthlySpendUsd / monthlyCapUsd) * 100))
+      : 0;
+
+  return (
+    <div className="mx-auto max-w-[1320px] space-y-6 px-4 py-8 sm:px-6">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Concept Portfolio
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Evaluate business ideas across 7 evidence-backed pillars while
+            recording your own founder judgment at every checkpoint.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Spend Pill */}
+          <Link
+            href="/settings"
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs shadow-2xs hover:border-slate-300"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-slate-500">DataForSEO Month Spend</span>
+              <span className="font-semibold text-slate-900">
+                ${monthlySpendUsd.toFixed(3)} / ${monthlyCapUsd.toFixed(2)}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-44 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full ${
+                  spendPct >= 85 ? "bg-red-500" : "bg-blue-600"
+                }`}
+                style={{ width: `${spendPct}%` }}
+              />
+            </div>
+          </Link>
+
+          {selectedIds.length >= 2 && (
+            <Link
+              href={`/compare?ids=${selectedIds.join(",")}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-3.5 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100"
+            >
+              <Columns3 className="h-4 w-4" />
+              Compare ({selectedIds.length})
+            </Link>
+          )}
+
+          <Link
+            href="/concepts/new"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800"
+          >
+            <Plus className="h-4 w-4" />
+            New Concept
+          </Link>
+        </div>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_TABS.map((tab) => {
+            const count =
+              tab.key === "all"
+                ? items.length
+                : items.filter((c) => c.status === tab.key).length;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setFilter(tab.key)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  filter === tab.key
+                    ? "bg-slate-900 text-white"
+                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}{" "}
+                <span
+                  className={
+                    filter === tab.key ? "text-slate-300" : "text-slate-400"
+                  }
+                >
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="text-xs text-slate-500">
+          Select 2–4 concepts to compare side-by-side.
+        </p>
+      </div>
+
+      {/* Concept Cards / Empty State */}
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+          <h2 className="text-base font-semibold text-slate-900">
+            {items.length === 0
+              ? "No business concepts yet"
+              : "No concepts match this status filter"}
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+            Start a Step 0 Smart Brain-Dump to frame a new idea, or load a sample
+            MSO concept to test all 7 pillars immediately
+            {offlineDemoMode ? " in $0 Offline Demo Mode." : "."}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/concepts/new"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            >
+              <Plus className="h-4 w-4" />
+              Start Step 0 Intake
+            </Link>
+            {items.length === 0 && (
+              <button
+                type="button"
+                onClick={handleCreateDemoConcept}
+                disabled={creatingDemo}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Sparkles className="h-4 w-4 text-amber-600" />
+                {creatingDemo ? "Loading..." : "Load Sample Concept"}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((concept) => {
+            const reviewedCount = concept.pillars.filter(
+              (p) => p.status === "reviewed"
+            ).length;
+            const draftedCount = concept.pillars.filter(
+              (p) => p.status === "draft" || p.status === "reviewed"
+            ).length;
+            const activeFlags = concept.pillars.reduce(
+              (acc, p) =>
+                acc + p.redFlags.filter((f) => f.disposition === "active").length,
+              0
+            );
+            const hasOverrides = concept.pillars.some(
+              (p) => p.founderScoreOverride !== null
+            );
+            const checked = selectedIds.includes(concept.id);
+
+            return (
+              <div
+                key={concept.id}
+                className={`flex flex-col justify-between rounded-xl border bg-white p-5 shadow-2xs transition ${
+                  checked
+                    ? "border-violet-400 ring-2 ring-violet-100"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCompare(concept.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-violet-700"
+                      />
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase ${statusBadge(
+                          concept.status
+                        )}`}
+                      >
+                        {concept.status.replace("_", " ")}
+                      </span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(concept.id, concept.title)}
+                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      title="Delete concept"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <Link
+                    href={`/concepts/${concept.id}`}
+                    className="mt-3 block text-base font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {concept.title}
+                  </Link>
+
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span>{ARCHETYPE_LABELS[concept.businessArchetype]}</span>
+                    {concept.forkReason && (
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                        <GitBranch className="h-3 w-3" />
+                        {concept.forkReason === "wedge_split"
+                          ? "Wedge Fork"
+                          : "Pivot v2"}
+                      </span>
+                    )}
+                  </div>
+
+                  {concept.brief?.core_problem_hypothesis && (
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      {concept.brief.core_problem_hypothesis}
+                    </p>
+                  )}
+
+                  {/* Metrics Row */}
+                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-center">
+                    <div>
+                      <div className="text-[10px] font-medium text-slate-500 uppercase">
+                        AI Base
+                      </div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {concept.scorecard.total_scored_weight > 0
+                          ? concept.scorecard.ai_baseline_score
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-medium text-violet-700 uppercase">
+                        {hasOverrides ? "Adjusted" : "Score"}
+                      </div>
+                      <div className="text-sm font-semibold text-violet-900">
+                        {concept.scorecard.total_scored_weight > 0
+                          ? concept.scorecard.adjusted_score
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-medium text-slate-500 uppercase">
+                        Pillars
+                      </div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {draftedCount}/7
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <div className="flex items-center gap-2 text-xs">
+                    {activeFlags > 0 ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        {activeFlags} open flag{activeFlags > 1 ? "s" : ""}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">
+                        {reviewedCount}/7 reviewed
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/concepts/${concept.id}/memo`}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Memo
+                    </Link>
+                    <Link
+                      href={`/concepts/${concept.id}`}
+                      className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                    >
+                      Open
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

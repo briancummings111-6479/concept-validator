@@ -1,0 +1,11 @@
+# Exclude secrets, local databases, and build caches from AI context
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+.next/
+node_modules/
+coverage/

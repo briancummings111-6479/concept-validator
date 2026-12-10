@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { createConceptRecord, listAllConcepts } from "@/lib/concepts";
+import { getCacheStats } from "@/lib/cache";
+import { getMonthlySpendCapUsd, getOfflineDemoMode } from "@/lib/settings";
+import type { BusinessArchetype, ConceptBrief, ConceptStatus } from "@/lib/types";
+
+export async function GET() {
+  try {
+    const [items, cacheStats, monthlySpendCapUsd, offlineDemoMode] =
+      await Promise.all([
+        listAllConcepts(),
+        getCacheStats(),
+        getMonthlySpendCapUsd(),
+        getOfflineDemoMode(),
+      ]);
+    return NextResponse.json({
+      concepts: items,
+      monthlyDataForSeoSpendUsd: cacheStats.monthlyDataForSeoSpendUsd,
+      monthlySpendCapUsd,
+      offlineDemoMode,
+    });
+  } catch (err) {
+    console.error("GET /api/concepts error:", err);
+    return NextResponse.json(
+      { error: "Failed to list concepts." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      title?: string;
+      rawIntakeText?: string;
+      status?: ConceptStatus;
+      businessArchetype?: BusinessArchetype;
+      brief?: ConceptBrief | null;
+      founderOverrideText?: string | null;
+      parentConceptId?: string | null;
+      forkReason?: "wedge_split" | "pivot_v2" | null;
+    };
+
+    const title = (body.title || "").trim() || "Untitled Business Concept";
+    const created = await createConceptRecord({
+      title,
+      rawIntakeText: body.rawIntakeText ?? "",
+      status: body.status ?? "in_progress",
+      businessArchetype: body.businessArchetype ?? "other",
+      brief: body.brief ?? null,
+      founderOverrideText: body.founderOverrideText ?? null,
+      parentConceptId: body.parentConceptId ?? null,
+      forkReason: body.forkReason ?? null,
+    });
+
+    return NextResponse.json({ concept: created }, { status: 201 });
+  } catch (err) {
+    console.error("POST /api/concepts error:", err);
+    return NextResponse.json(
+      { error: "Failed to create concept." },
+      { status: 500 }
+    );
+  }
+}

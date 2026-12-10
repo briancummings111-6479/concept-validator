@@ -1,0 +1,428 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Send,
+  Sparkles,
+} from "lucide-react";
+import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
+import type {
+  BusinessArchetype,
+  ConceptBrief,
+  FounderProfile,
+} from "@/lib/types";
+
+interface IntakeClientProps {
+  founderProfile: FounderProfile;
+}
+
+export function IntakeClient({ founderProfile }: IntakeClientProps) {
+  const router = useRouter();
+  const [rawNotes, setRawNotes] = useState("");
+  const [founderOverride, setFounderOverride] = useState("");
+  const [title, setTitle] = useState("");
+  const [archetype, setArchetype] = useState<BusinessArchetype>("other");
+  const [brief, setBrief] = useState<ConceptBrief>({
+    target_customer: "",
+    core_problem_hypothesis: "",
+    delivery_mechanism: "",
+    monetization_model: "",
+    founder_background: founderProfile.skills_summary,
+  });
+
+  const [history, setHistory] = useState<
+    { role: "user" | "assistant"; content: string }[]
+  >([]);
+  const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
+  const [replyInput, setReplyInput] = useState("");
+  const [probing, setProbing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasParsedOnce, setHasParsedOnce] = useState(false);
+
+  async function runProbingPass(extraUserAnswer?: string) {
+    if (!rawNotes.trim()) {
+      setError("Paste a rough idea, napkin sketch, or concept notes first.");
+      return;
+    }
+    setError(null);
+    setProbing(true);
+
+    const nextHistory = extraUserAnswer
+      ? [...history, { role: "user" as const, content: extraUserAnswer }]
+      : history;
+
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawNotes,
+          history: nextHistory,
+          founderOverrideText: founderOverride.trim() || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Intake analysis failed.");
+
+      setHistory([
+        ...nextHistory,
+        { role: "assistant", content: json.assistant_reply },
+      ]);
+      setFollowUpQuestions(json.follow_up_questions || []);
+      if (json.suggested_title && !title.trim()) {
+        setTitle(json.suggested_title);
+      }
+      if (json.detected_archetype) {
+        setArchetype(json.detected_archetype);
+      }
+      if (json.draft_brief) {
+        setBrief(json.draft_brief);
+      }
+      setReplyInput("");
+      setHasParsedOnce(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to frame concept.");
+    } finally {
+      setProbing(false);
+    }
+  }
+
+  async function handleLockAndStart(status: "in_progress" | "backlog") {
+    if (!title.trim()) {
+      setError("Enter a concise Concept Title before saving.");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/concepts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          status,
+          businessArchetype: archetype,
+          rawIntakeText: rawNotes,
+          brief,
+          founderOverrideText: founderOverride.trim() || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save concept.");
+
+      if (status === "backlog") {
+        router.push("/");
+      } else {
+        router.push(`/concepts/${json.concept.id}`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create concept.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <Link
+            href="/"
+            className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Portfolio
+          </Link>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Step 0: Concept Intake &amp; Framing
+          </h1>
+          <p className="text-sm text-slate-600">
+            Paste a rough napkin sketch. Gemini parses your notes against your
+            saved Founder Profile and probes only what is vague before locking
+            the 5-field Concept Brief.
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left Column: Brain Dump & Follow-Up Probing */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              1. Rough Idea / Brain Dump
+            </label>
+            <p className="mb-3 text-xs text-slate-500">
+              Include target customer, pain point, how you&apos;d deliver it,
+              and how it makes money—rough bullets are fine.
+            </p>
+            <textarea
+              rows={7}
+              value={rawNotes}
+              onChange={(e) => setRawNotes(e.target.value)}
+              placeholder="Example: Independent PT clinics lose 12-18% of billed visits when payer prior authorizations expire silently. Build a lightweight EHR schedule/auth watcher ($399/mo) that flags at-risk visits every morning without migrating off WebPT..."
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+            />
+
+            <div className="mt-3">
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Optional Per-Concept Founder Override
+              </label>
+              <input
+                type="text"
+                value={founderOverride}
+                onChange={(e) => setFounderOverride(e.target.value)}
+                placeholder="Leave blank to use default Founder Profile from Settings"
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => runProbingPass()}
+              disabled={probing}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+            >
+              {probing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Framing Concept Brief...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  {hasParsedOnce ? "Re-Parse Notes" : "Frame & Probe Gaps"}
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Targeted Follow-Up Thread */}
+          {history.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+              <h2 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Intake Clarification
+              </h2>
+              <div className="mt-3 space-y-2.5 text-xs">
+                {history.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-lg p-3 ${
+                      m.role === "assistant"
+                        ? "border border-slate-200 bg-slate-50 text-slate-800"
+                        : "bg-blue-50 text-blue-950"
+                    }`}
+                  >
+                    <div className="mb-1 text-[10px] font-semibold uppercase opacity-70">
+                      {m.role === "assistant" ? "Underwriter" : "Founder"}
+                    </div>
+                    {m.content}
+                  </div>
+                ))}
+              </div>
+
+              {followUpQuestions.length > 0 && (
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+                  <div className="text-xs font-semibold text-amber-900">
+                    Open Questions to Sharpen Brief:
+                  </div>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-amber-900">
+                    {followUpQuestions.map((q, i) => (
+                      <li key={i}>{q}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="mt-3 flex gap-2">
+                <input
+                  type="text"
+                  value={replyInput}
+                  onChange={(e) => setReplyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && replyInput.trim() && !probing) {
+                      runProbingPass(replyInput.trim());
+                    }
+                  }}
+                  placeholder="Answer follow-up questions or refine..."
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={probing || !replyInput.trim()}
+                  onClick={() => runProbingPass(replyInput.trim())}
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Refine
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Editable 5-Field Concept Brief */}
+        <div className="lg:col-span-7">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  2. Standardized 5-Field Concept Brief
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Edit directly anytime—your wording becomes the canonical truth
+                  for Pillars 1–7.
+                </p>
+              </div>
+              {hasParsedOnce && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Drafted
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Concept Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., PT Clinic Prior-Auth Guard"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Business Archetype (Adapts Pillar 5)
+                  </label>
+                  <select
+                    value={archetype}
+                    onChange={(e) =>
+                      setArchetype(e.target.value as BusinessArchetype)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    {Object.entries(ARCHETYPE_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  1. Target Customer (Who buys &amp; uses it?)
+                </label>
+                <textarea
+                  rows={2}
+                  value={brief.target_customer}
+                  onChange={(e) =>
+                    setBrief({ ...brief, target_customer: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  2. Core Problem Hypothesis (What pain or friction?)
+                </label>
+                <textarea
+                  rows={3}
+                  value={brief.core_problem_hypothesis}
+                  onChange={(e) =>
+                    setBrief({
+                      ...brief,
+                      core_problem_hypothesis: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  3. Delivery Mechanism (How is it delivered?)
+                </label>
+                <textarea
+                  rows={2}
+                  value={brief.delivery_mechanism}
+                  onChange={(e) =>
+                    setBrief({ ...brief, delivery_mechanism: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  4. Monetization Model (Pricing &amp; revenue model)
+                </label>
+                <textarea
+                  rows={2}
+                  value={brief.monetization_model}
+                  onChange={(e) =>
+                    setBrief({ ...brief, monetization_model: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  5. Founder Background (Pre-filled from Settings)
+                </label>
+                <textarea
+                  rows={2}
+                  value={brief.founder_background}
+                  onChange={(e) =>
+                    setBrief({ ...brief, founder_background: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleLockAndStart("backlog")}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Save to Backlog
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleLockAndStart("in_progress")}
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
+                >
+                  {saving ? "Creating..." : "Lock Brief & Open Workspace"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,418 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  DollarSign,
+  Loader2,
+  Play,
+  RefreshCw,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import type { PillarDefinition } from "@/lib/pillars/definitions";
+import type { PillarQueryPlan } from "@/lib/types";
+
+interface QueryPreviewPanelProps {
+  conceptId: string;
+  def: PillarDefinition;
+  initialContext: string;
+  initialPlan: PillarQueryPlan | null;
+  hasSynthesis: boolean;
+  offlineDemoMode: boolean;
+  onSaveContext: (ctx: string) => Promise<void>;
+  onRunComplete: (payload: {
+    concept: unknown;
+    actualDataForSeoCost: number;
+    offlineModeUsed: boolean;
+  }) => void;
+  onError: (msg: string) => void;
+}
+
+function listToCsv(items?: string[]): string {
+  return (items ?? []).join(", ");
+}
+
+function csvToList(raw: string): string[] {
+  return raw
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function QueryPreviewPanel({
+  conceptId,
+  def,
+  initialContext,
+  initialPlan,
+  hasSynthesis,
+  offlineDemoMode,
+  onSaveContext,
+  onRunComplete,
+  onError,
+}: QueryPreviewPanelProps) {
+  const [founderContext, setFounderContext] = useState(initialContext);
+  const [plan, setPlan] = useState<PillarQueryPlan | null>(initialPlan);
+  const [subredditsText, setSubredditsText] = useState(
+    listToCsv(initialPlan?.subreddits)
+  );
+  const [redditQueriesText, setRedditQueriesText] = useState(
+    listToCsv(initialPlan?.reddit_queries)
+  );
+  const [lookback, setLookback] = useState<"1y" | "2y" | "all">(
+    initialPlan?.reddit_lookback || "2y"
+  );
+  const [serpText, setSerpText] = useState(listToCsv(initialPlan?.serp_queries));
+  const [keywordsText, setKeywordsText] = useState(
+    listToCsv(initialPlan?.keyword_seeds)
+  );
+  const [competitorsText, setCompetitorsText] = useState(
+    listToCsv(initialPlan?.competitor_names)
+  );
+  const [anglesText, setAnglesText] = useState(
+    (initialPlan?.web_grounding_angles ?? []).join("\n")
+  );
+  const [forceRefresh, setForceRefresh] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [contextDirty, setContextDirty] = useState(false);
+
+  useEffect(() => {
+    setFounderContext(initialContext);
+    setPlan(initialPlan);
+    setSubredditsText(listToCsv(initialPlan?.subreddits));
+    setRedditQueriesText(listToCsv(initialPlan?.reddit_queries));
+    setLookback(initialPlan?.reddit_lookback || "2y");
+    setSerpText(listToCsv(initialPlan?.serp_queries));
+    setKeywordsText(listToCsv(initialPlan?.keyword_seeds));
+    setCompetitorsText(listToCsv(initialPlan?.competitor_names));
+    setAnglesText((initialPlan?.web_grounding_angles ?? []).join("\n"));
+    setContextDirty(false);
+    setForceRefresh(false);
+  }, [def.number, initialContext, initialPlan]);
+
+  async function handlePlanQueries() {
+    setPlanning(true);
+    onError("");
+    try {
+      const res = await fetch(
+        `/api/concepts/${conceptId}/pillars/${def.number}/plan-queries`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ founderContextInput: founderContext }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to plan queries.");
+      const next = json.queryPlan as PillarQueryPlan;
+      setPlan(next);
+      setSubredditsText(listToCsv(next.subreddits));
+      setRedditQueriesText(listToCsv(next.reddit_queries));
+      setLookback(next.reddit_lookback || "2y");
+      setSerpText(listToCsv(next.serp_queries));
+      setKeywordsText(listToCsv(next.keyword_seeds));
+      setCompetitorsText(listToCsv(next.competitor_names));
+      setAnglesText((next.web_grounding_angles ?? []).join("\n"));
+      setContextDirty(false);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Query planning failed.");
+    } finally {
+      setPlanning(false);
+    }
+  }
+
+  async function handleRunPillar() {
+    setRunning(true);
+    onError("");
+    try {
+      const queryPlanOverride: Partial<PillarQueryPlan> | undefined =
+        def.usesExternalResearch && plan
+          ? {
+              subreddits: def.usesArcticShift
+                ? csvToList(subredditsText)
+                : undefined,
+              reddit_queries: def.usesArcticShift
+                ? csvToList(redditQueriesText)
+                : undefined,
+              reddit_lookback: def.usesArcticShift ? lookback : undefined,
+              serp_queries:
+                def.number === 4 ? csvToList(serpText) : undefined,
+              keyword_seeds:
+                def.usesDataForSeo && def.number !== 4
+                  ? csvToList(keywordsText)
+                  : undefined,
+              competitor_names:
+                def.number === 4 || def.number === 5
+                  ? csvToList(competitorsText)
+                  : undefined,
+              web_grounding_angles: def.usesGeminiGrounding
+                ? anglesText
+                    .split("\n")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                : undefined,
+            }
+          : undefined;
+
+      const res = await fetch(
+        `/api/concepts/${conceptId}/pillars/${def.number}/run`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            founderContextInput: founderContext,
+            queryPlanOverride,
+            forceRefresh,
+          }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Pillar run failed.");
+      }
+      setContextDirty(false);
+      onRunComplete(json);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Failed to run pillar.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+      {/* Founder Pre-Run Hypothesis / Private Context */}
+      <div>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label className="text-xs font-semibold text-violet-900">
+            Your Hypothesis &amp; Private Context for Pillar {def.number}{" "}
+            <span className="font-normal text-slate-500">
+              (Optional — injected into query planning &amp; AI synthesis)
+            </span>
+          </label>
+          {contextDirty && (
+            <button
+              type="button"
+              onClick={async () => {
+                await onSaveContext(founderContext);
+                setContextDirty(false);
+              }}
+              className="text-xs font-medium text-violet-700 hover:underline"
+            >
+              Save context now
+            </button>
+          )}
+        </div>
+        <textarea
+          rows={2}
+          value={founderContext}
+          onChange={(e) => {
+            setFounderContext(e.target.value);
+            setContextDirty(true);
+          }}
+          placeholder={def.founderPromptPlaceholder}
+          className="w-full rounded-lg border border-violet-200 bg-violet-50/30 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none"
+        />
+      </div>
+
+      {/* Editable Query Preview (for Research Pillars 2-6) */}
+      {def.usesExternalResearch && (
+        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Search className="h-4 w-4 text-slate-600" />
+              <span className="text-xs font-semibold text-slate-800">
+                Editable Research Query Preview
+              </span>
+              {def.usesArcticShift && (
+                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                  Arctic Shift ($0)
+                </span>
+              )}
+              {def.usesDataForSeo && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-800">
+                  <DollarSign className="h-3 w-3" />
+                  {offlineDemoMode
+                    ? "Offline ($0)"
+                    : plan
+                      ? `Est. $${plan.estimated_dataforseo_cost_usd.toFixed(3)} (${plan.cached_calls_count} cached)`
+                      : "DataForSEO"}
+                </span>
+              )}
+              {def.usesGeminiGrounding && (
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
+                  Gemini Search Grounding
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handlePlanQueries}
+              disabled={planning || running}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              {planning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5 text-blue-700" />
+              )}
+              {plan ? "Regenerate Queries" : "Preview Queries & Cost"}
+            </button>
+          </div>
+
+          {plan ? (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {def.usesArcticShift && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      Target Subreddits (comma-separated, without r/)
+                    </label>
+                    <input
+                      type="text"
+                      value={subredditsText}
+                      onChange={(e) => setSubredditsText(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      Reddit Search Phrases (comma-separated)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={redditQueriesText}
+                        onChange={(e) => setRedditQueriesText(e.target.value)}
+                        className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <select
+                        value={lookback}
+                        onChange={(e) =>
+                          setLookback(e.target.value as "1y" | "2y" | "all")
+                        }
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                      >
+                        <option value="1y">1 yr</option>
+                        <option value="2y">2 yrs</option>
+                        <option value="all">All</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {def.number === 4 && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                    Google SERP + DR Queries (DataForSEO, comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={serpText}
+                    onChange={(e) => setSerpText(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              )}
+
+              {def.usesDataForSeo && def.number !== 4 && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                    Keyword Volume &amp; CPC Seeds (DataForSEO, comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={keywordsText}
+                    onChange={(e) => setKeywordsText(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              )}
+
+              {(def.number === 4 || def.number === 5) && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                    Named Competitors to Audit (Reviews / Pricing)
+                  </label>
+                  <input
+                    type="text"
+                    value={competitorsText}
+                    onChange={(e) => setCompetitorsText(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              )}
+
+              {def.usesGeminiGrounding && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                    Live Web Grounding Research Angles (one per line)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={anglesText}
+                    onChange={(e) => setAnglesText(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-slate-500">
+              Click <strong>Preview Queries &amp; Cost</strong> to inspect and
+              tweak the exact Reddit/SERP queries first, or click{" "}
+              <strong>Run Pillar {def.number}</strong> to plan &amp; execute in
+              one step.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Action Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {def.usesExternalResearch ? (
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={forceRefresh}
+              onChange={(e) => setForceRefresh(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-300"
+            />
+            Bypass 30-day API cache (force fresh fetch)
+          </label>
+        ) : (
+          <span className="text-xs text-slate-500">
+            Synthesizes Concept Brief, Founder Profile, and carry-forward pillar
+            judgment ($0 DataForSEO).
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={handleRunPillar}
+          disabled={running || planning}
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-800 disabled:opacity-60"
+        >
+          {running ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Running Pillar {def.number}...
+            </>
+          ) : hasSynthesis ? (
+            <>
+              <RefreshCw className="h-4 w-4" />
+              Re-Run Pillar {def.number}
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4" />
+              Run Pillar {def.number}
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
