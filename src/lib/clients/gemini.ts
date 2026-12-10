@@ -5,7 +5,7 @@ import type { EvidenceItem } from "@/lib/types";
 export const DEFAULT_FAST_MODEL =
   process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen";
 export const DEFAULT_REASONING_MODEL =
-  process.env.GEMINI_REASONING_MODEL || "gemini-4-argon";
+  process.env.GEMINI_REASONING_MODEL || "gemini-4-carbon";
 
 let _aiClient: GoogleGenAI | null = null;
 

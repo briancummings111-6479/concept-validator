@@ -14,7 +14,7 @@ A standalone Next.js + Turso web application built to pressure-test any business
 - **Research Stack & Cost Guardrails:**
   - **Arctic Shift** (`$0`) for unprompted Reddit posts and comments (Pillar 3).
   - **DataForSEO** (Organic SERP, Keyword Volume/CPC, Bulk Ranks/DR, Bulk Traffic Estimation) with a 30-day Turso `api_cache` and configurable monthly spend cap.
-  - **Google Gemini** (`@google/genai` Interactions API: `gemini-4-hydrogen` / `gemini-4-argon` with native Google Search Grounding).
+  - **Google Gemini** (`@google/genai` Interactions API: `gemini-4-hydrogen` / `gemini-4-carbon` with native Google Search Grounding).
   - **Offline Demo Mode (`$0`):** Full deterministic fixture for testing the entire 7-pillar workflow without API keys.
 - **Portfolio, Wedge Forking & Executive Exports:**
   - Portfolio dashboard with status filters (`Backlog`, `In Progress`, `GO`, `PIVOT`, `NO-GO`), Pillar 1 Wedge-Split Backlog forking, `Fork as Pivot v2`, and side-by-side `/compare`.
