@@ -1,11 +1,15 @@
 import crypto from "node:crypto";
-import { NextResponse } from "next/server";
-import { buildGoogleConnectUrl } from "@/lib/clients/google-drive";
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildGoogleConnectUrl,
+  resolveAppOrigin,
+} from "@/lib/clients/google-drive";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const origin = resolveAppOrigin(request.nextUrl.origin);
   try {
     const state = crypto.randomBytes(16).toString("hex");
-    const authUrl = buildGoogleConnectUrl(state);
+    const authUrl = buildGoogleConnectUrl(state, origin);
     const response = NextResponse.redirect(authUrl);
     response.cookies.set("gdrive_oauth_state", state, {
       httpOnly: true,
@@ -21,10 +25,7 @@ export async function GET() {
       err instanceof Error ? err.message : "Google Drive OAuth not configured"
     );
     return NextResponse.redirect(
-      new URL(
-        `/settings?drive_error=${msg}`,
-        process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-      )
+      new URL(`/settings?drive_error=${msg}`, origin)
     );
   }
 }

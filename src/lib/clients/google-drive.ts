@@ -6,18 +6,32 @@ import {
   saveGoogleDriveRefreshToken,
 } from "@/lib/settings";
 
-function getRedirectUri(): string {
-  const base = (
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ).replace(/\/$/, "");
-  return `${base}/api/integrations/google/callback`;
+export function resolveAppOrigin(requestOrigin?: string): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+  if (requestOrigin?.trim()) {
+    return requestOrigin.trim().replace(/\/$/, "");
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/\/$/, "")}`;
+  }
+  if (process.env.VERCEL_URL?.trim()) {
+    return `https://${process.env.VERCEL_URL.trim().replace(/\/$/, "")}`;
+  }
+  return "http://localhost:3000";
+}
+
+export function getGoogleRedirectUri(requestOrigin?: string): string {
+  return `${resolveAppOrigin(requestOrigin)}/api/integrations/google/callback`;
 }
 
 export function isGoogleOauthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-function createOAuth2Client() {
+function createOAuth2Client(requestOrigin?: string) {
   if (!isGoogleOauthConfigured()) {
     throw new Error(
       "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set in environment variables to connect Google Drive."
@@ -26,12 +40,15 @@ function createOAuth2Client() {
   return new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
-    getRedirectUri()
+    getGoogleRedirectUri(requestOrigin)
   );
 }
 
-export function buildGoogleConnectUrl(stateToken: string): string {
-  const client = createOAuth2Client();
+export function buildGoogleConnectUrl(
+  stateToken: string,
+  requestOrigin?: string
+): string {
+  const client = createOAuth2Client(requestOrigin);
   return client.generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
@@ -40,8 +57,11 @@ export function buildGoogleConnectUrl(stateToken: string): string {
   });
 }
 
-export async function exchangeGoogleCodeAndStore(code: string): Promise<void> {
-  const client = createOAuth2Client();
+export async function exchangeGoogleCodeAndStore(
+  code: string,
+  requestOrigin?: string
+): Promise<void> {
+  const client = createOAuth2Client(requestOrigin);
   const { tokens } = await client.getToken(code);
   if (!tokens.refresh_token) {
     throw new Error(

@@ -39,12 +39,14 @@ interface SettingsClientProps {
   initialData: SettingsPayload;
   driveConnectedBanner?: boolean;
   driveErrorBanner?: string | null;
+  googleRedirectUri: string;
 }
 
 export function SettingsClient({
   initialData,
   driveConnectedBanner,
   driveErrorBanner,
+  googleRedirectUri,
 }: SettingsClientProps) {
   const [profile, setProfile] = useState<FounderProfile>(
     initialData.founderProfile
@@ -545,15 +547,35 @@ export function SettingsClient({
                 Disconnect
               </button>
             </div>
-          ) : (
+          ) : initialData.envStatus.googleOauthConfigured ? (
             <a
               href="/api/integrations/google/connect"
               className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
             >
               Connect Google Drive
             </a>
+          ) : (
+            <span
+              title="Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables first"
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-400"
+            >
+              Connect Google Drive (Env Not Set)
+            </span>
           )}
         </div>
+
+        {!initialData.envStatus.googleOauthConfigured && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+            Add <code className="font-mono font-semibold">GOOGLE_CLIENT_ID</code>{" "}
+            and{" "}
+            <code className="font-mono font-semibold">GOOGLE_CLIENT_SECRET</code>{" "}
+            to your deployment environment variables, then redeploy. In Google
+            Cloud Console, register this Authorized Redirect URI:{" "}
+            <code className="mt-1 block break-all rounded bg-white/80 px-2 py-1 font-mono text-[11px] text-slate-800">
+              {googleRedirectUri}
+            </code>
+          </div>
+        )}
 
         <div className="mt-4">
           <label className="mb-1 block text-xs font-medium text-slate-700">

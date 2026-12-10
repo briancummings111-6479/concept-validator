@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exchangeGoogleCodeAndStore } from "@/lib/clients/google-drive";
+import {
+  exchangeGoogleCodeAndStore,
+  resolveAppOrigin,
+} from "@/lib/clients/google-drive";
 
 export async function GET(request: NextRequest) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+  const baseUrl = resolveAppOrigin(request.nextUrl.origin);
   try {
     const code = request.nextUrl.searchParams.get("code");
     const state = request.nextUrl.searchParams.get("state");
@@ -19,7 +22,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    await exchangeGoogleCodeAndStore(code);
+    await exchangeGoogleCodeAndStore(code, baseUrl);
     const response = NextResponse.redirect(
       new URL("/settings?drive_connected=1", baseUrl)
     );
