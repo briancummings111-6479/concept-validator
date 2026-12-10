@@ -32,12 +32,24 @@ export interface FounderProfile {
   hard_constraints: string;
 }
 
+export interface SavedFounderProfile extends FounderProfile {
+  id: string;
+  label: string;
+  updated_at: number;
+}
+
+export interface FounderProfileStore {
+  activeProfileId: string;
+  profiles: SavedFounderProfile[];
+}
+
 export interface ConceptBrief {
   target_customer: string;
   core_problem_hypothesis: string;
   delivery_mechanism: string;
   monetization_model: string;
   founder_background: string;
+  founder_profile_id?: string;
 }
 
 export interface ScorecardWeights {

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import { appSettings } from "@/db/schema";
@@ -6,12 +7,16 @@ import {
   DEFAULT_FOUNDER_PROFILE,
   DEFAULT_SCORECARD_WEIGHTS,
   type FounderProfile,
+  type FounderProfileStore,
+  type SavedFounderProfile,
   type ScorecardWeights,
 } from "./types";
 import { normalizeWeights } from "./scoring";
 
 const KEYS = {
   FOUNDER_PROFILE: "founder_profile",
+  FOUNDER_PROFILES: "founder_profiles",
+  ACTIVE_FOUNDER_PROFILE_ID: "active_founder_profile_id",
   MONTHLY_SPEND_CAP: "monthly_spend_cap_usd",
   OFFLINE_DEMO_MODE: "offline_demo_mode",
   DEFAULT_WEIGHTS: "default_weights",
@@ -61,27 +66,295 @@ async function setRawSetting(
     });
 }
 
-export async function getFounderProfile(): Promise<FounderProfile> {
+function sanitizeFounderProfile(
+  input: Partial<FounderProfile> | null | undefined
+): FounderProfile {
+  return {
+    name:
+      String(input?.name ?? DEFAULT_FOUNDER_PROFILE.name).trim() || "Founder",
+    skills_summary: String(
+      input?.skills_summary ?? DEFAULT_FOUNDER_PROFILE.skills_summary
+    ),
+    domain_networks: String(
+      input?.domain_networks ?? DEFAULT_FOUNDER_PROFILE.domain_networks
+    ),
+    time_budget_hours_wk: Math.max(
+      0,
+      Math.min(
+        168,
+        Number(
+          input?.time_budget_hours_wk ??
+            DEFAULT_FOUNDER_PROFILE.time_budget_hours_wk
+        ) || 0
+      )
+    ),
+    capital_budget_usd: Math.max(
+      0,
+      Number(
+        input?.capital_budget_usd ?? DEFAULT_FOUNDER_PROFILE.capital_budget_usd
+      ) || 0
+    ),
+    sales_willingness: {
+      passive_affiliate_ads: Boolean(
+        input?.sales_willingness?.passive_affiliate_ads ??
+          DEFAULT_FOUNDER_PROFILE.sales_willingness.passive_affiliate_ads
+      ),
+      inbound_self_serve: Boolean(
+        input?.sales_willingness?.inbound_self_serve ??
+          DEFAULT_FOUNDER_PROFILE.sales_willingness.inbound_self_serve
+      ),
+      warm_network_outreach: Boolean(
+        input?.sales_willingness?.warm_network_outreach ??
+          DEFAULT_FOUNDER_PROFILE.sales_willingness.warm_network_outreach
+      ),
+      cold_outbound_sales: Boolean(
+        input?.sales_willingness?.cold_outbound_sales ??
+          DEFAULT_FOUNDER_PROFILE.sales_willingness.cold_outbound_sales
+      ),
+      high_touch_enterprise: Boolean(
+        input?.sales_willingness?.high_touch_enterprise ??
+          DEFAULT_FOUNDER_PROFILE.sales_willingness.high_touch_enterprise
+      ),
+    },
+    hard_constraints: String(
+      input?.hard_constraints ?? DEFAULT_FOUNDER_PROFILE.hard_constraints
+    ),
+  };
+}
+
+function toBaseFounderProfile(saved: SavedFounderProfile): FounderProfile {
+  return {
+    name: saved.name,
+    skills_summary: saved.skills_summary,
+    domain_networks: saved.domain_networks,
+    time_budget_hours_wk: saved.time_budget_hours_wk,
+    capital_budget_usd: saved.capital_budget_usd,
+    sales_willingness: { ...saved.sales_willingness },
+    hard_constraints: saved.hard_constraints,
+  };
+}
+
+async function getLegacyFounderProfile(): Promise<FounderProfile> {
   const row = await getRawSetting(KEYS.FOUNDER_PROFILE);
-  if (!row) return { ...DEFAULT_FOUNDER_PROFILE };
+  if (!row) return sanitizeFounderProfile(DEFAULT_FOUNDER_PROFILE);
   try {
-    const parsed = JSON.parse(row.valueJson) as Partial<FounderProfile>;
-    return {
-      ...DEFAULT_FOUNDER_PROFILE,
-      ...parsed,
-      sales_willingness: {
-        ...DEFAULT_FOUNDER_PROFILE.sales_willingness,
-        ...(parsed.sales_willingness ?? {}),
-      },
-    };
+    return sanitizeFounderProfile(
+      JSON.parse(row.valueJson) as Partial<FounderProfile>
+    );
   } catch {
-    return { ...DEFAULT_FOUNDER_PROFILE };
+    return sanitizeFounderProfile(DEFAULT_FOUNDER_PROFILE);
   }
 }
 
-export async function saveFounderProfile(profile: FounderProfile): Promise<FounderProfile> {
-  await setRawSetting(KEYS.FOUNDER_PROFILE, profile, false);
-  return profile;
+async function persistProfileStore(store: FounderProfileStore): Promise<void> {
+  const active =
+    store.profiles.find((p) => p.id === store.activeProfileId) ??
+    store.profiles[0];
+  await Promise.all([
+    setRawSetting(KEYS.FOUNDER_PROFILES, store.profiles, false),
+    setRawSetting(KEYS.ACTIVE_FOUNDER_PROFILE_ID, active.id, false),
+    setRawSetting(KEYS.FOUNDER_PROFILE, toBaseFounderProfile(active), false),
+  ]);
+}
+
+export async function getFounderProfilesState(): Promise<FounderProfileStore> {
+  const [listRow, activeRow] = await Promise.all([
+    getRawSetting(KEYS.FOUNDER_PROFILES),
+    getRawSetting(KEYS.ACTIVE_FOUNDER_PROFILE_ID),
+  ]);
+
+  if (listRow) {
+    try {
+      const parsed = JSON.parse(listRow.valueJson);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const profiles: SavedFounderProfile[] = parsed.map((raw, idx) => {
+          const obj = (raw ?? {}) as Partial<SavedFounderProfile>;
+          const base = sanitizeFounderProfile(obj);
+          const id =
+            typeof obj.id === "string" && obj.id.trim()
+              ? obj.id.trim()
+              : `profile-${idx + 1}`;
+          const label =
+            typeof obj.label === "string" && obj.label.trim()
+              ? obj.label.trim()
+              : base.name || `Profile ${idx + 1}`;
+          const updatedAt =
+            typeof obj.updated_at === "number" && Number.isFinite(obj.updated_at)
+              ? obj.updated_at
+              : Date.now();
+          return {
+            id,
+            label,
+            updated_at: updatedAt,
+            ...base,
+          };
+        });
+
+        let activeId = profiles[0].id;
+        if (activeRow) {
+          try {
+            const parsedActive = JSON.parse(activeRow.valueJson);
+            if (
+              typeof parsedActive === "string" &&
+              profiles.some((p) => p.id === parsedActive)
+            ) {
+              activeId = parsedActive;
+            }
+          } catch {
+            // keep first profile as fallback
+          }
+        }
+
+        return { activeProfileId: activeId, profiles };
+      }
+    } catch {
+      // fall through to legacy bootstrap
+    }
+  }
+
+  // Seamless bootstrap from legacy single founder_profile key
+  const legacy = await getLegacyFounderProfile();
+  const initialLabel =
+    legacy.name && legacy.name !== "Founder"
+      ? `${legacy.name} — Default`
+      : "Default Founder Profile";
+  const initial: SavedFounderProfile = {
+    id: "default-profile",
+    label: initialLabel,
+    updated_at: Date.now(),
+    ...legacy,
+  };
+  return {
+    activeProfileId: initial.id,
+    profiles: [initial],
+  };
+}
+
+export async function getFounderProfile(): Promise<FounderProfile> {
+  const store = await getFounderProfilesState();
+  const active =
+    store.profiles.find((p) => p.id === store.activeProfileId) ??
+    store.profiles[0];
+  return toBaseFounderProfile(active);
+}
+
+export async function getFounderProfileById(
+  profileId?: string | null
+): Promise<FounderProfile> {
+  const store = await getFounderProfilesState();
+  if (profileId) {
+    const found = store.profiles.find((p) => p.id === profileId);
+    if (found) return toBaseFounderProfile(found);
+  }
+  const active =
+    store.profiles.find((p) => p.id === store.activeProfileId) ??
+    store.profiles[0];
+  return toBaseFounderProfile(active);
+}
+
+export async function saveFounderProfile(
+  profile: FounderProfile
+): Promise<FounderProfile> {
+  const store = await getFounderProfilesState();
+  const clean = sanitizeFounderProfile(profile);
+  const now = Date.now();
+  const nextProfiles = store.profiles.map((p) =>
+    p.id === store.activeProfileId
+      ? { ...p, ...clean, updated_at: now }
+      : p
+  );
+  await persistProfileStore({
+    activeProfileId: store.activeProfileId,
+    profiles: nextProfiles,
+  });
+  return clean;
+}
+
+export async function upsertFounderProfilePreset(input: {
+  id?: string | null;
+  label: string;
+  profile: Partial<FounderProfile>;
+  setAsActive?: boolean;
+}): Promise<{ store: FounderProfileStore; saved: SavedFounderProfile }> {
+  const current = await getFounderProfilesState();
+  const clean = sanitizeFounderProfile(input.profile);
+  const cleanLabel =
+    String(input.label ?? "").trim() || clean.name || "Saved Profile";
+  const now = Date.now();
+
+  const existingIdx = input.id
+    ? current.profiles.findIndex((p) => p.id === input.id)
+    : -1;
+
+  let saved: SavedFounderProfile;
+  let nextProfiles: SavedFounderProfile[];
+
+  if (existingIdx >= 0) {
+    saved = {
+      ...current.profiles[existingIdx],
+      ...clean,
+      label: cleanLabel,
+      updated_at: now,
+    };
+    nextProfiles = current.profiles.map((p, idx) =>
+      idx === existingIdx ? saved : p
+    );
+  } else {
+    saved = {
+      id: crypto.randomUUID(),
+      label: cleanLabel,
+      updated_at: now,
+      ...clean,
+    };
+    nextProfiles = [...current.profiles, saved];
+  }
+
+  const nextActiveId = input.setAsActive ? saved.id : current.activeProfileId;
+  const nextStore: FounderProfileStore = {
+    activeProfileId: nextActiveId,
+    profiles: nextProfiles,
+  };
+  await persistProfileStore(nextStore);
+  return { store: nextStore, saved };
+}
+
+export async function setActiveFounderProfile(
+  profileId: string
+): Promise<FounderProfileStore> {
+  const current = await getFounderProfilesState();
+  if (!current.profiles.some((p) => p.id === profileId)) {
+    throw new Error("Founder profile not found.");
+  }
+  const nextStore: FounderProfileStore = {
+    activeProfileId: profileId,
+    profiles: current.profiles,
+  };
+  await persistProfileStore(nextStore);
+  return nextStore;
+}
+
+export async function deleteFounderProfilePreset(
+  profileId: string
+): Promise<FounderProfileStore> {
+  const current = await getFounderProfilesState();
+  if (current.profiles.length <= 1) {
+    throw new Error("Keep at least one saved Founder Profile.");
+  }
+  const nextProfiles = current.profiles.filter((p) => p.id !== profileId);
+  if (nextProfiles.length === current.profiles.length) {
+    throw new Error("Founder profile not found.");
+  }
+  const nextActiveId =
+    current.activeProfileId === profileId
+      ? nextProfiles[0].id
+      : current.activeProfileId;
+
+  const nextStore: FounderProfileStore = {
+    activeProfileId: nextActiveId,
+    profiles: nextProfiles,
+  };
+  await persistProfileStore(nextStore);
+  return nextStore;
 }
 
 export async function getMonthlySpendCapUsd(): Promise<number> {
@@ -166,14 +439,14 @@ export async function setGoogleDriveFolderId(folderId: string): Promise<string> 
 
 export async function getAllSettingsSnapshot() {
   const [
-    founderProfile,
+    profileStore,
     monthlySpendCapUsd,
     offlineDemoMode,
     defaultWeights,
     driveToken,
     driveFolderId,
   ] = await Promise.all([
-    getFounderProfile(),
+    getFounderProfilesState(),
     getMonthlySpendCapUsd(),
     getOfflineDemoMode(),
     getDefaultWeights(),
@@ -181,8 +454,14 @@ export async function getAllSettingsSnapshot() {
     getGoogleDriveFolderId(),
   ]);
 
+  const activeProfile =
+    profileStore.profiles.find((p) => p.id === profileStore.activeProfileId) ??
+    profileStore.profiles[0];
+
   return {
-    founderProfile,
+    founderProfile: toBaseFounderProfile(activeProfile),
+    activeProfileLabel: activeProfile.label,
+    savedProfilesCount: profileStore.profiles.length,
     monthlySpendCapUsd,
     offlineDemoMode,
     defaultWeights,

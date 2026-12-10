@@ -15,15 +15,22 @@ import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
 import type {
   BusinessArchetype,
   ConceptBrief,
-  FounderProfile,
+  FounderProfileStore,
 } from "@/lib/types";
 
 interface IntakeClientProps {
-  founderProfile: FounderProfile;
+  profileStore: FounderProfileStore;
 }
 
-export function IntakeClient({ founderProfile }: IntakeClientProps) {
+export function IntakeClient({ profileStore }: IntakeClientProps) {
   const router = useRouter();
+  const [selectedProfileId, setSelectedProfileId] = useState<string>(
+    profileStore.activeProfileId
+  );
+  const selectedProfile =
+    profileStore.profiles.find((p) => p.id === selectedProfileId) ??
+    profileStore.profiles[0];
+
   const [rawNotes, setRawNotes] = useState("");
   const [founderOverride, setFounderOverride] = useState("");
   const [title, setTitle] = useState("");
@@ -33,8 +40,26 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
     core_problem_hypothesis: "",
     delivery_mechanism: "",
     monetization_model: "",
-    founder_background: founderProfile.skills_summary,
+    founder_background: selectedProfile.skills_summary,
+    founder_profile_id: selectedProfile.id,
   });
+
+  function handleSelectProfile(nextId: string) {
+    const prevProfile = selectedProfile;
+    const nextProfile =
+      profileStore.profiles.find((p) => p.id === nextId) ??
+      profileStore.profiles[0];
+    setSelectedProfileId(nextProfile.id);
+    setBrief((curr) => ({
+      ...curr,
+      founder_profile_id: nextProfile.id,
+      founder_background:
+        !curr.founder_background.trim() ||
+        curr.founder_background === prevProfile.skills_summary
+          ? nextProfile.skills_summary
+          : curr.founder_background,
+    }));
+  }
 
   const [history, setHistory] = useState<
     { role: "user" | "assistant"; content: string }[]
@@ -66,6 +91,7 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
           rawNotes,
           history: nextHistory,
           founderOverrideText: founderOverride.trim() || null,
+          founderProfileId: selectedProfileId,
         }),
       });
       const json = await res.json();
@@ -83,7 +109,10 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
         setArchetype(json.detected_archetype);
       }
       if (json.draft_brief) {
-        setBrief(json.draft_brief);
+        setBrief({
+          ...json.draft_brief,
+          founder_profile_id: selectedProfileId,
+        });
       }
       setReplyInput("");
       setHasParsedOnce(true);
@@ -110,7 +139,10 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
           status,
           businessArchetype: archetype,
           rawIntakeText: rawNotes,
-          brief,
+          brief: {
+            ...brief,
+            founder_profile_id: selectedProfileId,
+          },
           founderOverrideText: founderOverride.trim() || null,
         }),
       });
@@ -176,6 +208,36 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
             />
 
             <div className="mt-3">
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-medium text-slate-700">
+                  Founder Profile Preset
+                </label>
+                <Link
+                  href="/profile"
+                  className="text-[11px] font-medium text-blue-700 hover:text-blue-900"
+                >
+                  Manage Profiles
+                </Link>
+              </div>
+              <select
+                value={selectedProfileId}
+                onChange={(e) => handleSelectProfile(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+              >
+                {profileStore.profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                    {p.id === profileStore.activeProfileId
+                      ? " (Active Default)"
+                      : ""}{" "}
+                    — {p.time_budget_hours_wk}h/wk, $
+                    {p.capital_budget_usd.toLocaleString()}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="mt-3">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Optional Per-Concept Founder Override
               </label>
@@ -183,7 +245,7 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
                 type="text"
                 value={founderOverride}
                 onChange={(e) => setFounderOverride(e.target.value)}
-                placeholder="Leave blank to use default Founder Profile from Settings"
+                placeholder="Optional extra note for this concept only (e.g., partnering with an industry advisor)"
                 className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
               />
             </div>
@@ -388,7 +450,7 @@ export function IntakeClient({ founderProfile }: IntakeClientProps) {
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  5. Founder Background (Pre-filled from Settings)
+                  5. Founder Background (Pre-filled from selected Founder Profile)
                 </label>
                 <textarea
                   rows={2}

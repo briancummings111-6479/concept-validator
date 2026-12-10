@@ -9,6 +9,7 @@ import {
   Plus,
   Settings,
   ShieldAlert,
+  UserCircle2,
 } from "lucide-react";
 
 interface TopNavProps {
@@ -37,28 +38,42 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
             <span>Concept Validator</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 sm:flex">
+          <nav className="flex items-center gap-1">
             <Link
               href="/"
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              title="Portfolio"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
                 pathname === "/"
                   ? "bg-slate-100 text-slate-900"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
-              <FolderKanban className="h-4 w-4" />
-              Portfolio
+              <FolderKanban className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Portfolio</span>
+            </Link>
+            <Link
+              href="/profile"
+              title="Founder Profiles"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
+                pathname === "/profile"
+                  ? "bg-slate-100 text-slate-900"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <UserCircle2 className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Profile</span>
             </Link>
             <Link
               href="/settings"
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              title="Settings"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
                 pathname === "/settings"
                   ? "bg-slate-100 text-slate-900"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
-              <Settings className="h-4 w-4" />
-              Settings
+              <Settings className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Settings</span>
             </Link>
           </nav>
         </div>

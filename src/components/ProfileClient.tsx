@@ -1,0 +1,660 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CheckCircle2,
+  CopyPlus,
+  Plus,
+  Save,
+  Star,
+  Trash2,
+  UserCircle2,
+} from "lucide-react";
+import {
+  DEFAULT_FOUNDER_PROFILE,
+  type FounderProfile,
+  type FounderProfileStore,
+  type SavedFounderProfile,
+} from "@/lib/types";
+
+interface ProfileClientProps {
+  initialStore: FounderProfileStore;
+}
+
+const SALES_OPTIONS: {
+  key: keyof FounderProfile["sales_willingness"];
+  label: string;
+  desc: string;
+}[] = [
+  {
+    key: "passive_affiliate_ads",
+    label: "Passive Affiliate & Display Ads",
+    desc: "Zero outbound sales calls; traffic & content monetization.",
+  },
+  {
+    key: "inbound_self_serve",
+    label: "Inbound Self-Serve Checkout",
+    desc: "Stripe self-serve subscriptions, trials, or automated claims.",
+  },
+  {
+    key: "warm_network_outreach",
+    label: "Warm Network & B2B Partnerships",
+    desc: "Intros via existing relationships, consultants, or channel partners.",
+  },
+  {
+    key: "cold_outbound_sales",
+    label: "Cold Outbound Sales (Email / Phone)",
+    desc: "Active prospecting and cold calling SMB owners.",
+  },
+  {
+    key: "high_touch_enterprise",
+    label: "High-Touch Enterprise Sales",
+    desc: "Multi-month procurement cycles, custom security reviews, demos.",
+  },
+];
+
+function extractBaseProfile(saved: SavedFounderProfile): FounderProfile {
+  return {
+    name: saved.name,
+    skills_summary: saved.skills_summary,
+    domain_networks: saved.domain_networks,
+    time_budget_hours_wk: saved.time_budget_hours_wk,
+    capital_budget_usd: saved.capital_budget_usd,
+    sales_willingness: { ...saved.sales_willingness },
+    hard_constraints: saved.hard_constraints,
+  };
+}
+
+function countEnabledChannels(profile: FounderProfile): number {
+  return Object.values(profile.sales_willingness).filter(Boolean).length;
+}
+
+export function ProfileClient({ initialStore }: ProfileClientProps) {
+  const [store, setStore] = useState<FounderProfileStore>(initialStore);
+
+  const initialSelected =
+    initialStore.profiles.find((p) => p.id === initialStore.activeProfileId) ??
+    initialStore.profiles[0];
+
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialSelected.id
+  );
+  const [label, setLabel] = useState<string>(initialSelected.label);
+  const [draft, setDraft] = useState<FounderProfile>(
+    extractBaseProfile(initialSelected)
+  );
+  const [makeActiveOnCreate, setMakeActiveOnCreate] = useState<boolean>(true);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const selectedProfile = selectedId
+    ? store.profiles.find((p) => p.id === selectedId) ?? null
+    : null;
+  const isNewDraft = selectedId === null;
+  const isSelectedActive = Boolean(
+    selectedId && selectedId === store.activeProfileId
+  );
+
+  function loadProfileIntoEditor(profile: SavedFounderProfile) {
+    setSelectedId(profile.id);
+    setLabel(profile.label);
+    setDraft(extractBaseProfile(profile));
+    setConfirmDeleteId(null);
+    setMessage(null);
+    setError(null);
+  }
+
+  function startNewBlankProfile() {
+    setSelectedId(null);
+    setLabel("");
+    setDraft({
+      ...DEFAULT_FOUNDER_PROFILE,
+      name: draft.name || DEFAULT_FOUNDER_PROFILE.name,
+      sales_willingness: { ...DEFAULT_FOUNDER_PROFILE.sales_willingness },
+    });
+    setMakeActiveOnCreate(true);
+    setConfirmDeleteId(null);
+    setMessage(null);
+    setError(null);
+  }
+
+  async function handleSaveExisting() {
+    if (!selectedId) return;
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/profiles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update",
+          id: selectedId,
+          label: label.trim() || draft.name || "Saved Profile",
+          profile: draft,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save profile.");
+      setStore(json.store);
+      setLabel(json.saved.label);
+      setDraft(extractBaseProfile(json.saved));
+      setMessage(`Saved "${json.saved.label}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save profile.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSaveAsNew(fromCurrentCopy = false) {
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const existingSameLabel = store.profiles.some(
+        (p) => p.label.toLowerCase() === label.trim().toLowerCase()
+      );
+      let nextLabel = label.trim();
+      if (!nextLabel) {
+        nextLabel = draft.name?.trim()
+          ? `${draft.name.trim()} — Variant ${store.profiles.length + 1}`
+          : `Founder Profile ${store.profiles.length + 1}`;
+      } else if (fromCurrentCopy && existingSameLabel) {
+        nextLabel = `${nextLabel} (Copy)`;
+      }
+
+      const res = await fetch("/api/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: nextLabel,
+          profile: draft,
+          setAsActive: isNewDraft ? makeActiveOnCreate : false,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok)
+        throw new Error(json.error || "Failed to create saved profile.");
+      setStore(json.store);
+      setSelectedId(json.saved.id);
+      setLabel(json.saved.label);
+      setDraft(extractBaseProfile(json.saved));
+      setMessage(
+        `Created saved profile "${json.saved.label}"${
+          json.store.activeProfileId === json.saved.id
+            ? " and set as active default."
+            : "."
+        }`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to create saved profile."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSetActive(profileId: string) {
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/profiles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set_active",
+          id: profileId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok)
+        throw new Error(json.error || "Failed to switch active profile.");
+      setStore(json.store);
+      const target = (json.store as FounderProfileStore).profiles.find(
+        (p) => p.id === profileId
+      );
+      if (target) {
+        setMessage(`"${target.label}" is now your active default profile.`);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to switch active profile."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(profileId: string) {
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/profiles?id=${encodeURIComponent(profileId)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to delete profile.");
+      const nextStore = json.store as FounderProfileStore;
+      setStore(nextStore);
+      setConfirmDeleteId(null);
+      if (selectedId === profileId) {
+        const fallback =
+          nextStore.profiles.find((p) => p.id === nextStore.activeProfileId) ??
+          nextStore.profiles[0];
+        setSelectedId(fallback.id);
+        setLabel(fallback.label);
+        setDraft(extractBaseProfile(fallback));
+      }
+      setMessage("Saved profile deleted.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete profile."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Founder Profiles
+          </h1>
+          <p className="text-sm text-slate-600">
+            Save and switch between founder setups (e.g., solo builder vs.
+            partnered venture). Your active default pre-fills Step 0 and
+            calibrates Pillars 1 &amp; 6—and you can pick any saved profile per
+            concept.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startNewBlankProfile}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-60"
+        >
+          <Plus className="h-4 w-4" />
+          New Profile
+        </button>
+      </div>
+
+      {message && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left Sidebar: Saved Profiles Switcher */}
+        <aside className="space-y-3 lg:col-span-4">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              Saved Profiles ({store.profiles.length})
+            </h2>
+            <span className="text-[11px] text-slate-400">Click to load</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {store.profiles.map((item) => {
+              const isActive = item.id === store.activeProfileId;
+              const isSelected = item.id === selectedId;
+              return (
+                <div
+                  key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => loadProfileIntoEditor(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      loadProfileIntoEditor(item);
+                    }
+                  }}
+                  className={`cursor-pointer rounded-xl border p-4 transition ${
+                    isSelected
+                      ? "border-blue-600 bg-white ring-2 ring-blue-100"
+                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <UserCircle2 className="h-4 w-4 shrink-0 text-slate-400" />
+                        <span className="truncate text-sm font-semibold text-slate-900">
+                          {item.label}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-slate-500">
+                        {item.name}
+                      </div>
+                    </div>
+                    {isActive && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <Star className="h-3 w-3 fill-emerald-600 text-emerald-600" />
+                        Active
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                    <span>{item.time_budget_hours_wk} hrs/wk</span>
+                    <span>·</span>
+                    <span>${item.capital_budget_usd.toLocaleString()}</span>
+                    <span>·</span>
+                    <span>{countEnabledChannels(item)}/5 sales modes</span>
+                  </div>
+
+                  {!isActive && (
+                    <div className="mt-3 border-t border-slate-100 pt-2.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetActive(item.id);
+                        }}
+                        className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50"
+                      >
+                        Set as Active Default
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {isNewDraft && (
+              <div className="rounded-xl border border-dashed border-blue-400 bg-blue-50/50 p-4 text-xs text-blue-900">
+                <div className="font-semibold">New Unsaved Profile</div>
+                <div className="mt-0.5 text-blue-700">
+                  Fill out the editor on the right and click Create Profile to
+                  save it.
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Right Panel: Selected Profile Editor */}
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-8">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-slate-900">
+                  {isNewDraft
+                    ? "Create New Founder Profile"
+                    : `Editing: ${selectedProfile?.label ?? "Profile"}`}
+                </h2>
+                {isSelectedActive && (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                    Active Default
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {isNewDraft
+                  ? "Give this setup a clear preset name so you can load it in Step 0."
+                  : "Changes save directly to this preset, or use Save as Copy to spin off a variant."}
+              </p>
+            </div>
+
+            {!isNewDraft && !isSelectedActive && selectedId && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleSetActive(selectedId)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              >
+                <Star className="h-3.5 w-3.5" />
+                Set as Active Default
+              </button>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Profile Preset Label *
+              </label>
+              <input
+                type="text"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="e.g., Brian — Solo AI Builder"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Founder / Team Name
+              </label>
+              <input
+                type="text"
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                placeholder="e.g., Brian Cummings"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Time Budget (hrs/wk)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={168}
+                value={draft.time_budget_hours_wk}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    time_budget_hours_wk: Number(e.target.value) || 0,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Test Capital ($)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step={250}
+                value={draft.capital_budget_usd}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    capital_budget_usd: Number(e.target.value) || 0,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Skills &amp; Unfair Advantages
+              </label>
+              <textarea
+                rows={3}
+                value={draft.skills_summary}
+                onChange={(e) =>
+                  setDraft({ ...draft, skills_summary: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Domain Networks &amp; Audience Access
+              </label>
+              <textarea
+                rows={2}
+                value={draft.domain_networks}
+                onChange={(e) =>
+                  setDraft({ ...draft, domain_networks: e.target.value })
+                }
+                placeholder="e.g., Workforce development directors, regional SMB owners, healthcare clinic ops..."
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Operating Constraints &amp; Guardrails
+              </label>
+              <textarea
+                rows={2}
+                value={draft.hard_constraints}
+                onChange={(e) =>
+                  setDraft({ ...draft, hard_constraints: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+              Sales &amp; Operating Willingness Profile
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {SALES_OPTIONS.map((opt) => (
+                <label
+                  key={opt.key}
+                  className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 hover:bg-slate-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.sales_willingness[opt.key]}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        sales_willingness: {
+                          ...draft.sales_willingness,
+                          [opt.key]: e.target.checked,
+                        },
+                      })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                  />
+                  <div>
+                    <div className="text-xs font-medium text-slate-900">
+                      {opt.label}
+                    </div>
+                    <div className="text-[11px] text-slate-500">{opt.desc}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {isNewDraft && (
+            <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={makeActiveOnCreate}
+                onChange={(e) => setMakeActiveOnCreate(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-700"
+              />
+              Set this new profile as my Active Default right away
+            </label>
+          )}
+
+          {/* Action Footer */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div>
+              {!isNewDraft && selectedId && store.profiles.length > 1 && (
+                <>
+                  {confirmDeleteId === selectedId ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-red-700">
+                        Delete this saved profile?
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDelete(selectedId)}
+                        className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmDeleteId(selectedId)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete Profile
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {!isNewDraft && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSaveAsNew(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <CopyPlus className="h-4 w-4" />
+                  Save as Copy
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={
+                  isNewDraft ? () => handleSaveAsNew(false) : handleSaveExisting
+                }
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" />
+                {busy
+                  ? "Saving..."
+                  : isNewDraft
+                    ? "Create Profile"
+                    : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

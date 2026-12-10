@@ -9,6 +9,7 @@ export async function POST(request: Request) {
       rawNotes?: string;
       history?: { role: "user" | "assistant"; content: string }[];
       founderOverrideText?: string | null;
+      founderProfileId?: string | null;
     };
 
     const rawNotes = String(body.rawNotes ?? "").trim();
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
       rawNotes,
       history: Array.isArray(body.history) ? body.history : [],
       founderOverrideText: body.founderOverrideText ?? null,
+      founderProfileId: body.founderProfileId ?? null,
     });
 
     return NextResponse.json(result);

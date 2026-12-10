@@ -30,7 +30,7 @@ import {
   getPillarDefinition,
   PILLAR_TITLES,
 } from "@/lib/pillars/definitions";
-import { getFounderProfile, getOfflineDemoMode } from "@/lib/settings";
+import { getFounderProfileById, getOfflineDemoMode } from "@/lib/settings";
 import type {
   BusinessArchetype,
   ConceptBrief,
@@ -81,13 +81,14 @@ export async function runSmartIntake(params: {
   rawNotes: string;
   history: { role: "user" | "assistant"; content: string }[];
   founderOverrideText?: string | null;
+  founderProfileId?: string | null;
 }) {
   const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
   if (offline) {
     return getOfflineIntakeResult(params.rawNotes);
   }
 
-  const profile = await getFounderProfile();
+  const profile = await getFounderProfileById(params.founderProfileId);
   const founderStr = formatFounderContext(
     profile,
     params.founderOverrideText ?? null
@@ -332,7 +333,7 @@ export async function runPillarEvaluation(params: {
 
   const offline = await getOfflineDemoMode();
   const useOffline = offline || !isGeminiConfigured();
-  const profile = await getFounderProfile();
+  const profile = await getFounderProfileById(concept.brief.founder_profile_id);
 
   const founderContext =
     params.founderContextInput !== undefined

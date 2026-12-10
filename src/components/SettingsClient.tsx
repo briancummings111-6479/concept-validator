@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   Database,
   FileText,
@@ -9,12 +11,15 @@ import {
   ShieldAlert,
   Trash2,
   Unplug,
+  UserCircle2,
 } from "lucide-react";
 import { PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type { FounderProfile, ScorecardWeights } from "@/lib/types";
 
 interface SettingsPayload {
   founderProfile: FounderProfile;
+  activeProfileLabel: string;
+  savedProfilesCount: number;
   monthlySpendCapUsd: number;
   offlineDemoMode: boolean;
   defaultWeights: ScorecardWeights;
@@ -48,9 +53,6 @@ export function SettingsClient({
   driveErrorBanner,
   googleRedirectUri,
 }: SettingsClientProps) {
-  const [profile, setProfile] = useState<FounderProfile>(
-    initialData.founderProfile
-  );
   const [spendCap, setSpendCap] = useState<number>(
     initialData.monthlySpendCapUsd
   );
@@ -83,7 +85,6 @@ export function SettingsClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          founderProfile: profile,
           monthlySpendCapUsd: Number(spendCap),
           offlineDemoMode: offlineMode,
           defaultWeights: weights,
@@ -126,48 +127,16 @@ export function SettingsClient({
     }
   }
 
-  const salesOptions: {
-    key: keyof FounderProfile["sales_willingness"];
-    label: string;
-    desc: string;
-  }[] = [
-    {
-      key: "passive_affiliate_ads",
-      label: "Passive Affiliate & Display Ads",
-      desc: "Zero outbound sales calls; traffic & content monetization.",
-    },
-    {
-      key: "inbound_self_serve",
-      label: "Inbound Self-Serve Checkout",
-      desc: "Stripe self-serve subscriptions, trials, or automated claims.",
-    },
-    {
-      key: "warm_network_outreach",
-      label: "Warm Network & B2B Partnerships",
-      desc: "Intros via existing relationships, consultants, or channel partners.",
-    },
-    {
-      key: "cold_outbound_sales",
-      label: "Cold Outbound Sales (Email / Phone)",
-      desc: "Active prospecting and cold calling SMB owners.",
-    },
-    {
-      key: "high_touch_enterprise",
-      label: "High-Touch Enterprise Sales",
-      desc: "Multi-month procurement cycles, custom security reviews, demos.",
-    },
-  ];
-
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">
-            Operator Settings & Founder Profile
+            Operator Settings
           </h1>
           <p className="text-sm text-slate-600">
-            Your reusable founder profile pre-fills Step 0 and calibrates Pillar 1
-            &amp; Pillar 6 against how you actually want to operate.
+            API readiness, DataForSEO spend guardrails, 30-day cache controls,
+            default scorecard weights, and Google Drive export.
           </p>
         </div>
         <button
@@ -239,153 +208,40 @@ export function SettingsClient({
         ))}
       </div>
 
-      {/* Section 1: Reusable Founder Profile */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="text-base font-semibold text-slate-900">
-          1. Reusable Founder Profile
-        </h2>
-        <p className="mb-4 text-xs text-slate-500">
-          Automatically feeds Step 0 Intake and Pillar 1 Founder-Market Fit (can
-          still be overridden per concept).
-        </p>
-
-        <div className="grid gap-4 sm:grid-cols-2">
+      {/* Active Founder Profile Shortcut */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+            <UserCircle2 className="h-5 w-5" />
+          </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Founder Name
-            </label>
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Time Budget (hrs/wk)
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={80}
-                value={profile.time_budget_hours_wk}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    time_budget_hours_wk: Number(e.target.value) || 0,
-                  })
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+            <div className="text-sm font-semibold text-slate-900">
+              Active Founder Profile: {initialData.activeProfileLabel}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Test Capital ($)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={250}
-                value={profile.capital_budget_usd}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    capital_budget_usd: Number(e.target.value) || 0,
-                  })
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+            <div className="text-xs text-slate-500">
+              {initialData.savedProfilesCount} saved{" "}
+              {initialData.savedProfilesCount === 1 ? "profile" : "profiles"} ·{" "}
+              {initialData.founderProfile.time_budget_hours_wk} hrs/wk · $
+              {initialData.founderProfile.capital_budget_usd.toLocaleString()}{" "}
+              test capital
             </div>
           </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Skills &amp; Unfair Advantages
-            </label>
-            <textarea
-              rows={2}
-              value={profile.skills_summary}
-              onChange={(e) =>
-                setProfile({ ...profile, skills_summary: e.target.value })
-              }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Domain Networks &amp; Audience Access
-            </label>
-            <textarea
-              rows={2}
-              value={profile.domain_networks}
-              onChange={(e) =>
-                setProfile({ ...profile, domain_networks: e.target.value })
-              }
-              placeholder="e.g., Workforce development directors, regional small business owners, healthcare clinic ops..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Operating Constraints &amp; Guardrails
-            </label>
-            <textarea
-              rows={2}
-              value={profile.hard_constraints}
-              onChange={(e) =>
-                setProfile({ ...profile, hard_constraints: e.target.value })
-              }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
         </div>
+        <Link
+          href="/profile"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Manage Profiles
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
 
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-            Sales &amp; Operating Willingness Profile
-          </h3>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {salesOptions.map((opt) => (
-              <label
-                key={opt.key}
-                className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 hover:bg-slate-50"
-              >
-                <input
-                  type="checkbox"
-                  checked={profile.sales_willingness[opt.key]}
-                  onChange={(e) =>
-                    setProfile({
-                      ...profile,
-                      sales_willingness: {
-                        ...profile.sales_willingness,
-                        [opt.key]: e.target.checked,
-                      },
-                    })
-                  }
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
-                />
-                <div>
-                  <div className="text-xs font-medium text-slate-900">
-                    {opt.label}
-                  </div>
-                  <div className="text-[11px] text-slate-500">{opt.desc}</div>
-                </div>
-              </label>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 2: Research Spend Guardrails & Offline Mode */}
+      {/* Section 1: Research Spend Guardrails & Offline Mode */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              2. API Spend Guardrails, Cache &amp; Offline Demo Mode
+              1. API Spend Guardrails, Cache &amp; Offline Demo Mode
             </h2>
             <p className="text-xs text-slate-500">
               Arctic Shift is free; DataForSEO responses cache for 30 days in
@@ -465,12 +321,12 @@ export function SettingsClient({
         </div>
       </section>
 
-      {/* Section 3: Default Scorecard Weights */}
+      {/* Section 2: Default Scorecard Weights */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              3. Default Pillar Scorecard Weights
+              2. Default Pillar Scorecard Weights
             </h2>
             <p className="text-xs text-slate-500">
               Applied to new concepts (auto-normalized to 100% on save; can also
@@ -518,13 +374,13 @@ export function SettingsClient({
         </div>
       </section>
 
-      {/* Section 4: Google Docs / Drive Export */}
+      {/* Section 3: Google Docs / Drive Export */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <FileText className="h-4 w-4 text-blue-700" />
-              4. Google Docs / Drive Export
+              3. Google Docs / Drive Export
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Separate OAuth connection (`drive.file` scope only) to export any
