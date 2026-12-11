@@ -36,7 +36,7 @@ export function MemoDocument({
   });
 
   return (
-    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
       {/* Executive Header */}
       <header className="border-b-2 border-slate-900 pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
@@ -180,7 +180,60 @@ export function MemoDocument({
         <h2 className="border-b border-slate-200 pb-1.5 text-base font-bold text-slate-900">
           Weighted Evaluation Scorecard
         </h2>
-        <div className="mt-3 overflow-x-auto">
+
+        {/* Mobile Stacked Cards */}
+        <div className="mt-3 space-y-2 sm:hidden print:hidden">
+          {sc.breakdown.map((row) => (
+            <div
+              key={row.pillar_number}
+              className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-semibold text-slate-900">
+                  P{row.pillar_number}: {row.title}
+                </span>
+                <span className="shrink-0 text-[11px] font-medium text-slate-600">
+                  {row.active_fatal_flags > 0
+                    ? `${row.active_fatal_flags} Fatal`
+                    : row.active_warning_flags > 0
+                      ? `${row.active_warning_flags} Warn`
+                      : row.mitigated_flags > 0
+                        ? `${row.mitigated_flags} Mitigated`
+                        : "Clear"}
+                </span>
+              </div>
+              {row.override_reason && (
+                <div className="mt-0.5 text-[11px] text-violet-700">
+                  Override: {row.override_reason}
+                </div>
+              )}
+              <div className="mt-2 grid grid-cols-4 gap-1.5 text-center text-[11px]">
+                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-200">
+                  <div className="text-[10px] text-slate-500">Wt</div>
+                  <div className="font-medium">{row.weight}%</div>
+                </div>
+                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-200">
+                  <div className="text-[10px] text-slate-500">AI</div>
+                  <div className="font-medium">{row.ai_score ?? "—"}</div>
+                </div>
+                <div className="rounded bg-violet-50/50 px-1 py-1 ring-1 ring-violet-200">
+                  <div className="text-[10px] text-violet-700">Over.</div>
+                  <div className="font-medium text-violet-800">
+                    {row.founder_score_override ?? "—"}
+                  </div>
+                </div>
+                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-300">
+                  <div className="text-[10px] text-slate-500">Eff.</div>
+                  <div className="font-bold text-slate-900">
+                    {row.effective_score ?? "—"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 hidden overflow-x-auto sm:block print:block">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">

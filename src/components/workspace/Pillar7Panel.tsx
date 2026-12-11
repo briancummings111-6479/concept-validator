@@ -10,6 +10,7 @@ import {
   Save,
   SlidersHorizontal,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
 import type {
   Pillar7Synthesis,
@@ -46,6 +47,7 @@ export function Pillar7Panel({
   onSaveFinalDecision,
   onForkPivot,
 }: Pillar7PanelProps) {
+  const { isMobile } = useDevice();
   const [weights, setWeights] = useState<ScorecardWeights>(
     concept.scorecardWeights
   );
@@ -128,8 +130,8 @@ export function Pillar7Panel({
         </div>
       </div>
 
-      {/* Interactive Weighted Scorecard Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+      {/* Interactive Weighted Scorecard Table (Desktop) / Cards (Mobile) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900">
             Weighted Evaluation Scorecard (Pillars 1–6)
@@ -137,43 +139,54 @@ export function Pillar7Panel({
           <button
             type="button"
             onClick={() => setEditingWeights((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             {editingWeights ? "Cancel Weights" : "Tune Weights"}
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
-                <th className="py-2 pr-3 font-medium">Pillar</th>
-                <th className="px-2 py-2 text-center font-medium">Weight</th>
-                <th className="px-2 py-2 text-center font-medium">AI</th>
-                <th className="px-2 py-2 text-center font-medium">Override</th>
-                <th className="px-2 py-2 text-center font-medium">Effective</th>
-                <th className="py-2 pl-2 text-right font-medium">Flags</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {sc.breakdown.map((row) => (
-                <tr key={row.pillar_number} className="hover:bg-slate-50">
-                  <td className="py-2.5 pr-3">
-                    <button
-                      type="button"
-                      onClick={() => onJumpToPillar(row.pillar_number)}
-                      className="font-medium text-slate-900 hover:text-blue-700 hover:underline"
-                    >
-                      P{row.pillar_number}: {row.title}
-                    </button>
-                    {row.override_reason && (
-                      <div className="text-[11px] text-violet-700">
-                        Override: {row.override_reason}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-2 py-2.5 text-center">
+        {isMobile ? (
+          <div className="space-y-2.5">
+            {sc.breakdown.map((row) => (
+              <div
+                key={row.pillar_number}
+                className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onJumpToPillar(row.pillar_number)}
+                    className="text-left font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                  >
+                    P{row.pillar_number}: {row.title}
+                  </button>
+                  {row.active_fatal_flags > 0 ? (
+                    <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-800">
+                      {row.active_fatal_flags} Fatal
+                    </span>
+                  ) : row.active_warning_flags > 0 ? (
+                    <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">
+                      {row.active_warning_flags} Warn
+                    </span>
+                  ) : row.mitigated_flags > 0 ? (
+                    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">
+                      {row.mitigated_flags} Mitigated
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-slate-400">Clear</span>
+                  )}
+                </div>
+
+                {row.override_reason && (
+                  <div className="mt-1 text-[11px] text-violet-700">
+                    Override: {row.override_reason}
+                  </div>
+                )}
+
+                <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
+                  <div className="rounded border border-slate-200 bg-white px-1.5 py-1">
+                    <div className="text-[10px] text-slate-500">Weight</div>
                     {editingWeights ? (
                       <input
                         type="number"
@@ -191,43 +204,126 @@ export function Pillar7Panel({
                             ),
                           })
                         }
-                        className="w-14 rounded border border-slate-300 px-1.5 py-0.5 text-center"
+                        className="mt-0.5 w-12 rounded border border-slate-300 px-1 py-0.5 text-center text-xs"
                       />
                     ) : (
-                      `${row.weight}%`
+                      <div className="font-semibold text-slate-800">
+                        {row.weight}%
+                      </div>
                     )}
-                  </td>
-                  <td className="px-2 py-2.5 text-center text-slate-600">
-                    {row.ai_score ?? "—"}
-                  </td>
-                  <td className="px-2 py-2.5 text-center font-medium text-violet-700">
-                    {row.founder_score_override ?? "—"}
-                  </td>
-                  <td className="px-2 py-2.5 text-center font-semibold text-slate-900">
-                    {row.effective_score ?? "—"}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right">
-                    {row.active_fatal_flags > 0 ? (
-                      <span className="rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-800">
-                        {row.active_fatal_flags} Fatal
-                      </span>
-                    ) : row.active_warning_flags > 0 ? (
-                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">
-                        {row.active_warning_flags} Warn
-                      </span>
-                    ) : row.mitigated_flags > 0 ? (
-                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">
-                        {row.mitigated_flags} Mitigated
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">Clear</span>
-                    )}
-                  </td>
+                  </div>
+                  <div className="rounded border border-slate-200 bg-white px-1.5 py-1">
+                    <div className="text-[10px] text-slate-500">AI</div>
+                    <div className="font-semibold text-slate-700">
+                      {row.ai_score ?? "—"}
+                    </div>
+                  </div>
+                  <div className="rounded border border-violet-200 bg-violet-50/40 px-1.5 py-1">
+                    <div className="text-[10px] text-violet-700">Override</div>
+                    <div className="font-semibold text-violet-800">
+                      {row.founder_score_override ?? "—"}
+                    </div>
+                  </div>
+                  <div className="rounded border border-slate-300 bg-white px-1.5 py-1">
+                    <div className="text-[10px] text-slate-500">Effective</div>
+                    <div className="font-bold text-slate-950">
+                      {row.effective_score ?? "—"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="py-2 pr-3 font-medium">Pillar</th>
+                  <th className="px-2 py-2 text-center font-medium">Weight</th>
+                  <th className="px-2 py-2 text-center font-medium">AI</th>
+                  <th className="px-2 py-2 text-center font-medium">
+                    Override
+                  </th>
+                  <th className="px-2 py-2 text-center font-medium">
+                    Effective
+                  </th>
+                  <th className="py-2 pl-2 text-right font-medium">Flags</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sc.breakdown.map((row) => (
+                  <tr key={row.pillar_number} className="hover:bg-slate-50">
+                    <td className="py-2.5 pr-3">
+                      <button
+                        type="button"
+                        onClick={() => onJumpToPillar(row.pillar_number)}
+                        className="font-medium text-slate-900 hover:text-blue-700 hover:underline"
+                      >
+                        P{row.pillar_number}: {row.title}
+                      </button>
+                      {row.override_reason && (
+                        <div className="text-[11px] text-violet-700">
+                          Override: {row.override_reason}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      {editingWeights ? (
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={
+                            weights[row.pillar_number as 1 | 2 | 3 | 4 | 5 | 6]
+                          }
+                          onChange={(e) =>
+                            setWeights({
+                              ...weights,
+                              [row.pillar_number]: Math.max(
+                                0,
+                                Number(e.target.value) || 0
+                              ),
+                            })
+                          }
+                          className="w-14 rounded border border-slate-300 px-1.5 py-0.5 text-center"
+                        />
+                      ) : (
+                        `${row.weight}%`
+                      )}
+                    </td>
+                    <td className="px-2 py-2.5 text-center text-slate-600">
+                      {row.ai_score ?? "—"}
+                    </td>
+                    <td className="px-2 py-2.5 text-center font-medium text-violet-700">
+                      {row.founder_score_override ?? "—"}
+                    </td>
+                    <td className="px-2 py-2.5 text-center font-semibold text-slate-900">
+                      {row.effective_score ?? "—"}
+                    </td>
+                    <td className="py-2.5 pl-2 text-right">
+                      {row.active_fatal_flags > 0 ? (
+                        <span className="rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-800">
+                          {row.active_fatal_flags} Fatal
+                        </span>
+                      ) : row.active_warning_flags > 0 ? (
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">
+                          {row.active_warning_flags} Warn
+                        </span>
+                      ) : row.mitigated_flags > 0 ? (
+                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">
+                          {row.mitigated_flags} Mitigated
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Clear</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {editingWeights && (
           <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
@@ -354,7 +450,7 @@ export function Pillar7Panel({
       )}
 
       {/* Founder Final Capital-Allocation Decision */}
-      <div className="rounded-xl border-2 border-violet-300 bg-white p-5 shadow-xs">
+      <div className="rounded-xl border-2 border-violet-300 bg-white p-4 shadow-xs sm:p-5">
         <h3 className="text-sm font-semibold text-slate-900">
           Your Official Founder Call &amp; Conviction Memo
         </h3>
@@ -363,13 +459,13 @@ export function Pillar7Panel({
           Saving updates portfolio status and populates your Investor Memo.
         </p>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {(["GO", "PIVOT", "NO-GO"] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setVerdict(v)}
-              className={`rounded-lg border px-4 py-2 text-xs font-bold transition ${
+              className={`min-h-[42px] rounded-lg border px-3 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
                 verdict === v
                   ? verdictPillClass(v) + " ring-2 ring-offset-1"
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -388,14 +484,14 @@ export function Pillar7Panel({
           className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-500 focus:outline-none"
         />
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <span className="text-xs text-emerald-700">
             {savedCall ? "Official founder decision saved." : ""}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Link
               href={`/concepts/${concept.id}/memo`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:w-auto"
             >
               <FileText className="h-3.5 w-3.5" />
               Open Investor Memo
@@ -404,7 +500,7 @@ export function Pillar7Panel({
               type="button"
               disabled={savingCall}
               onClick={handleSaveDecision}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-violet-800 disabled:opacity-60"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-violet-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
             >
               <Save className="h-3.5 w-3.5" />
               {savingCall ? "Saving..." : `Record Official ${verdict}`}

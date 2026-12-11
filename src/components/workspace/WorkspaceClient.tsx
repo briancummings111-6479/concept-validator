@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Circle,
@@ -17,6 +18,7 @@ import {
   ShieldAlert,
   Split,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept, HydratedPillar } from "@/lib/concepts";
 import {
   ARCHETYPE_LABELS,
@@ -99,6 +101,7 @@ export function WorkspaceClient({
   initialPillar = 1,
 }: WorkspaceClientProps) {
   const router = useRouter();
+  const { isMobile } = useDevice();
   const [concept, setConcept] = useState<HydratedConcept>(initialConcept);
   const [activeStep, setActiveStep] = useState<number>(
     initialPillar >= 0 && initialPillar <= 7 ? initialPillar : 1
@@ -355,15 +358,20 @@ export function WorkspaceClient({
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-[1440px] flex-col lg:flex-row">
-      {/* ZONE 1: Left Pillar Stepper Rail */}
-      <aside className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-72 lg:border-r lg:border-b-0">
-        <div className="sticky top-14 flex flex-col gap-4 p-4 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
-          {/* Concept Identity Header */}
-          <div className="space-y-2 border-b border-slate-100 pb-3">
+      {/* MOBILE HEADER + STICKY HORIZONTAL STEPPER */}
+      {isMobile ? (
+        <>
+          {/* Compact Concept Identity Header */}
+          <div className="border-b border-slate-200 bg-white px-3.5 py-3">
             <div className="flex items-start justify-between gap-2">
-              <h1 className="text-sm font-bold leading-snug text-slate-900">
-                {concept.title}
-              </h1>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold leading-snug text-slate-900">
+                  {concept.title}
+                </h1>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  {ARCHETYPE_LABELS[concept.businessArchetype]}
+                </div>
+              </div>
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
                   concept.status
@@ -372,166 +380,325 @@ export function WorkspaceClient({
                 {statusLabel(concept.status)}
               </span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              {ARCHETYPE_LABELS[concept.businessArchetype]}
-            </div>
 
-            {/* Dual Score Mini-Bar */}
-            <div className="grid grid-cols-2 gap-1.5 pt-1 text-center">
-              <div className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-500">
-                  AI Baseline
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]">
+                  <span className="text-slate-500">AI: </span>
+                  <strong className="text-slate-900">
+                    {concept.scorecard.total_scored_weight > 0
+                      ? concept.scorecard.ai_baseline_score
+                      : "—"}
+                  </strong>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
-                  {concept.scorecard.total_scored_weight > 0
-                    ? concept.scorecard.ai_baseline_score
-                    : "—"}
+                <div className="rounded-md border border-violet-200 bg-violet-50/70 px-2.5 py-1 text-[11px]">
+                  <span className="text-violet-800">Adj: </span>
+                  <strong className="text-violet-950">
+                    {concept.scorecard.total_scored_weight > 0
+                      ? concept.scorecard.adjusted_score
+                      : "—"}
+                  </strong>
                 </div>
               </div>
-              <div className="rounded-md border border-violet-200 bg-violet-50/70 px-2 py-1.5">
-                <div className="text-[10px] font-medium text-violet-800">
-                  Founder Adj.
-                </div>
-                <div className="text-sm font-bold text-violet-950">
-                  {concept.scorecard.total_scored_weight > 0
-                    ? concept.scorecard.adjusted_score
-                    : "—"}
-                </div>
+
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href={`/concepts/${concept.id}/memo`}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Memo
+                </Link>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => handleForkPivot()}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                >
+                  <GitBranch className="h-3.5 w-3.5" />
+                  Pivot
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Stepper Navigation (Non-Blocking) */}
-          <nav className="space-y-1">
-            <button
-              type="button"
-              onClick={() => setActiveStep(0)}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
-                activeStep === 0
-                  ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
-                  : "text-slate-700 hover:bg-slate-50"
-              }`}
+          {/* Sticky Horizontal Stepper Strip */}
+          <div className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 px-3.5 py-2 backdrop-blur">
+            <nav
+              aria-label="Concept Pillars"
+              className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto"
             >
-              <span className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span>0. Concept Brief</span>
-              </span>
-              <span className="text-[10px] text-slate-400">Edit</span>
-            </button>
-
-            {PILLAR_DEFINITIONS.map((def) => {
-              const p = concept.pillars.find(
-                (item) => item.pillarNumber === def.number
-              );
-              const effScore =
-                p?.founderScoreOverride ?? p?.aiScore ?? null;
-              const isOverridden = p?.founderScoreOverride !== null && p?.founderScoreOverride !== undefined;
-              const activeFatals =
-                p?.redFlags.filter(
-                  (f) => f.severity === "fatal" && f.disposition === "active"
-                ).length ?? 0;
-              const activeWarns =
-                p?.redFlags.filter(
-                  (f) => f.severity === "warning" && f.disposition === "active"
-                ).length ?? 0;
-
-              return (
-                <button
-                  key={def.number}
-                  type="button"
-                  onClick={() => setActiveStep(def.number)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
-                    activeStep === def.number
-                      ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
-                      : "text-slate-700 hover:bg-slate-50"
+              <button
+                type="button"
+                onClick={() => setActiveStep(0)}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs transition ${
+                  activeStep === 0
+                    ? "bg-blue-700 font-semibold text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <CheckCircle2
+                  className={`h-3.5 w-3.5 ${
+                    activeStep === 0 ? "text-blue-100" : "text-emerald-600"
                   }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
+                />
+                <span>0. Brief</span>
+              </button>
+
+              {PILLAR_DEFINITIONS.map((def) => {
+                const p = concept.pillars.find(
+                  (item) => item.pillarNumber === def.number
+                );
+                const effScore =
+                  p?.founderScoreOverride ?? p?.aiScore ?? null;
+                const activeFatals =
+                  p?.redFlags.filter(
+                    (f) => f.severity === "fatal" && f.disposition === "active"
+                  ).length ?? 0;
+
+                return (
+                  <button
+                    key={def.number}
+                    type="button"
+                    onClick={() => setActiveStep(def.number)}
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs transition ${
+                      activeStep === def.number
+                        ? "bg-blue-700 font-semibold text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
                     {p?.status === "reviewed" ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <CheckCircle2
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          activeStep === def.number
+                            ? "text-emerald-200"
+                            : "text-emerald-600"
+                        }`}
+                      />
                     ) : p?.status === "draft" ? (
-                      <CircleDot className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      <CircleDot
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          activeStep === def.number
+                            ? "text-blue-100"
+                            : "text-blue-600"
+                        }`}
+                      />
                     ) : (
-                      <Circle className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                      <Circle
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          activeStep === def.number
+                            ? "text-blue-200"
+                            : "text-slate-400"
+                        }`}
+                      />
                     )}
-                    <span className="truncate">
+                    <span>
                       {def.number}. {def.shortTitle}
                     </span>
-                  </span>
-
-                  <span className="flex shrink-0 items-center gap-1">
                     {activeFatals > 0 && (
-                      <span
-                        className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-bold text-red-800"
-                        title={`${activeFatals} active fatal flag(s)`}
-                      >
+                      <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                         !
-                      </span>
-                    )}
-                    {activeFatals === 0 && activeWarns > 0 && (
-                      <span
-                        className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800"
-                        title={`${activeWarns} active warning(s)`}
-                      >
-                        {activeWarns}
                       </span>
                     )}
                     {def.number <= 6 && effScore !== null && (
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                          isOverridden
-                            ? "bg-violet-100 text-violet-900"
-                            : "bg-slate-100 text-slate-700"
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${
+                          activeStep === def.number
+                            ? "bg-blue-900/60 text-white"
+                            : "bg-white text-slate-700"
                         }`}
-                        title={
-                          isOverridden
-                            ? `Founder Override (AI was ${p?.aiScore})`
-                            : "AI Evidence Score"
-                        }
                       >
                         {effScore}
                       </span>
                     )}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Secondary Actions */}
-          <div className="space-y-2 border-t border-slate-100 pt-3">
-            <Link
-              href={`/concepts/${concept.id}/memo`}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Investor Memo &amp; Exports
-            </Link>
-            <button
-              type="button"
-              disabled={busyAction}
-              onClick={() => handleForkPivot()}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              Fork as Pivot v2
-            </button>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-        </div>
-      </aside>
+        </>
+      ) : (
+        /* DESKTOP ZONE 1: Left Pillar Stepper Rail */
+        <aside className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-72 lg:border-r lg:border-b-0">
+          <div className="sticky top-14 flex flex-col gap-4 p-4 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+            {/* Concept Identity Header */}
+            <div className="space-y-2 border-b border-slate-100 pb-3">
+              <div className="flex items-start justify-between gap-2">
+                <h1 className="text-sm font-bold leading-snug text-slate-900">
+                  {concept.title}
+                </h1>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
+                    concept.status
+                  )}`}
+                >
+                  {statusLabel(concept.status)}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {ARCHETYPE_LABELS[concept.businessArchetype]}
+              </div>
+
+              {/* Dual Score Mini-Bar */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1 text-center">
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
+                  <div className="text-[10px] font-medium text-slate-500">
+                    AI Baseline
+                  </div>
+                  <div className="text-sm font-bold text-slate-900">
+                    {concept.scorecard.total_scored_weight > 0
+                      ? concept.scorecard.ai_baseline_score
+                      : "—"}
+                  </div>
+                </div>
+                <div className="rounded-md border border-violet-200 bg-violet-50/70 px-2 py-1.5">
+                  <div className="text-[10px] font-medium text-violet-800">
+                    Founder Adj.
+                  </div>
+                  <div className="text-sm font-bold text-violet-950">
+                    {concept.scorecard.total_scored_weight > 0
+                      ? concept.scorecard.adjusted_score
+                      : "—"}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Stepper Navigation (Non-Blocking) */}
+            <nav className="space-y-1">
+              <button
+                type="button"
+                onClick={() => setActiveStep(0)}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                  activeStep === 0
+                    ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
+                    : "text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>0. Concept Brief</span>
+                </span>
+                <span className="text-[10px] text-slate-400">Edit</span>
+              </button>
+
+              {PILLAR_DEFINITIONS.map((def) => {
+                const p = concept.pillars.find(
+                  (item) => item.pillarNumber === def.number
+                );
+                const effScore =
+                  p?.founderScoreOverride ?? p?.aiScore ?? null;
+                const isOverridden =
+                  p?.founderScoreOverride !== null &&
+                  p?.founderScoreOverride !== undefined;
+                const activeFatals =
+                  p?.redFlags.filter(
+                    (f) => f.severity === "fatal" && f.disposition === "active"
+                  ).length ?? 0;
+                const activeWarns =
+                  p?.redFlags.filter(
+                    (f) =>
+                      f.severity === "warning" && f.disposition === "active"
+                  ).length ?? 0;
+
+                return (
+                  <button
+                    key={def.number}
+                    type="button"
+                    onClick={() => setActiveStep(def.number)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                      activeStep === def.number
+                        ? "bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200"
+                        : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {p?.status === "reviewed" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      ) : p?.status === "draft" ? (
+                        <CircleDot className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      ) : (
+                        <Circle className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                      )}
+                      <span className="truncate">
+                        {def.number}. {def.shortTitle}
+                      </span>
+                    </span>
+
+                    <span className="flex shrink-0 items-center gap-1">
+                      {activeFatals > 0 && (
+                        <span
+                          className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-bold text-red-800"
+                          title={`${activeFatals} active fatal flag(s)`}
+                        >
+                          !
+                        </span>
+                      )}
+                      {activeFatals === 0 && activeWarns > 0 && (
+                        <span
+                          className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800"
+                          title={`${activeWarns} active warning(s)`}
+                        >
+                          {activeWarns}
+                        </span>
+                      )}
+                      {def.number <= 6 && effScore !== null && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            isOverridden
+                              ? "bg-violet-100 text-violet-900"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                          title={
+                            isOverridden
+                              ? `Founder Override (AI was ${p?.aiScore})`
+                              : "AI Evidence Score"
+                          }
+                        >
+                          {effScore}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Secondary Actions */}
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <Link
+                href={`/concepts/${concept.id}/memo`}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Investor Memo &amp; Exports
+              </Link>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => handleForkPivot()}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                Fork as Pivot v2
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
 
       {/* ZONE 2: Center Evidence & Judgment Canvas */}
-      <main className="min-w-0 flex-1 bg-slate-50/50 p-4 sm:p-6">
-        <div className="mx-auto max-w-4xl space-y-5">
+      <main className="min-w-0 flex-1 bg-slate-50/50 p-3.5 sm:p-6">
+        <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
           {/* Active Step Header */}
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-start sm:gap-3">
             <div>
               <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase">
                 {activeStep === 0
                   ? "Step 0 · Framing"
                   : `Pillar ${activeStep} of 7`}
               </div>
-              <h2 className="mt-0.5 text-xl font-bold text-slate-900">
+              <h2 className="mt-0.5 text-lg font-bold text-slate-900 sm:text-xl">
                 {PILLAR_TITLES[activeStep]}
               </h2>
               {activeStep >= 1 && (
@@ -545,14 +712,14 @@ export function WorkspaceClient({
               <button
                 type="button"
                 onClick={() => setChallengerOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition ${
+                className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition sm:min-h-0 sm:w-auto ${
                   challengerOpen
                     ? "border-amber-300 bg-amber-50 text-amber-900"
                     : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 <MessageSquareWarning className="h-4 w-4 text-amber-700" />
-                {challengerOpen ? "Hide Challenger" : "AI Challenger"}
+                {challengerOpen ? "Hide AI Challenger" : "Open AI Challenger"}
               </button>
             )}
           </div>
@@ -686,12 +853,12 @@ export function WorkspaceClient({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <button
                   type="button"
                   disabled={savingBrief}
                   onClick={handleSaveStep0}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingBrief ? "Saving..." : "Save Brief"}
@@ -699,7 +866,7 @@ export function WorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setActiveStep(1)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800 sm:min-h-0 sm:w-auto"
                 >
                   Continue to Pillar 1
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -896,7 +1063,7 @@ export function WorkspaceClient({
               {(activePillar.redFlags.length > 0 ||
                 activePillar.dataGaps.length > 0) && (
                 <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Red Flags &amp; Data Gaps — Founder Dispositions
                     </h3>
@@ -971,7 +1138,7 @@ export function WorkspaceClient({
                               {flag.detail}
                             </p>
 
-                            <div className="mt-2.5 flex gap-2">
+                            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
                               <input
                                 type="text"
                                 value={noteVal}
@@ -982,7 +1149,7 @@ export function WorkspaceClient({
                                   })
                                 }
                                 placeholder="Founder mitigation plan or why you disagree with this flag..."
-                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
                               />
                               <button
                                 type="button"
@@ -993,7 +1160,7 @@ export function WorkspaceClient({
                                     noteVal
                                   )
                                 }
-                                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                                className="min-h-[38px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
                               >
                                 Save Note
                               </button>
@@ -1056,7 +1223,7 @@ export function WorkspaceClient({
                               <strong>Suggested Manual Check:</strong>{" "}
                               {gap.suggested_manual_check}
                             </p>
-                            <div className="mt-2.5 flex gap-2">
+                            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
                               <input
                                 type="text"
                                 value={noteVal}
@@ -1067,14 +1234,14 @@ export function WorkspaceClient({
                                   })
                                 }
                                 placeholder="Log manual check result or founder note..."
-                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
                               />
                               <button
                                 type="button"
                                 onClick={() =>
                                   updateDataGap(gap, gap.disposition, noteVal)
                                 }
-                                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                                className="min-h-[38px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
                               >
                                 Save Note
                               </button>
@@ -1132,6 +1299,44 @@ export function WorkspaceClient({
                   showToast("Field note removed.");
                 }}
               />
+
+              {/* Mobile Prev / Next Pillar Footer */}
+              {isMobile && (
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveStep(Math.max(0, activeStep - 1));
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    {activeStep === 1 ? "Step 0 Brief" : `Pillar ${activeStep - 1}`}
+                  </button>
+                  {activeStep < 7 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveStep(activeStep + 1);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                    >
+                      Pillar {activeStep + 1}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/concepts/${concept.id}/memo`}
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white hover:bg-blue-800"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Investor Memo
+                    </Link>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

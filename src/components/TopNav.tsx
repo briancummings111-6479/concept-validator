@@ -1,16 +1,23 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Columns3,
   Compass,
   FolderKanban,
   LogOut,
+  Menu,
+  Monitor,
   Plus,
   Settings,
   ShieldAlert,
+  Smartphone,
   UserCircle2,
+  X,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 
 interface TopNavProps {
   offlineDemoMode?: boolean;
@@ -19,6 +26,12 @@ interface TopNavProps {
 export function TopNav({ offlineDemoMode }: TopNavProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { isMobile, detectedMobile, viewMode, setViewMode } = useDevice();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -28,89 +41,216 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-4 sm:gap-6">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-slate-900"
           >
             <Compass className="h-5 w-5 shrink-0 text-blue-700" />
-            <span>Concept Validator</span>
+            <span className={isMobile ? "text-sm" : "text-base"}>
+              Concept Validator
+            </span>
           </Link>
 
-          <nav className="flex items-center gap-1">
-            <Link
-              href="/"
-              title="Portfolio"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
-                pathname === "/"
-                  ? "bg-slate-100 text-slate-900"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              <FolderKanban className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Portfolio</span>
-            </Link>
-            <Link
-              href="/profile"
-              title="Founder Profiles"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
-                pathname === "/profile"
-                  ? "bg-slate-100 text-slate-900"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              <UserCircle2 className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Profile</span>
-            </Link>
-            <Link
-              href="/settings"
-              title="Settings"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
-                pathname === "/settings"
-                  ? "bg-slate-100 text-slate-900"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Settings</span>
-            </Link>
-          </nav>
+          {!isMobile && (
+            <nav className="flex items-center gap-1">
+              <Link
+                href="/"
+                title="Portfolio"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  pathname === "/"
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <FolderKanban className="h-4 w-4 shrink-0" />
+                <span>Portfolio</span>
+              </Link>
+              <Link
+                href="/profile"
+                title="Founder Profiles"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  pathname === "/profile"
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <UserCircle2 className="h-4 w-4 shrink-0" />
+                <span>Profile</span>
+              </Link>
+              <Link
+                href="/settings"
+                title="Settings"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  pathname === "/settings"
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                <span>Settings</span>
+              </Link>
+            </nav>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {offlineDemoMode && (
+          {offlineDemoMode && !isMobile && (
             <Link
               href="/settings"
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
               title="Offline Demo Mode uses deterministic fixtures and $0 live API calls"
             >
               <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              <span className="sm:hidden">Offline</span>
-              <span className="hidden sm:inline">Offline Demo Mode</span>
+              <span>Offline Demo Mode</span>
             </Link>
+          )}
+
+          {offlineDemoMode && isMobile && (
+            <Link
+              href="/settings"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800"
+              title="Offline Demo Mode"
+            >
+              <ShieldAlert className="h-3 w-3 shrink-0" />
+              <span>Offline</span>
+            </Link>
+          )}
+
+          {!isMobile && viewMode === "desktop" && detectedMobile && (
+            <button
+              type="button"
+              onClick={() => setViewMode("auto")}
+              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
+              title="Return to mobile-optimized layout"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              Mobile View
+            </button>
           )}
 
           <Link
             href="/concepts/new"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blue-700 px-2.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-blue-800 sm:px-3 sm:text-sm"
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blue-700 font-medium text-white shadow-xs transition hover:bg-blue-800 ${
+              isMobile
+                ? "min-h-[38px] px-3 py-1.5 text-xs"
+                : "px-3 py-1.5 text-sm"
+            }`}
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>New</span>
-            <span className="hidden sm:inline">Concept</span>
+            {!isMobile && <span>Concept</span>}
           </Link>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            title="Sign out"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            >
+              {menuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              title="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {isMobile && menuOpen && (
+        <div className="border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
+          <nav className="space-y-1">
+            <Link
+              href="/"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <FolderKanban className="h-4 w-4 shrink-0" />
+              Portfolio Dashboard
+            </Link>
+            <Link
+              href="/profile"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/profile"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <UserCircle2 className="h-4 w-4 shrink-0" />
+              Founder Profiles
+            </Link>
+            <Link
+              href="/compare"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/compare"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Columns3 className="h-4 w-4 shrink-0" />
+              Compare Concepts
+            </Link>
+            <Link
+              href="/settings"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/settings"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              Operator Settings
+            </Link>
+          </nav>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+              <Smartphone className="h-3.5 w-3.5 text-blue-700" />
+              Mobile Optimized
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("desktop");
+                  setMenuOpen(false);
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                Desktop View
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -96,31 +96,31 @@ export function MemoActionsBar({
 
   return (
     <div className="no-print mx-auto mb-6 max-w-4xl space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <Link
           href={`/concepts/${conceptId}`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Workspace
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <a
             href={`/api/concepts/${conceptId}/export/markdown`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"
           >
-            <Download className="h-3.5 w-3.5" />
-            Download .md
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            <span>Download .md</span>
           </a>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
+            <Printer className="h-3.5 w-3.5 shrink-0" />
+            <span>Print / PDF</span>
           </button>
 
           {googleDriveConnected ? (
@@ -128,22 +128,22 @@ export function MemoActionsBar({
               type="button"
               disabled={exportingDoc}
               onClick={handleExportGoogleDoc}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60 sm:min-h-0"
             >
               {exportingDoc ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
               ) : (
-                <FileUp className="h-3.5 w-3.5" />
+                <FileUp className="h-3.5 w-3.5 shrink-0" />
               )}
-              Export to Google Docs
+              <span>Google Docs</span>
             </button>
           ) : (
             <Link
               href="/settings"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100 sm:min-h-0"
             >
-              <FileUp className="h-3.5 w-3.5" />
-              Connect Google Drive
+              <FileUp className="h-3.5 w-3.5 shrink-0" />
+              <span>Connect Drive</span>
             </Link>
           )}
 
@@ -151,14 +151,14 @@ export function MemoActionsBar({
             type="button"
             disabled={togglingShare}
             onClick={toggleShare}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:min-h-0 ${
               shareEnabled
                 ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
                 : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
-            <Link2 className="h-3.5 w-3.5" />
-            {shareEnabled ? "Share Link: ON" : "Enable Share Link"}
+            <Link2 className="h-3.5 w-3.5 shrink-0" />
+            <span>{shareEnabled ? "Share: ON" : "Share Link"}</span>
           </button>
         </div>
       </div>

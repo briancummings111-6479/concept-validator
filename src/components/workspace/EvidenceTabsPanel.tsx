@@ -9,6 +9,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import type { EvidenceItem, EvidenceSourceType } from "@/lib/types";
 
 interface EvidenceTabsPanelProps {
@@ -52,6 +53,7 @@ export function EvidenceTabsPanel({
   onAddFieldNote,
   onRemoveEvidence,
 }: EvidenceTabsPanelProps) {
+  const { isMobile } = useDevice();
   const [expanded, setExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState<"all" | EvidenceSourceType>("all");
   const [showNoteForm, setShowNoteForm] = useState(false);
@@ -119,16 +121,16 @@ export function EvidenceTabsPanel({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-900"
+          className="flex items-center gap-2 text-left text-sm font-semibold text-slate-900"
         >
           {expanded ? (
-            <ChevronUp className="h-4 w-4 text-slate-500" />
+            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
           ) : (
-            <ChevronDown className="h-4 w-4 text-slate-500" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
           )}
           Raw Evidence &amp; Founder Field Notes ({evidence.length})
         </button>
@@ -139,7 +141,7 @@ export function EvidenceTabsPanel({
             setExpanded(true);
             setShowNoteForm((v) => !v);
           }}
-          className="inline-flex items-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800 hover:bg-violet-100"
+          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-800 hover:bg-violet-100 sm:min-h-0 sm:w-auto sm:px-2.5 sm:py-1"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Founder Field Note
@@ -147,7 +149,7 @@ export function EvidenceTabsPanel({
       </div>
 
       {expanded && (
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {showNoteForm && (
             <div className="mb-4 space-y-2.5 rounded-lg border border-violet-200 bg-violet-50/50 p-4">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-950">
@@ -199,13 +201,19 @@ export function EvidenceTabsPanel({
           )}
 
           {/* Filter Pills */}
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div
+            className={
+              isMobile
+                ? "no-scrollbar -mx-4 mb-3 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-1"
+                : "mb-3 flex flex-wrap gap-1.5"
+            }
+          >
             {tabs.map((t) => (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition sm:px-2.5 sm:py-1 ${
                   activeTab === t.key
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"

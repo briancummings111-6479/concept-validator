@@ -128,13 +128,13 @@ export function SettingsClient({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-4xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
             Operator Settings
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-600 sm:text-sm">
             API readiness, DataForSEO spend guardrails, 30-day cache controls,
             default scorecard weights, and Google Drive export.
           </p>
@@ -143,7 +143,7 @@ export function SettingsClient({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save All Settings"}
@@ -237,8 +237,8 @@ export function SettingsClient({
       </div>
 
       {/* Section 1: Research Spend Guardrails & Offline Mode */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-4 flex items-center justify-between">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
               1. API Spend Guardrails, Cache &amp; Offline Demo Mode
@@ -248,7 +248,7 @@ export function SettingsClient({
               Turso so repeat runs cost $0.00.
             </p>
           </div>
-          <div className="rounded-lg bg-slate-100 px-3 py-1.5 text-right text-xs">
+          <div className="rounded-lg bg-slate-100 px-3 py-1.5 text-left text-xs sm:text-right">
             <div className="text-slate-500">Month-to-Date DataForSEO</div>
             <div className="font-semibold text-slate-900">
               ${cacheStats.monthlyDataForSeoSpendUsd.toFixed(4)} / $
@@ -322,8 +322,8 @@ export function SettingsClient({
       </section>
 
       {/* Section 2: Default Scorecard Weights */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-3 flex items-center justify-between">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
               2. Default Pillar Scorecard Weights
@@ -375,7 +375,7 @@ export function SettingsClient({
       </section>
 
       {/* Section 3: Google Docs / Drive Export */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">

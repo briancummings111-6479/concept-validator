@@ -9,6 +9,7 @@ import {
   Send,
   X,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import { PILLAR_TITLES } from "@/lib/pillars/definitions";
 
 interface ChatMsg {
@@ -36,6 +37,7 @@ export function ChallengerDrawer({
   open,
   onClose,
 }: ChallengerDrawerProps) {
+  const { isMobile } = useDevice();
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -98,39 +100,45 @@ export function ChallengerDrawer({
 
   return (
     <aside
-      className={`flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-l border-slate-200 bg-white transition-all ${
-        wide ? "w-full sm:w-[540px]" : "w-full sm:w-[370px]"
-      }`}
+      className={
+        isMobile
+          ? "fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overscroll-contain bg-white"
+          : `sticky top-14 flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-l border-slate-200 bg-white transition-all ${
+              wide ? "w-full sm:w-[540px]" : "w-full sm:w-[370px]"
+            }`
+      }
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <MessageSquareWarning className="h-4 w-4 text-amber-700" />
-          <div>
-            <div className="text-xs font-semibold text-slate-900">
+        <div className="flex min-w-0 items-center gap-2">
+          <MessageSquareWarning className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-slate-900 sm:text-xs">
               AI Challenger
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="truncate text-[11px] text-slate-500">
               Pillar {pillarNumber}: {PILLAR_TITLES[pillarNumber]}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setWide((w) => !w)}
-            className="rounded p-1 text-slate-500 hover:bg-slate-100"
-            title={wide ? "Compact width" : "Expand drawer"}
-          >
-            {wide ? (
-              <Minimize2 className="h-4 w-4" />
-            ) : (
-              <Maximize2 className="h-4 w-4" />
-            )}
-          </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => setWide((w) => !w)}
+              className="rounded p-1 text-slate-500 hover:bg-slate-100"
+              title={wide ? "Compact width" : "Expand drawer"}
+            >
+              {wide ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-500 hover:bg-slate-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 sm:h-7 sm:w-7"
             title="Close challenger drawer"
           >
             <X className="h-4 w-4" />
@@ -152,13 +160,13 @@ export function ChallengerDrawer({
               The Challenger reads this pillar&apos;s raw evidence, your founder
               notes, and open red flags. Try one of these:
             </p>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {QUICK_PROMPTS.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => sendMessage(q)}
-                  className="block w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-left text-xs text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
+                  className="block min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
                 >
                   {q}
                 </button>
@@ -188,7 +196,7 @@ export function ChallengerDrawer({
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-slate-200 p-3">
+      <div className="pb-safe border-t border-slate-200 bg-white p-3">
         <div className="flex gap-2">
           <textarea
             rows={2}
@@ -200,14 +208,14 @@ export function ChallengerDrawer({
                 sendMessage(input);
               }
             }}
-            placeholder="Push back on an AI claim or ask a tough question... (Enter to send)"
-            className="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            placeholder="Push back on an AI claim or ask a tough question..."
+            className="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:text-xs"
           />
           <button
             type="button"
             disabled={sending || !input.trim()}
             onClick={() => sendMessage(input)}
-            className="self-end rounded-lg bg-slate-900 p-2.5 text-white hover:bg-slate-800 disabled:opacity-50"
+            className="flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 sm:h-auto sm:w-auto sm:p-2.5"
             title="Send"
           >
             <Send className="h-4 w-4" />

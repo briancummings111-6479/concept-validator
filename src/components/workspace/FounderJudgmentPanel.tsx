@@ -85,7 +85,7 @@ export function FounderJudgmentPanel({
   }
 
   return (
-    <div className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-5 shadow-2xs">
+    <div className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-2xs sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Scale className="h-4 w-4 text-violet-700" />
@@ -109,7 +109,7 @@ export function FounderJudgmentPanel({
         <div className="mb-1.5 text-xs font-medium text-slate-700">
           Your Gut Pulse on Pillar {pillarNumber}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {(
             [
               {
@@ -138,7 +138,7 @@ export function FounderJudgmentPanel({
               onClick={() =>
                 setConviction(conviction === opt.val ? null : opt.val)
               }
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              className={`min-h-[40px] rounded-lg border px-3 py-2 text-xs font-medium transition sm:min-h-0 sm:py-1.5 ${
                 conviction === opt.val
                   ? opt.active
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -245,17 +245,17 @@ export function FounderJudgmentPanel({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <span className="text-xs text-emerald-700">
           {savedNotice ? "Founder judgment saved." : ""}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <button
             type="button"
             disabled={saving}
             onClick={() => save(false)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-0 sm:w-auto"
           >
             <Save className="h-3.5 w-3.5" />
             Save Notes
@@ -264,7 +264,7 @@ export function FounderJudgmentPanel({
             type="button"
             disabled={saving}
             onClick={() => save(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-violet-800 disabled:opacity-60"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-violet-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
           >
             Approve &amp; Next Pillar
             <ArrowRight className="h-3.5 w-3.5" />

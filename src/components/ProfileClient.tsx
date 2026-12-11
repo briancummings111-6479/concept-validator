@@ -10,6 +10,7 @@ import {
   Trash2,
   UserCircle2,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import {
   DEFAULT_FOUNDER_PROFILE,
   type FounderProfile,
@@ -70,6 +71,7 @@ function countEnabledChannels(profile: FounderProfile): number {
 }
 
 export function ProfileClient({ initialStore }: ProfileClientProps) {
+  const { isMobile } = useDevice();
   const [store, setStore] = useState<FounderProfileStore>(initialStore);
 
   const initialSelected =
@@ -263,13 +265,13 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
             Founder Profiles
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-600 sm:text-sm">
             Save and switch between founder setups (e.g., solo builder vs.
             partnered venture). Your active default pre-fills Step 0 and
             calibrates Pillars 1 &amp; 6—and you can pick any saved profile per
@@ -280,7 +282,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
           type="button"
           onClick={startNewBlankProfile}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-60"
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-60 sm:min-h-0 sm:w-auto"
         >
           <Plus className="h-4 w-4" />
           New Profile
@@ -299,17 +301,25 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left Sidebar: Saved Profiles Switcher */}
-        <aside className="space-y-3 lg:col-span-4">
+      <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+        {/* Left Sidebar / Mobile Horizontal Strip: Saved Profiles Switcher */}
+        <aside className="space-y-2.5 lg:col-span-4 lg:space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
               Saved Profiles ({store.profiles.length})
             </h2>
-            <span className="text-[11px] text-slate-400">Click to load</span>
+            <span className="text-[11px] text-slate-400">
+              {isMobile ? "Swipe & tap" : "Click to load"}
+            </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div
+            className={
+              isMobile
+                ? "no-scrollbar -mx-3.5 flex flex-nowrap gap-2.5 overflow-x-auto px-3.5 pb-1"
+                : "space-y-2.5"
+            }
+          >
             {store.profiles.map((item) => {
               const isActive = item.id === store.activeProfileId;
               const isSelected = item.id === selectedId;
@@ -325,7 +335,11 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                       loadProfileIntoEditor(item);
                     }
                   }}
-                  className={`cursor-pointer rounded-xl border p-4 transition ${
+                  className={`cursor-pointer rounded-xl border transition ${
+                    isMobile
+                      ? "w-[225px] shrink-0 p-3.5"
+                      : "p-4"
+                  } ${
                     isSelected
                       ? "border-blue-600 bg-white ring-2 ring-blue-100"
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
@@ -391,7 +405,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
         </aside>
 
         {/* Right Panel: Selected Profile Editor */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-8">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-8">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -583,12 +597,12 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
           )}
 
           {/* Action Footer */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div>
               {!isNewDraft && selectedId && store.profiles.length > 1 && (
                 <>
                   {confirmDeleteId === selectedId ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs text-red-700">
                         Delete this saved profile?
                       </span>
@@ -596,14 +610,14 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                         type="button"
                         disabled={busy}
                         onClick={() => handleDelete(selectedId)}
-                        className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        className="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
                       >
                         Confirm Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
                         Cancel
                       </button>
@@ -613,7 +627,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                       type="button"
                       disabled={busy}
                       onClick={() => setConfirmDeleteId(selectedId)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 sm:min-h-0 sm:w-auto"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete Profile
@@ -623,13 +637,13 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
               {!isNewDraft && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => handleSaveAsNew(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-0 sm:w-auto"
                 >
                   <CopyPlus className="h-4 w-4" />
                   Save as Copy
@@ -642,7 +656,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                 onClick={
                   isNewDraft ? () => handleSaveAsNew(false) : handleSaveExisting
                 }
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
               >
                 <Save className="h-4 w-4" />
                 {busy

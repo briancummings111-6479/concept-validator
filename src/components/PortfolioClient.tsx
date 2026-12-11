@@ -12,7 +12,9 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
+import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
 import type { ConceptStatus } from "@/lib/types";
@@ -56,6 +58,7 @@ export function PortfolioClient({
   offlineDemoMode,
 }: PortfolioClientProps) {
   const router = useRouter();
+  const { isMobile } = useDevice();
   const [items, setItems] = useState<HydratedConcept[]>(initialConcepts);
   const [filter, setFilter] = useState<"all" | ConceptStatus>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -110,25 +113,31 @@ export function PortfolioClient({
       ? Math.min(100, Math.round((monthlySpendUsd / monthlyCapUsd) * 100))
       : 0;
 
+  const hasMobileCompareBar = isMobile && selectedIds.length >= 1;
+
   return (
-    <div className="mx-auto max-w-[1320px] space-y-6 px-4 py-8 sm:px-6">
+    <div
+      className={`mx-auto max-w-[1320px] space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8 ${
+        hasMobileCompareBar ? "pb-24" : ""
+      }`}
+    >
       {/* Header Row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Concept Portfolio
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
             Evaluate business ideas across 7 evidence-backed pillars while
             recording your own founder judgment at every checkpoint.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {/* Spend Pill */}
           <Link
             href="/settings"
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs shadow-2xs hover:border-slate-300"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs hover:border-slate-300 sm:w-auto sm:py-2"
           >
             <div className="flex items-center justify-between gap-4">
               <span className="text-slate-500">DataForSEO Month Spend</span>
@@ -136,7 +145,7 @@ export function PortfolioClient({
                 ${monthlySpendUsd.toFixed(3)} / ${monthlyCapUsd.toFixed(2)}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-44 overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:w-44">
               <div
                 className={`h-full rounded-full ${
                   spendPct >= 85 ? "bg-red-500" : "bg-blue-600"
@@ -146,7 +155,7 @@ export function PortfolioClient({
             </div>
           </Link>
 
-          {selectedIds.length >= 2 && (
+          {!isMobile && selectedIds.length >= 2 && (
             <Link
               href={`/compare?ids=${selectedIds.join(",")}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-3.5 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100"
@@ -156,19 +165,27 @@ export function PortfolioClient({
             </Link>
           )}
 
-          <Link
-            href="/concepts/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800"
-          >
-            <Plus className="h-4 w-4" />
-            New Concept
-          </Link>
+          {!isMobile && (
+            <Link
+              href="/concepts/new"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800"
+            >
+              <Plus className="h-4 w-4" />
+              New Concept
+            </Link>
+          )}
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col justify-between gap-2.5 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div
+          className={
+            isMobile
+              ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-3.5 pb-1"
+              : "flex flex-wrap items-center gap-1.5"
+          }
+        >
           {STATUS_TABS.map((tab) => {
             const count =
               tab.key === "all"
@@ -179,7 +196,7 @@ export function PortfolioClient({
                 key={tab.key}
                 type="button"
                 onClick={() => setFilter(tab.key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
                   filter === tab.key
                     ? "bg-slate-900 text-white"
                     : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
@@ -198,7 +215,7 @@ export function PortfolioClient({
           })}
         </div>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-[11px] text-slate-500 sm:text-xs">
           Select 2–4 concepts to compare side-by-side.
         </p>
       </div>
@@ -368,14 +385,14 @@ export function PortfolioClient({
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/concepts/${concept.id}/memo`}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       Memo
                     </Link>
                     <Link
                       href={`/concepts/${concept.id}`}
-                      className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 sm:min-h-0 sm:px-2.5 sm:py-1"
                     >
                       Open
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -385,6 +402,42 @@ export function PortfolioClient({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Mobile Sticky Compare Selection Bar */}
+      {hasMobileCompareBar && (
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+          <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-100"
+                title="Clear selection"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <span className="text-xs font-medium text-slate-700">
+                {selectedIds.length} selected
+                {selectedIds.length === 1 ? " (pick 1 more)" : ""}
+              </span>
+            </div>
+
+            {selectedIds.length >= 2 ? (
+              <Link
+                href={`/compare?ids=${selectedIds.join(",")}`}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-violet-800"
+              >
+                <Columns3 className="h-4 w-4" />
+                Compare ({selectedIds.length})
+              </Link>
+            ) : (
+              <span className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-400">
+                Compare
+              </span>
+            )}
+          </div>
         </div>
       )}
     </div>
