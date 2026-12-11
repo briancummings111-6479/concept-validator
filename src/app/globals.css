@@ -100,6 +100,96 @@ a,
   }
 }
 
+/* Desktop readability boost: bump small and body text slightly for comfortable desktop reading */
+@media not print {
+  html[data-device="desktop"] body {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  html[data-device="desktop"] .text-\[10px\] {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  html[data-device="desktop"] .text-\[11px\] {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  html[data-device="desktop"] .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  html[data-device="desktop"] .text-sm {
+    font-size: 0.96875rem;
+    line-height: 1.55;
+  }
+
+  html[data-device="desktop"] .text-base {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  html[data-device="desktop"] .text-lg {
+    font-size: 1.1875rem;
+    line-height: 1.45;
+  }
+
+  html[data-device="desktop"] .text-xl {
+    font-size: 1.375rem;
+    line-height: 1.35;
+  }
+
+  html[data-device="desktop"] .text-2xl {
+    font-size: 1.625rem;
+    line-height: 1.3;
+  }
+
+  html[data-device="desktop"] .text-3xl {
+    font-size: 2rem;
+    line-height: 1.25;
+  }
+
+  @media (min-width: 640px) {
+    html[data-device="desktop"] .sm\:text-xs {
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    html[data-device="desktop"] .sm\:text-sm {
+      font-size: 0.96875rem;
+      line-height: 1.55;
+    }
+
+    html[data-device="desktop"] .sm\:text-base {
+      font-size: 1.0625rem;
+      line-height: 1.55;
+    }
+
+    html[data-device="desktop"] .sm\:text-lg {
+      font-size: 1.1875rem;
+      line-height: 1.45;
+    }
+
+    html[data-device="desktop"] .sm\:text-xl {
+      font-size: 1.375rem;
+      line-height: 1.35;
+    }
+
+    html[data-device="desktop"] .sm\:text-2xl {
+      font-size: 1.625rem;
+      line-height: 1.3;
+    }
+
+    html[data-device="desktop"] .sm\:text-3xl {
+      font-size: 2rem;
+      line-height: 1.25;
+    }
+  }
+}
+
 /* Dark theme surface & typography system (both mobile & desktop; excluded from print) */
 @media not print {
   html.dark {
