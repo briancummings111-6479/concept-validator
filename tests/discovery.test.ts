@@ -213,6 +213,7 @@ describe("Concept Discovery engine & lifecycle", () => {
     let capturedPrompt = "";
     let capturedSystem = "";
     let capturedTools: unknown = null;
+    let capturedGenConfig: unknown = null;
 
     setGeminiClientForTests({
       interactions: {
@@ -220,6 +221,7 @@ describe("Concept Discovery engine & lifecycle", () => {
           capturedPrompt = String(params.input ?? "");
           capturedSystem = String(params.system_instruction ?? "");
           capturedTools = params.tools ?? null;
+          capturedGenConfig = params.generation_config ?? null;
 
           return {
             status: "completed",
@@ -313,6 +315,7 @@ describe("Concept Discovery engine & lifecycle", () => {
     expect(capturedPrompt).toContain("Contractors checking DIR PDFs manually");
     expect(capturedPrompt).toContain("Focus on California public data feeds");
     expect(capturedTools).toEqual([{ type: "google_search" }]);
+    expect(capturedGenConfig).toEqual({ thinking_level: "low" });
 
     expect(session.offline_fixture).toBe(false);
     expect(session.used_web_grounding).toBe(true);

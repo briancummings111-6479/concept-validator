@@ -229,7 +229,11 @@ NON-NEGOTIABLE QUALITY RULES:
 5. PLAIN ENGLISH, CONCISENESS & HONEST TRADE-OFFS:
    - Keep every field tight and punchy (1 to 2 crisp sentences max per field) so output stays high-signal and fast to read.
    - Avoid vague buzzwords ("AI-powered platform", "synergy"). Name exact buyers, workflows, search terms, and the single biggest realistic risk that could kill each concept.
-   - Never fabricate statistics or fake URLs. If web search grounding is active, mention real market context or real incumbent gaps concisely in "grounding_notes".
+   - Never fabricate statistics or fake URLs. ${
+     useWebGrounding
+       ? 'When Google Search is enabled, run 1 to 2 quick, targeted searches to spot-check real incumbents or 2025-2026 rules, add concise findings in "grounding_notes", and emit the final JSON immediately (do not loop over many searches).'
+       : 'Leave "grounding_notes" empty when web search is disabled.'
+   }
 
 ${getStrategyInstructions(strategy)}
 
@@ -290,7 +294,8 @@ Generate ${ideaCount} sharp, distinct, strictly single-wedge business concepts n
     systemInstruction,
     prompt,
     useGoogleSearch: useWebGrounding,
-    attemptTimeoutMs: 65_000,
+    thinkingLevel: "low",
+    attemptTimeoutMs: 75_000,
   });
 
   const rawIdeas = Array.isArray(data?.ideas) ? data.ideas : [];

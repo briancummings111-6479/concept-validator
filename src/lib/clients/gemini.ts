@@ -9,6 +9,11 @@ export const DEFAULT_REASONING_MODEL =
 
 interface InteractionStepLike {
   type?: string;
+  result?: Array<{
+    url?: string;
+    title?: string;
+    rendered_content?: string;
+  }>;
   content?: Array<{
     type?: string;
     text?: string;
@@ -127,6 +132,31 @@ function extractCitationsFromInteraction(interaction: unknown): EvidenceItem[] {
 
   for (const step of steps) {
     const s = step as InteractionStepLike;
+    if (s.type === "google_search_result" && Array.isArray(s.result)) {
+      for (const item of s.result) {
+        const url = item?.url;
+        if (!url || !url.startsWith("http") || seen.has(url)) continue;
+        seen.add(url);
+        let fallbackHost = "web source";
+        try {
+          fallbackHost = new URL(url).hostname;
+        } catch {
+          // keep fallback
+        }
+        results.push({
+          id: `gem-cite-${crypto.randomUUID().slice(0, 8)}`,
+          quote_or_fact: item.title
+            ? `Web-grounded source referenced during synthesis: ${item.title}`
+            : `Web-grounded source referenced during synthesis.`,
+          source_type: "gemini_web_grounding",
+          source_url: url,
+          source_label: item.title || fallbackHost,
+          created_at: now,
+        });
+      }
+      continue;
+    }
+
     if (s.type !== "model_output" || !Array.isArray(s.content)) continue;
     for (const block of s.content) {
       if (!Array.isArray(block.annotations)) continue;
@@ -134,6 +164,12 @@ function extractCitationsFromInteraction(interaction: unknown): EvidenceItem[] {
         const url = ann.url || ann.source;
         if (!url || !url.startsWith("http") || seen.has(url)) continue;
         seen.add(url);
+        let fallbackHost = "web source";
+        try {
+          fallbackHost = new URL(url).hostname;
+        } catch {
+          // keep fallback
+        }
         results.push({
           id: `gem-cite-${crypto.randomUUID().slice(0, 8)}`,
           quote_or_fact: ann.title
@@ -141,7 +177,7 @@ function extractCitationsFromInteraction(interaction: unknown): EvidenceItem[] {
             : `Web-grounded source referenced during synthesis.`,
           source_type: "gemini_web_grounding",
           source_url: url,
-          source_label: ann.title || new URL(url).hostname,
+          source_label: ann.title || fallbackHost,
           created_at: now,
         });
       }
@@ -173,6 +209,7 @@ export async function generateStructuredJson<T>(params: {
   systemInstruction: string;
   prompt: string;
   useGoogleSearch?: boolean;
+  thinkingLevel?: "low" | "medium" | "high";
   attemptTimeoutMs?: number;
 }): Promise<{ data: T; citations: EvidenceItem[] }> {
   const client = getClient();
@@ -198,6 +235,9 @@ export async function generateStructuredJson<T>(params: {
           store: false,
           ...(params.useGoogleSearch
             ? { tools: [{ type: "google_search" as const }] }
+            : {}),
+          ...(params.thinkingLevel
+            ? { generation_config: { thinking_level: params.thinkingLevel } }
             : {}),
         }),
         params.attemptTimeoutMs,
