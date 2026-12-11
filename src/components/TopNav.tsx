@@ -10,14 +10,17 @@ import {
   LogOut,
   Menu,
   Monitor,
+  Moon,
   Plus,
   Settings,
   ShieldAlert,
   Smartphone,
+  Sun,
   UserCircle2,
   X,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
+import { useTheme } from "@/components/ThemeProvider";
 
 interface TopNavProps {
   offlineDemoMode?: boolean;
@@ -27,6 +30,7 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { isMobile, detectedMobile, viewMode, setViewMode } = useDevice();
+  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -143,6 +147,26 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
             {!isMobile && <span>Concept</span>}
           </Link>
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            title={
+              theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
+            }
+            className={`inline-flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 ${
+              isMobile ? "h-10 w-10" : "h-8 w-8"
+            }`}
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4 text-amber-600" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
           {isMobile ? (
             <button
               type="button"
@@ -227,7 +251,24 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               Mobile Optimized
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                {theme === "dark" ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-amber-600" />
+                    Light Mode
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5" />
+                    Dark Mode
+                  </>
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => {

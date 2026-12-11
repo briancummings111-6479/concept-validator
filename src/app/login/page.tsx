@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Compass, Lock } from "lucide-react";
+import { Compass, Lock, Moon, Sun } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
 
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/";
+  const { theme, toggleTheme } = useTheme();
 
   const [passcode, setPasscode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,22 @@ function LoginFormInner() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={
+          theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+        }
+        title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-2xs hover:bg-slate-50"
+      >
+        {theme === "dark" ? (
+          <Sun className="h-4 w-4 text-amber-600" />
+        ) : (
+          <Moon className="h-4 w-4" />
+        )}
+      </button>
       <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-white">
