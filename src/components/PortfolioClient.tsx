@@ -235,6 +235,13 @@ export function PortfolioClient({
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link
+              href="/discover"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-4 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100"
+            >
+              <Sparkles className="h-4 w-4 text-violet-700" />
+              Discover Concepts
+            </Link>
+            <Link
               href="/concepts/new"
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
             >

@@ -2,7 +2,10 @@ import type {
   BusinessArchetype,
   ConceptBrief,
   DataGapItem,
+  DiscoveredConceptIdea,
+  DiscoveryStrategyMode,
   EvidenceItem,
+  FounderProfile,
   Pillar7Synthesis,
   PillarQueryPlan,
   PillarSynthesis,
@@ -1069,4 +1072,323 @@ export function getOfflinePillarResult(
         grounding_evidence: [],
       };
   }
+}
+
+interface OfflineIdeaTemplate extends Omit<DiscoveredConceptIdea, "id" | "draft_brief"> {
+  tags: string[];
+  regulated: boolean;
+  liveUrgency: boolean;
+  draft_brief: Omit<ConceptBrief, "founder_background" | "founder_profile_id">;
+}
+
+const OFFLINE_DISCOVERY_BANK: OfflineIdeaTemplate[] = [
+  {
+    title: "RV Big-Rig Grade, Clearance & Cell-Signal Trip Sheet",
+    one_liner:
+      "Turn any planned multi-stop RV route into a printable, offline-ready safety & connectivity packet flagging steep mountain grades, low bridges, and campground cell reception.",
+    business_archetype: "ai_saas",
+    product_shape: "micro_saas",
+    single_wedge_focus:
+      "Focuses purely on pre-trip route hazard & connectivity verification for 30+ ft RVs. Intentionally leaves out turn-by-turn GPS navigation, campground booking, and social feeds.",
+    why_it_fits_you:
+      "Asynchronous pre-trip utility (zero 9-to-5 emergency outages), zero HIPAA/PII compliance drag, direct prosumer search intent, and fits a solo automated data pipeline.",
+    inbound_distribution_hook:
+      "Programmatic route pages ('driving 40ft RV over Donner Pass / I-80 grade & bridge clearance') + free 1-stop route checker capturing Google search and RV forum links.",
+    first_14_day_test:
+      "Publish 15 popular West Coast mountain pass RV hazard guides with a $19 custom trip-packet checkout link; target 5+ paid orders or 40+ email signups before automating the full route parser.",
+    biggest_risk:
+      "Existing apps like RV Life Trip Wizard already offer routing subscriptions, so differentiation must rely on zero-login one-time trip packets and cleaner steep-grade/cell summaries.",
+    estimated_monthly_ceiling: "$1,500–$4,500/mo",
+    time_to_first_dollar: "30–60 days",
+    tags: ["rv", "travel", "prosumer", "california", "west coast"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Class A, Fifth-Wheel, and 30+ ft RV travelers planning multi-state or mountain-pass trips who cross-check 4 different apps for bridge heights, steep grades, and remote-work cell coverage.",
+      core_problem_hypothesis:
+        "RVers spend 3–5 hours before each major trip stitching together elevation grades, low-clearance alerts, and carrier signal maps—or pay $65/year for bloated GPS suites they only use twice a year.",
+      delivery_mechanism:
+        "Web utility that ingests a start/end route and rig height/length, queries public DOT clearance, elevation grade, and FCC broadband/cellular datasets, and outputs a clean downloadable PDF + offline map checklist.",
+      monetization_model:
+        "One-time Trip Pack ($19 per trip or $39 seasonal pass) with zero recurring subscription guilt, plus optional affiliate links for RV roadside/cell-booster gear.",
+    },
+  },
+  {
+    title: "California Contractor License & COI Renewal Watchdog",
+    one_liner:
+      "Automated weekly monitoring of California CSLB contractor licenses, workers' comp status, and subcontractor insurance expirations from a single Google Sheet.",
+    business_archetype: "b2b_ops_mso",
+    product_shape: "data_monitoring",
+    single_wedge_focus:
+      "Strictly monitors public California State License Board (CSLB) status changes and sends weekly digest alerts. Leaves out jobsite scheduling, invoicing, and payroll.",
+    why_it_fits_you:
+      "Leverages Python/Playwright public-registry monitoring + California-specific regulatory complexity ignored by generic national software; asynchronous weekly batch runs require zero live daytime firefighting.",
+    inbound_distribution_hook:
+      "Free public 'Instant California Subcontractor License & Workers' Comp Bulk Checker' web tool ranking for CSLB lookup queries + Google Sheets add-on listing.",
+    first_14_day_test:
+      "Build a free 10-license CSLB bulk checker landing page, post it in California contractor/property-manager forums, and offer a $39/mo automated weekly alert tier for up to 50 subs.",
+    biggest_risk:
+      "CSLB website structure changes can break scraping selectors; mitigate by pairing resilient Playwright parsers with automated schema checks and alerting.",
+    estimated_monthly_ceiling: "$2,500–$7,000/mo",
+    time_to_first_dollar: "30–45 days",
+    tags: ["california", "trades", "contractor", "cslb", "data", "compliance"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "California general contractors, commercial property managers, and HOA managers overseeing 15–100 subcontractors who face severe liability if a sub's CSLB license or workers' comp lapses mid-project.",
+      core_problem_hypothesis:
+        "Small CA builders and property managers manually look up subcontractor license numbers on the clunky CSLB portal once a year—missing mid-year bond suspensions or workers' comp cancellations.",
+      delivery_mechanism:
+        "Automated weekly CSLB registry watcher paired with a lightweight Google Sheets add-on / email digest that flags license expirations, bond lapses, or workers' comp changes 30 days ahead.",
+      monetization_model:
+        "Self-serve B2B SaaS at $39/month (up to 50 monitored licenses) or $89/month (up to 250 licenses), billed via Stripe with a free 5-license starter check.",
+    },
+  },
+  {
+    title: "Google Sheets Vendor Invoice & Price-Creep Diff Add-On",
+    one_liner:
+      "A lightweight Google Workspace add-on that parses supplier PDF invoices directly into Sheets and highlights silent unit-price increases automatically.",
+    business_archetype: "ai_saas",
+    product_shape: "platform_plugin",
+    single_wedge_focus:
+      "Extracts line-item unit prices from vendor PDFs into Google Sheets and flags price jumps over X%. Intentionally avoids full accounting, QuickBooks replacement, or bill pay.",
+    why_it_fits_you:
+      "Matches your Google Apps Script + applied AI stack directly, inherits built-in Google Workspace Marketplace search distribution (zero cold outreach), and runs asynchronously when invoices arrive.",
+    inbound_distribution_hook:
+      "Google Workspace Marketplace listing targeting 'PDF invoice to Google Sheets' and 'vendor price tracking spreadsheet' searches, backed by free downloadable trade/restaurant margin templates.",
+    first_14_day_test:
+      "Ship a narrow prototype processing 3 common supplier invoice formats, publish a 90-second demo video + free Google Sheet margin tracker, and track install-to-paid conversion at $19/mo.",
+    biggest_risk:
+      "Marketplace approval timelines and generic PDF-to-Sheets competitors; win on the specific 'price-creep alert' workflow rather than generic OCR.",
+    estimated_monthly_ceiling: "$2,000–$6,000/mo",
+    time_to_first_dollar: "45–60 days",
+    tags: ["google", "sheets", "plugin", "trades", "ecommerce", "smb"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Independent trades contractors, small cafés/bakeries, and boutique e-commerce sellers buying repeat materials from 5–25 wholesalers who track costs in Google Sheets.",
+      core_problem_hypothesis:
+        "Wholesalers quietly raise unit prices 4–12% on recurring invoices, and solo owners don't notice until quarterly margins shrink because re-typing PDF line items takes hours.",
+      delivery_mechanism:
+        "Google Workspace / Sheets add-on where owners drop vendor PDF invoices into a Drive folder, structured AI extracts SKU/unit prices into a ledger tab, and highlights any unit-price increase above a set threshold.",
+      monetization_model:
+        "Usage-friendly self-serve plans: $19/month (up to 100 invoices/mo) or $49/month (500 invoices/mo), or $29 one-time 100-invoice credit packs.",
+    },
+  },
+  {
+    title: "Small-Shop Shopify Landed-Cost & SKU Profit Audit Pack",
+    one_liner:
+      "One-time or monthly SKU margin diagnostic that reconciles Shopify payouts, shipping labels, payment fees, and ad spend to expose money-losing products.",
+    business_archetype: "ai_saas",
+    product_shape: "platform_plugin",
+    single_wedge_focus:
+      "Purely computes true per-SKU net profit from CSV/Shopify exports so owners stop scaling unprofitable products. Leaves out inventory forecasting, order fulfillment, and accounting.",
+    why_it_fits_you:
+      "Directly taps 10+ years of e-commerce domain fluency without requiring high-touch coaching or real-time storefront uptime; easy asynchronous batch audit.",
+    inbound_distribution_hook:
+      "Free 'Shopify True Margin CSV Calculator' web tool + Shopify App Store search for 'SKU profit calculator' and 'landed cost audit'.",
+    first_14_day_test:
+      "Launch a free CSV upload calculator (Shopify Orders + Shipping CSV -> instant top-5 margin leaks report) with a $29 one-time full SKU Audit Export upgrade.",
+    biggest_risk:
+      "Crowded Shopify profit-dashboard category (BeProfit, TrueProfit); wedge in via zero-subscription one-time audits for smaller stores ($5k–$40k/mo) that hate $50+/mo SaaS bloat.",
+    estimated_monthly_ceiling: "$1,500–$5,000/mo",
+    time_to_first_dollar: "30–45 days",
+    tags: ["ecommerce", "shopify", "plugin", "toolkit", "smb"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Independent Shopify store owners ($5k–$50k/month revenue) who feel busy with orders yet aren't sure which SKUs, bundles, or discount codes actually lose money after shipping and fees.",
+      core_problem_hypothesis:
+        "Shopify's native reports omit landed cost, actual shipping label overages, and refund drag, while full profit SaaS apps charge $49–$150/mo and require complex ongoing setup.",
+      delivery_mechanism:
+        "Lightweight web utility / Shopify app that ingests store order & shipping exports asynchronously and produces an actionable SKU-by-SKU Net Profit & Fee Leak Report.",
+      monetization_model:
+        "One-time $29 Full Store Margin Audit (or $79 quarterly audit bundle) with optional $19/mo automated monthly PDF digest.",
+    },
+  },
+  {
+    title: "Small-Trades Scope-of-Work & Change-Order Builder Kit",
+    one_liner:
+      "A single-purpose web utility & structured template toolkit that turns rough field notes into clean, plain-English residential job scopes and signed change-order PDFs.",
+    business_archetype: "info_community",
+    product_shape: "digital_toolkit",
+    single_wedge_focus:
+      "Strictly generates unambiguous residential scope-of-work exclusions and change-order addenda to stop unpaid scope creep. Leaves out CRM, invoicing, and scheduling.",
+    why_it_fits_you:
+      "Zero live server dependency, zero regulated data liability, fast first dollar via one-time checkout, and leverages practical operational writing + small-trades familiarity.",
+    inbound_distribution_hook:
+      "Search-optimized free trade-specific scope templates ('handyman scope of work template PDF', 'remodel change order form') upselling the complete interactive builder + clause library.",
+    first_14_day_test:
+      "Publish 5 trade-specific free scope checklists (handyman, fencing, landscaping, painting, electrical) with a $49 one-time Interactive Clause Builder & PDF Toolkit checkout.",
+    biggest_risk:
+      "Lower average order value requires steady organic search volume; focus on high-intent contractor dispute/change-order terms rather than generic invoice keywords.",
+    estimated_monthly_ceiling: "$1,000–$3,500/mo",
+    time_to_first_dollar: "14–30 days",
+    tags: ["trades", "contractor", "toolkit", "templates", "smb"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Solo and 2–5 person residential trades contractors (handymen, remodelers, landscapers, painters) losing $500–$2,000 per job to verbal 'while you're here' scope creep.",
+      core_problem_hypothesis:
+        "Small tradespeople write vague 3-line text estimates and avoid formal change orders because legalistic templates take too long, leading to awkward homeowner payment disputes.",
+      delivery_mechanism:
+        "Trade-specific interactive Scope & Change-Order PDF Generator + plain-English 'What's Excluded' clause library packaged as a lean web utility & downloadable toolkit.",
+      monetization_model:
+        "One-time $49 Trade Pack (all scope & change-order templates + web PDF builder access) with zero monthly subscription friction.",
+    },
+  },
+  {
+    title: "De-Identified Voice-to-SOAP Note Formatter for Solo Bodyworkers",
+    one_liner:
+      "Ultra-focused 45-second voice dictation tool that turns post-session shorthand into clean, copy-ready SOAP notes—using client initials only, with zero calendar or SMS bloat.",
+    business_archetype: "ai_saas",
+    product_shape: "micro_saas",
+    single_wedge_focus:
+      "Does ONE thing: converts spoken bodywork terminology (muscles, ROM, trigger points, modalities) into structured SOAP text you paste into any chart. Explicitly excludes scheduling, billing, and client messaging.",
+    why_it_fits_you:
+      "Deep 15+ year domain fluency ensures accurate clinical bodywork vocabulary out of the box; keeping inputs strictly de-identified minimizes compliance overhead compared to an EHR.",
+    inbound_distribution_hook:
+      "Free 'Massage SOAP Note Shorthand Cheat Sheet & Sample Generator' ranking for massage charting queries and shared in bodywork continuing-education groups.",
+    first_14_day_test:
+      "Launch a free 5-note browser trial (no client names stored, instant copy-to-clipboard) with a $15/mo or $120/yr solo plan; validate whether 10+ therapists actively reuse it across 2 weeks.",
+    biggest_risk:
+      "Solo massage therapists can be price-sensitive and may still ask whether voice audio counts as PHI under HIPAA—requires crystal-clear zero-retention audio processing.",
+    estimated_monthly_ceiling: "$1,500–$4,000/mo",
+    time_to_first_dollar: "30–45 days",
+    tags: ["bodywork", "massage", "soap", "solo", "clinical"],
+    regulated: true,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Independent massage therapists and solo bodyworkers who already have a calendar/booking app they like, but dread spending 3–5 unpaid hours each week typing SOAP notes.",
+      core_problem_hypothesis:
+        "Existing massage software bundles clumsy form checkboxes and overpriced full suites, leaving solo practitioners typing repetitive clinical notes late at night.",
+      delivery_mechanism:
+        "Zero-storage browser voice-to-SOAP formatter tuned specifically for bodywork anatomy and modality shorthand, outputting clean copy-pasteable text using client initials only.",
+      monetization_model:
+        "Lean self-serve subscription at $15/month (or $120/year) or $19 one-time 200-note credit pack.",
+    },
+  },
+];
+
+export function getOfflineDiscoveryResult(params: {
+  profile: FounderProfile;
+  profileId: string;
+  strategy: DiscoveryStrategyMode;
+  focusPrompt: string;
+  ideaCount: number;
+  excludedTitles: string[];
+}): {
+  search_summary: string;
+  ideas: DiscoveredConceptIdea[];
+} {
+  const prefs = params.profile.discovery_preferences;
+  const avoidBlob = [
+    prefs.retired_or_avoid_domains,
+    prefs.day_job_off_limits,
+    prefs.anti_portfolio,
+  ]
+    .join(" ")
+    .toLowerCase();
+  const preferBlob = [
+    prefs.energized_domains,
+    prefs.observed_pain_radar,
+    params.focusPrompt,
+  ]
+    .join(" ")
+    .toLowerCase();
+  const excludedSet = new Set(
+    params.excludedTitles.map((t) => t.toLowerCase().trim())
+  );
+
+  const scored = OFFLINE_DISCOVERY_BANK.filter((item) => {
+    if (excludedSet.has(item.title.toLowerCase())) return false;
+    if (prefs.compliance_tolerance === "avoid_regulated" && item.regulated) {
+      return false;
+    }
+    if (prefs.urgency_tolerance === "async_only" && item.liveUrgency) {
+      return false;
+    }
+    if (
+      avoidBlob &&
+      item.tags.some((t) => t.length >= 4 && avoidBlob.includes(t))
+    ) {
+      return false;
+    }
+    return true;
+  }).map((item) => {
+    let score = 0;
+    if (prefs.preferred_product_shapes.includes(item.product_shape)) {
+      score += 4;
+    }
+    if (
+      params.strategy === "data_automation" &&
+      (item.product_shape === "data_monitoring" ||
+        item.product_shape === "platform_plugin")
+    ) {
+      score += 3;
+    }
+    if (
+      prefs.geographic_scope === "california_edge" &&
+      item.tags.includes("california")
+    ) {
+      score += 3;
+    }
+    for (const tag of item.tags) {
+      if (tag.length >= 3 && preferBlob.includes(tag)) {
+        score += 3;
+      }
+    }
+    return { item, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const fallbackPool =
+    scored.length > 0
+      ? scored.map((s) => s.item)
+      : OFFLINE_DISCOVERY_BANK.slice(0, params.ideaCount);
+
+  const picked = fallbackPool.slice(0, Math.min(params.ideaCount, fallbackPool.length));
+
+  const ideas: DiscoveredConceptIdea[] = picked.map((tpl, idx) => ({
+    id: `offline-idea-${idx + 1}-${Date.now().toString(36)}`,
+    title: tpl.title,
+    one_liner: tpl.one_liner,
+    business_archetype: tpl.business_archetype,
+    product_shape: tpl.product_shape,
+    single_wedge_focus: tpl.single_wedge_focus,
+    why_it_fits_you: tpl.why_it_fits_you,
+    inbound_distribution_hook: tpl.inbound_distribution_hook,
+    first_14_day_test: tpl.first_14_day_test,
+    biggest_risk: tpl.biggest_risk,
+    estimated_monthly_ceiling: tpl.estimated_monthly_ceiling,
+    time_to_first_dollar: tpl.time_to_first_dollar,
+    draft_brief: {
+      ...tpl.draft_brief,
+      founder_background: params.profile.skills_summary,
+      founder_profile_id: params.profileId,
+    },
+    grounding_notes: [
+      "Offline Demo Fixture: enable live Gemini mode in Settings to run real-time web-grounded Concept Discovery.",
+    ],
+    saved_concept_id: null,
+    saved_status: null,
+    dismissed: false,
+    dismiss_reason: null,
+  }));
+
+  return {
+    search_summary: `Offline Demo Mode filtered ${ideas.length} single-wedge concept${
+      ideas.length === 1 ? "" : "s"
+    } matching your compliance, urgency, and product-shape preferences (strategy: ${
+      params.strategy
+    }). Switch off Offline Demo Mode in Settings for live web-grounded discovery.`,
+    ideas,
+  };
 }

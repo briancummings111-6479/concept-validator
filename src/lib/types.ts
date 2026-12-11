@@ -22,6 +22,92 @@ export interface SalesWillingnessProfile {
   high_touch_enterprise: boolean;
 }
 
+export type IncomeGoalOption =
+  | "side_cashflow"
+  | "income_replacement"
+  | "build_to_sell"
+  | "open";
+
+export type PaybackHorizonOption =
+  | "fast_cash"
+  | "balanced"
+  | "compounding_seo";
+
+export type UrgencyToleranceOption =
+  | "async_only"
+  | "moderate_saas"
+  | "mission_critical_ok";
+
+export type ComplianceToleranceOption =
+  | "avoid_regulated"
+  | "light_compliance_ok"
+  | "regulated_moat_ok";
+
+export type NetworkUsageOption =
+  | "knowledge_only"
+  | "informal_feedback"
+  | "active_partnerships";
+
+export type GeographicScopeOption =
+  | "national_global"
+  | "california_edge"
+  | "local_regional"
+  | "any";
+
+export type ProductShapeKey =
+  | "micro_saas"
+  | "data_monitoring"
+  | "platform_plugin"
+  | "digital_toolkit"
+  | "niche_directory"
+  | "paid_community";
+
+export type BillingModelKey =
+  | "recurring_subscription"
+  | "one_time_purchase"
+  | "usage_credits"
+  | "ads_affiliate_listings";
+
+export type BuyerTypeKey =
+  | "solo_practitioners"
+  | "smb_trades_ops"
+  | "prosumer_hobbyist"
+  | "educators_orgs";
+
+export interface DiscoveryPreferences {
+  income_goal: IncomeGoalOption;
+  payback_horizon: PaybackHorizonOption;
+  preferred_billing_models: BillingModelKey[];
+  energized_domains: string;
+  retired_or_avoid_domains: string;
+  day_job_off_limits: string;
+  urgency_tolerance: UrgencyToleranceOption;
+  compliance_tolerance: ComplianceToleranceOption;
+  preferred_product_shapes: ProductShapeKey[];
+  network_usage_mode: NetworkUsageOption;
+  preferred_buyer_types: BuyerTypeKey[];
+  geographic_scope: GeographicScopeOption;
+  observed_pain_radar: string;
+  anti_portfolio: string;
+}
+
+export const DEFAULT_DISCOVERY_PREFERENCES: DiscoveryPreferences = {
+  income_goal: "open",
+  payback_horizon: "balanced",
+  preferred_billing_models: ["recurring_subscription", "one_time_purchase"],
+  energized_domains: "",
+  retired_or_avoid_domains: "",
+  day_job_off_limits: "",
+  urgency_tolerance: "async_only",
+  compliance_tolerance: "avoid_regulated",
+  preferred_product_shapes: ["micro_saas", "data_monitoring", "platform_plugin"],
+  network_usage_mode: "knowledge_only",
+  preferred_buyer_types: ["smb_trades_ops", "prosumer_hobbyist"],
+  geographic_scope: "any",
+  observed_pain_radar: "",
+  anti_portfolio: "",
+};
+
 export interface FounderProfile {
   name: string;
   skills_summary: string;
@@ -30,6 +116,7 @@ export interface FounderProfile {
   capital_budget_usd: number;
   sales_willingness: SalesWillingnessProfile;
   hard_constraints: string;
+  discovery_preferences: DiscoveryPreferences;
 }
 
 export interface SavedFounderProfile extends FounderProfile {
@@ -86,6 +173,7 @@ export const DEFAULT_FOUNDER_PROFILE: FounderProfile = {
   },
   hard_constraints:
     "Prefer lean plug-in approaches that prove customers will pay within 14 days before building heavy infrastructure.",
+  discovery_preferences: { ...DEFAULT_DISCOVERY_PREFERENCES },
 };
 
 export type EvidenceSourceType =
@@ -247,4 +335,64 @@ export interface ComputedScorecard {
   active_fatal_flags: number;
   total_scored_weight: number;
   breakdown: ScorecardBreakdown[];
+}
+
+export type DiscoveryStrategyMode =
+  | "balanced"
+  | "market_first"
+  | "data_automation"
+  | "wildcard";
+
+export interface DiscoveryGroundingCitation {
+  title: string;
+  url: string;
+  domain: string;
+}
+
+export interface DiscoveredConceptIdea {
+  id: string;
+  title: string;
+  one_liner: string;
+  business_archetype: BusinessArchetype;
+  product_shape: ProductShapeKey;
+  single_wedge_focus: string;
+  why_it_fits_you: string;
+  inbound_distribution_hook: string;
+  first_14_day_test: string;
+  biggest_risk: string;
+  estimated_monthly_ceiling: string;
+  time_to_first_dollar: string;
+  draft_brief: ConceptBrief;
+  grounding_notes?: string[];
+  saved_concept_id?: string | null;
+  saved_status?: "in_progress" | "backlog" | null;
+  dismissed?: boolean;
+  dismiss_reason?: string | null;
+}
+
+export interface DiscoverySession {
+  id: string;
+  created_at: number;
+  profile_id: string;
+  profile_label: string;
+  strategy: DiscoveryStrategyMode;
+  focus_prompt: string;
+  idea_count: number;
+  used_web_grounding: boolean;
+  offline_fixture: boolean;
+  search_summary: string;
+  ideas: DiscoveredConceptIdea[];
+  citations: DiscoveryGroundingCitation[];
+}
+
+export interface DismissedDiscoveryIdea {
+  id: string;
+  title: string;
+  reason: string;
+  dismissed_at: number;
+}
+
+export interface DiscoveryStore {
+  sessions: DiscoverySession[];
+  dismissed: DismissedDiscoveryIdea[];
 }

@@ -32,6 +32,7 @@ import {
   PILLAR_TITLES,
 } from "@/lib/pillars/definitions";
 import { getFounderProfileById, getOfflineDemoMode } from "@/lib/settings";
+import { formatDiscoveryPreferencesForPrompt } from "@/lib/discovery-options";
 import type {
   BusinessArchetype,
   ConceptBrief,
@@ -67,6 +68,10 @@ function formatFounderContext(
     !sales.high_touch_enterprise && "High-Touch Enterprise Sales",
   ].filter(Boolean);
 
+  const discoverySummary = profile.discovery_preferences
+    ? formatDiscoveryPreferencesForPrompt(profile.discovery_preferences)
+    : "";
+
   return [
     `Founder Skills: ${profile.skills_summary}`,
     `Domain Networks: ${profile.domain_networks || "None specified"}`,
@@ -74,6 +79,9 @@ function formatFounderContext(
     `Sales Willingness (ENABLED): ${enabledChannels.join(", ") || "None"}`,
     `Sales Willingness (DISABLED — AVOID): ${disabledChannels.join(", ") || "None"}`,
     `Hard Constraints: ${profile.hard_constraints || "None"}`,
+    discoverySummary
+      ? `Founder Discovery & Operating Preferences:\n${discoverySummary}`
+      : "",
     conceptOverride ? `Per-Concept Founder Override: ${conceptOverride}` : "",
   ]
     .filter(Boolean)

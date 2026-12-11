@@ -1,0 +1,32 @@
+import { TopNav } from "@/components/TopNav";
+import { DiscoveryClient } from "@/components/DiscoveryClient";
+import { listAllConcepts } from "@/lib/concepts";
+import {
+  getDiscoveryStore,
+  getFounderProfilesState,
+  getOfflineDemoMode,
+} from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
+
+export default async function DiscoverPage() {
+  const [profileStore, discoveryStore, existingConcepts, offlineDemoMode] =
+    await Promise.all([
+      getFounderProfilesState(),
+      getDiscoveryStore(),
+      listAllConcepts(),
+      getOfflineDemoMode(),
+    ]);
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <TopNav offlineDemoMode={offlineDemoMode} />
+      <DiscoveryClient
+        profileStore={profileStore}
+        initialDiscoveryStore={discoveryStore}
+        existingConceptCount={existingConcepts.length}
+        offlineDemoMode={offlineDemoMode}
+      />
+    </div>
+  );
+}

@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldAlert,
   Smartphone,
+  Sparkles,
   Sun,
   UserCircle2,
   X,
@@ -70,6 +71,18 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               >
                 <FolderKanban className="h-4 w-4 shrink-0" />
                 <span>Portfolio</span>
+              </Link>
+              <Link
+                href="/discover"
+                title="Concept Discovery"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  pathname === "/discover"
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>Discover</span>
               </Link>
               <Link
                 href="/profile"
@@ -209,6 +222,17 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
             >
               <FolderKanban className="h-4 w-4 shrink-0" />
               Portfolio Dashboard
+            </Link>
+            <Link
+              href="/discover"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/discover"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              Concept Discovery
             </Link>
             <Link
               href="/profile"

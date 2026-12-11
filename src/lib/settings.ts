@@ -6,11 +6,16 @@ import { decryptSecret, encryptSecret } from "./crypto";
 import {
   DEFAULT_FOUNDER_PROFILE,
   DEFAULT_SCORECARD_WEIGHTS,
+  type DiscoveredConceptIdea,
+  type DiscoverySession,
+  type DiscoveryStore,
+  type DismissedDiscoveryIdea,
   type FounderProfile,
   type FounderProfileStore,
   type SavedFounderProfile,
   type ScorecardWeights,
 } from "./types";
+import { sanitizeDiscoveryPreferences } from "./discovery-options";
 import { normalizeWeights } from "./scoring";
 
 const KEYS = {
@@ -22,7 +27,12 @@ const KEYS = {
   DEFAULT_WEIGHTS: "default_weights",
   GDRIVE_REFRESH_TOKEN: "gdrive_refresh_token_enc",
   GDRIVE_FOLDER_ID: "gdrive_folder_id",
+  DISCOVERY_SESSIONS: "concept_discovery_sessions",
+  DISCOVERY_DISMISSED: "concept_discovery_dismissed",
 } as const;
+
+const MAX_DISCOVERY_SESSIONS = 10;
+const MAX_DISMISSED_IDEAS = 60;
 
 const DEFAULT_MONTHLY_SPEND_CAP_USD = 5.0;
 
@@ -119,6 +129,9 @@ function sanitizeFounderProfile(
     hard_constraints: String(
       input?.hard_constraints ?? DEFAULT_FOUNDER_PROFILE.hard_constraints
     ),
+    discovery_preferences: sanitizeDiscoveryPreferences(
+      input?.discovery_preferences
+    ),
   };
 }
 
@@ -131,6 +144,9 @@ function toBaseFounderProfile(saved: SavedFounderProfile): FounderProfile {
     capital_budget_usd: saved.capital_budget_usd,
     sales_willingness: { ...saved.sales_willingness },
     hard_constraints: saved.hard_constraints,
+    discovery_preferences: sanitizeDiscoveryPreferences(
+      saved.discovery_preferences
+    ),
   };
 }
 
@@ -435,6 +451,178 @@ export async function setGoogleDriveFolderId(folderId: string): Promise<string> 
   const trimmed = folderId.trim();
   await setRawSetting(KEYS.GDRIVE_FOLDER_ID, trimmed, false);
   return trimmed;
+}
+
+export async function getDiscoveryStore(): Promise<DiscoveryStore> {
+  const [sessionsRow, dismissedRow] = await Promise.all([
+    getRawSetting(KEYS.DISCOVERY_SESSIONS),
+    getRawSetting(KEYS.DISCOVERY_DISMISSED),
+  ]);
+
+  let sessions: DiscoverySession[] = [];
+  if (sessionsRow) {
+    try {
+      const parsed = JSON.parse(sessionsRow.valueJson);
+      if (Array.isArray(parsed)) {
+        sessions = parsed as DiscoverySession[];
+      }
+    } catch {
+      sessions = [];
+    }
+  }
+
+  let dismissed: DismissedDiscoveryIdea[] = [];
+  if (dismissedRow) {
+    try {
+      const parsed = JSON.parse(dismissedRow.valueJson);
+      if (Array.isArray(parsed)) {
+        dismissed = parsed as DismissedDiscoveryIdea[];
+      }
+    } catch {
+      dismissed = [];
+    }
+  }
+
+  return { sessions, dismissed };
+}
+
+export async function saveDiscoverySession(
+  session: DiscoverySession
+): Promise<DiscoveryStore> {
+  const current = await getDiscoveryStore();
+  const nextSessions = [
+    session,
+    ...current.sessions.filter((s) => s.id !== session.id),
+  ].slice(0, MAX_DISCOVERY_SESSIONS);
+
+  await setRawSetting(KEYS.DISCOVERY_SESSIONS, nextSessions, false);
+  return { sessions: nextSessions, dismissed: current.dismissed };
+}
+
+export async function findDiscoveryIdea(
+  sessionId: string,
+  ideaId: string
+): Promise<{ session: DiscoverySession; idea: DiscoveredConceptIdea } | null> {
+  const store = await getDiscoveryStore();
+  const session = store.sessions.find((s) => s.id === sessionId);
+  if (!session) return null;
+  const idea = session.ideas.find((i) => i.id === ideaId);
+  if (!idea) return null;
+  return { session, idea };
+}
+
+export async function markDiscoveryIdeaSaved(params: {
+  sessionId: string;
+  ideaId: string;
+  conceptId: string;
+  status: "in_progress" | "backlog";
+}): Promise<DiscoveryStore> {
+  const current = await getDiscoveryStore();
+  const nextSessions = current.sessions.map((session) => {
+    if (session.id !== params.sessionId) return session;
+    return {
+      ...session,
+      ideas: session.ideas.map((idea) =>
+        idea.id === params.ideaId
+          ? {
+              ...idea,
+              saved_concept_id: params.conceptId,
+              saved_status: params.status,
+              dismissed: false,
+            }
+          : idea
+      ),
+    };
+  });
+  await setRawSetting(KEYS.DISCOVERY_SESSIONS, nextSessions, false);
+  return { sessions: nextSessions, dismissed: current.dismissed };
+}
+
+export async function dismissDiscoveryIdea(params: {
+  sessionId: string;
+  ideaId: string;
+  reason?: string;
+}): Promise<DiscoveryStore> {
+  const current = await getDiscoveryStore();
+  let dismissedTitle = "";
+  const cleanReason = String(params.reason ?? "").trim() || "Not a fit";
+
+  const nextSessions = current.sessions.map((session) => {
+    if (session.id !== params.sessionId) return session;
+    return {
+      ...session,
+      ideas: session.ideas.map((idea) => {
+        if (idea.id !== params.ideaId) return idea;
+        dismissedTitle = idea.title;
+        return {
+          ...idea,
+          dismissed: true,
+          dismiss_reason: cleanReason,
+        };
+      }),
+    };
+  });
+
+  let nextDismissed = current.dismissed;
+  if (dismissedTitle) {
+    const entry: DismissedDiscoveryIdea = {
+      id: `${params.sessionId}:${params.ideaId}`,
+      title: dismissedTitle,
+      reason: cleanReason,
+      dismissed_at: Date.now(),
+    };
+    nextDismissed = [
+      entry,
+      ...current.dismissed.filter(
+        (d) => d.title.toLowerCase() !== dismissedTitle.toLowerCase()
+      ),
+    ].slice(0, MAX_DISMISSED_IDEAS);
+  }
+
+  await Promise.all([
+    setRawSetting(KEYS.DISCOVERY_SESSIONS, nextSessions, false),
+    setRawSetting(KEYS.DISCOVERY_DISMISSED, nextDismissed, false),
+  ]);
+
+  return { sessions: nextSessions, dismissed: nextDismissed };
+}
+
+export async function restoreDismissedDiscoveryIdea(params: {
+  dismissedId: string;
+}): Promise<DiscoveryStore> {
+  const current = await getDiscoveryStore();
+  const target = current.dismissed.find((d) => d.id === params.dismissedId);
+  const nextDismissed = current.dismissed.filter(
+    (d) => d.id !== params.dismissedId
+  );
+
+  const nextSessions = target
+    ? current.sessions.map((session) => ({
+        ...session,
+        ideas: session.ideas.map((idea) =>
+          `${session.id}:${idea.id}` === target.id ||
+          idea.title.toLowerCase() === target.title.toLowerCase()
+            ? { ...idea, dismissed: false, dismiss_reason: null }
+            : idea
+        ),
+      }))
+    : current.sessions;
+
+  await Promise.all([
+    setRawSetting(KEYS.DISCOVERY_SESSIONS, nextSessions, false),
+    setRawSetting(KEYS.DISCOVERY_DISMISSED, nextDismissed, false),
+  ]);
+
+  return { sessions: nextSessions, dismissed: nextDismissed };
+}
+
+export async function deleteDiscoverySession(
+  sessionId: string
+): Promise<DiscoveryStore> {
+  const current = await getDiscoveryStore();
+  const nextSessions = current.sessions.filter((s) => s.id !== sessionId);
+  await setRawSetting(KEYS.DISCOVERY_SESSIONS, nextSessions, false);
+  return { sessions: nextSessions, dismissed: current.dismissed };
 }
 
 export async function getAllSettingsSnapshot() {

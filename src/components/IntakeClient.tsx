@@ -18,31 +18,57 @@ import type {
   FounderProfileStore,
 } from "@/lib/types";
 
-interface IntakeClientProps {
-  profileStore: FounderProfileStore;
+export interface IntakePrefill {
+  title: string;
+  archetype: BusinessArchetype;
+  profileId?: string;
+  rawNotes: string;
+  brief: ConceptBrief;
 }
 
-export function IntakeClient({ profileStore }: IntakeClientProps) {
+interface IntakeClientProps {
+  profileStore: FounderProfileStore;
+  initialPrefill?: IntakePrefill;
+}
+
+export function IntakeClient({
+  profileStore,
+  initialPrefill,
+}: IntakeClientProps) {
   const router = useRouter();
-  const [selectedProfileId, setSelectedProfileId] = useState<string>(
-    profileStore.activeProfileId
-  );
+  const initialProfileId =
+    initialPrefill?.profileId &&
+    profileStore.profiles.some((p) => p.id === initialPrefill.profileId)
+      ? initialPrefill.profileId
+      : profileStore.activeProfileId;
+
+  const [selectedProfileId, setSelectedProfileId] =
+    useState<string>(initialProfileId);
   const selectedProfile =
     profileStore.profiles.find((p) => p.id === selectedProfileId) ??
     profileStore.profiles[0];
 
-  const [rawNotes, setRawNotes] = useState("");
+  const [rawNotes, setRawNotes] = useState(initialPrefill?.rawNotes ?? "");
   const [founderOverride, setFounderOverride] = useState("");
-  const [title, setTitle] = useState("");
-  const [archetype, setArchetype] = useState<BusinessArchetype>("other");
-  const [brief, setBrief] = useState<ConceptBrief>({
-    target_customer: "",
-    core_problem_hypothesis: "",
-    delivery_mechanism: "",
-    monetization_model: "",
-    founder_background: selectedProfile.skills_summary,
-    founder_profile_id: selectedProfile.id,
-  });
+  const [title, setTitle] = useState(initialPrefill?.title ?? "");
+  const [archetype, setArchetype] = useState<BusinessArchetype>(
+    initialPrefill?.archetype ?? "other"
+  );
+  const [brief, setBrief] = useState<ConceptBrief>(
+    initialPrefill?.brief
+      ? {
+          ...initialPrefill.brief,
+          founder_profile_id: selectedProfile.id,
+        }
+      : {
+          target_customer: "",
+          core_problem_hypothesis: "",
+          delivery_mechanism: "",
+          monetization_model: "",
+          founder_background: selectedProfile.skills_summary,
+          founder_profile_id: selectedProfile.id,
+        }
+  );
 
   function handleSelectProfile(nextId: string) {
     const prevProfile = selectedProfile;

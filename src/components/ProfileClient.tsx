@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
+  Compass,
   CopyPlus,
   Plus,
   Save,
@@ -12,10 +15,34 @@ import {
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
 import {
+  BILLING_MODEL_OPTIONS,
+  BUYER_TYPE_OPTIONS,
+  COMPLIANCE_TOLERANCE_OPTIONS,
+  GEOGRAPHIC_SCOPE_OPTIONS,
+  INCOME_GOAL_OPTIONS,
+  NETWORK_USAGE_OPTIONS,
+  PAYBACK_HORIZON_OPTIONS,
+  PRODUCT_SHAPE_OPTIONS,
+  URGENCY_TOLERANCE_OPTIONS,
+  computeDiscoveryReadiness,
+  sanitizeDiscoveryPreferences,
+} from "@/lib/discovery-options";
+import {
+  DEFAULT_DISCOVERY_PREFERENCES,
   DEFAULT_FOUNDER_PROFILE,
+  type BillingModelKey,
+  type BuyerTypeKey,
+  type ComplianceToleranceOption,
+  type DiscoveryPreferences,
   type FounderProfile,
   type FounderProfileStore,
+  type GeographicScopeOption,
+  type IncomeGoalOption,
+  type NetworkUsageOption,
+  type PaybackHorizonOption,
+  type ProductShapeKey,
   type SavedFounderProfile,
+  type UrgencyToleranceOption,
 } from "@/lib/types";
 
 interface ProfileClientProps {
@@ -63,7 +90,19 @@ function extractBaseProfile(saved: SavedFounderProfile): FounderProfile {
     capital_budget_usd: saved.capital_budget_usd,
     sales_willingness: { ...saved.sales_willingness },
     hard_constraints: saved.hard_constraints,
+    discovery_preferences: sanitizeDiscoveryPreferences(
+      saved.discovery_preferences
+    ),
   };
+}
+
+function toggleListValue<T extends string>(list: T[], value: T): T[] {
+  if (list.includes(value)) {
+    // Keep at least one option active so saved state matches UI 1:1
+    if (list.length <= 1) return list;
+    return list.filter((item) => item !== value);
+  }
+  return [...list, value];
 }
 
 function countEnabledChannels(profile: FounderProfile): number {
@@ -115,12 +154,29 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
       ...DEFAULT_FOUNDER_PROFILE,
       name: draft.name || DEFAULT_FOUNDER_PROFILE.name,
       sales_willingness: { ...DEFAULT_FOUNDER_PROFILE.sales_willingness },
+      discovery_preferences: sanitizeDiscoveryPreferences(
+        DEFAULT_DISCOVERY_PREFERENCES
+      ),
     });
     setMakeActiveOnCreate(true);
     setConfirmDeleteId(null);
     setMessage(null);
     setError(null);
   }
+
+  function updateDiscoveryPrefs(patch: Partial<DiscoveryPreferences>) {
+    setDraft((prev) => ({
+      ...prev,
+      discovery_preferences: {
+        ...prev.discovery_preferences,
+        ...patch,
+      },
+    }));
+  }
+
+  const discoveryReadiness = computeDiscoveryReadiness(
+    draft.discovery_preferences
+  );
 
   async function handleSaveExisting() {
     if (!selectedId) return;
@@ -278,15 +334,25 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
             concept.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={startNewBlankProfile}
-          disabled={busy}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-60 sm:min-h-0 sm:w-auto"
-        >
-          <Plus className="h-4 w-4" />
-          New Profile
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <Link
+            href="/discover"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3.5 py-2 text-sm font-medium text-violet-800 hover:bg-violet-100 sm:min-h-0 sm:w-auto"
+          >
+            <Compass className="h-4 w-4" />
+            Concept Discovery
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={startNewBlankProfile}
+            disabled={busy}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            New Profile
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -365,12 +431,24 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                     )}
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-500">
                     <span>{item.time_budget_hours_wk} hrs/wk</span>
                     <span>·</span>
                     <span>${item.capital_budget_usd.toLocaleString()}</span>
                     <span>·</span>
-                    <span>{countEnabledChannels(item)}/5 sales modes</span>
+                    <span>{countEnabledChannels(item)}/5 sales</span>
+                    <span>·</span>
+                    <span className="text-violet-700">
+                      Discovery{" "}
+                      {
+                        computeDiscoveryReadiness(
+                          sanitizeDiscoveryPreferences(
+                            item.discovery_preferences
+                          )
+                        ).filledCount
+                      }
+                      /6
+                    </span>
                   </div>
 
                   {!isActive && (
@@ -581,6 +659,479 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                   </div>
                 </label>
               ))}
+            </div>
+          </div>
+
+          {/* Concept Discovery Preferences (6 Dimensions) */}
+          <div className="mt-6 space-y-5 border-t border-slate-200 pt-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Concept Discovery Preferences
+                  </h3>
+                  <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[11px] font-medium text-violet-800">
+                    {discoveryReadiness.filledCount}/
+                    {discoveryReadiness.totalChecks} areas customized
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Guides the AI on{" "}
+                  <Link
+                    href="/discover"
+                    className="font-medium text-blue-700 hover:underline"
+                  >
+                    Concept Discovery
+                  </Link>{" "}
+                  and calibrates Pillar 1 &amp; 6 fit checks so suggestions match
+                  your real energy, boundaries, and risk tolerance—not just
+                  resume keywords.
+                </p>
+              </div>
+            </div>
+
+            {/* 1. Financial Target & Payback Horizon */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                1. Financial Target &amp; Payback Horizon
+              </h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Target Outcome / Income Goal
+                  </label>
+                  <select
+                    value={draft.discovery_preferences.income_goal}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({
+                        income_goal: e.target.value as IncomeGoalOption,
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  >
+                    {INCOME_GOAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Time-to-First-Dollar Horizon
+                  </label>
+                  <select
+                    value={draft.discovery_preferences.payback_horizon}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({
+                        payback_horizon: e.target.value as PaybackHorizonOption,
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  >
+                    {PAYBACK_HORIZON_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-700">
+                    Preferred Billing Models
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    Keep at least 1 selected
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {BILLING_MODEL_OPTIONS.map((opt) => {
+                    const checked =
+                      draft.discovery_preferences.preferred_billing_models.includes(
+                        opt.key
+                      );
+                    return (
+                      <label
+                        key={opt.key}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                          checked
+                            ? "border-blue-300 bg-blue-50/40"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            updateDiscoveryPrefs({
+                              preferred_billing_models:
+                                toggleListValue<BillingModelKey>(
+                                  draft.discovery_preferences
+                                    .preferred_billing_models,
+                                  opt.key
+                                ),
+                            })
+                          }
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                        />
+                        <div>
+                          <div className="text-xs font-medium text-slate-900">
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Domain Energy, Retired Domains & Day-Job Boundaries */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                2. Domain Energy, Retired Domains &amp; Day-Job Boundaries
+              </h4>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Energized Domains &amp; Personal Interests (Lean Into)
+                </label>
+                <textarea
+                  rows={2}
+                  value={draft.discovery_preferences.energized_domains}
+                  onChange={(e) =>
+                    updateDiscoveryPrefs({ energized_domains: e.target.value })
+                  }
+                  placeholder="e.g., RV travel & trip planning, small trades/contractor tools, programmatic data tools, California small business guides..."
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Retired / Low-Interest Domains (Skip)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={draft.discovery_preferences.retired_or_avoid_domains}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({
+                        retired_or_avoid_domains: e.target.value,
+                      })
+                    }
+                    placeholder="e.g., Done with e-commerce coaching, don't want another generic blog..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Day-Job Off-Limits / Conflict Boundaries
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={draft.discovery_preferences.day_job_off_limits}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({ day_job_off_limits: e.target.value })
+                    }
+                    placeholder="e.g., Do not sell to California charter schools or county workforce boards due to employer conflict..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Daytime Interruption & Compliance Risk Tolerance */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                3. Daytime Interruption &amp; Compliance Risk Tolerance
+              </h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Urgency / Support Interruption Tolerance
+                  </label>
+                  <select
+                    value={draft.discovery_preferences.urgency_tolerance}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({
+                        urgency_tolerance: e.target
+                          .value as UrgencyToleranceOption,
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  >
+                    {URGENCY_TOLERANCE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {
+                      URGENCY_TOLERANCE_OPTIONS.find(
+                        (o) =>
+                          o.value ===
+                          draft.discovery_preferences.urgency_tolerance
+                      )?.desc
+                    }
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Regulatory &amp; Sensitive Data Tolerance
+                  </label>
+                  <select
+                    value={draft.discovery_preferences.compliance_tolerance}
+                    onChange={(e) =>
+                      updateDiscoveryPrefs({
+                        compliance_tolerance: e.target
+                          .value as ComplianceToleranceOption,
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  >
+                    {COMPLIANCE_TOLERANCE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {
+                      COMPLIANCE_TOLERANCE_OPTIONS.find(
+                        (o) =>
+                          o.value ===
+                          draft.discovery_preferences.compliance_tolerance
+                      )?.desc
+                    }
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Preferred Product Shapes & Distribution */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                4. Preferred Product Shapes &amp; Network Usage
+              </h4>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-700">
+                    Product Shapes You Want AI to Propose
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    Keep at least 1 selected
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {PRODUCT_SHAPE_OPTIONS.map((opt) => {
+                    const checked =
+                      draft.discovery_preferences.preferred_product_shapes.includes(
+                        opt.key
+                      );
+                    return (
+                      <label
+                        key={opt.key}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                          checked
+                            ? "border-blue-300 bg-blue-50/40"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            updateDiscoveryPrefs({
+                              preferred_product_shapes:
+                                toggleListValue<ProductShapeKey>(
+                                  draft.discovery_preferences
+                                    .preferred_product_shapes,
+                                  opt.key
+                                ),
+                            })
+                          }
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                        />
+                        <div>
+                          <div className="text-xs font-medium text-slate-900">
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  How Should AI Treat Your Listed Domain Networks?
+                </label>
+                <select
+                  value={draft.discovery_preferences.network_usage_mode}
+                  onChange={(e) =>
+                    updateDiscoveryPrefs({
+                      network_usage_mode: e.target.value as NetworkUsageOption,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                >
+                  {NETWORK_USAGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {
+                    NETWORK_USAGE_OPTIONS.find(
+                      (o) =>
+                        o.value ===
+                        draft.discovery_preferences.network_usage_mode
+                    )?.desc
+                  }
+                </p>
+              </div>
+            </div>
+
+            {/* 5. Buyer Type & Geographic Leverage */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                5. Buyer Type &amp; Geographic Leverage
+              </h4>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-700">
+                    Preferred Customer / Buyer Types
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    Keep at least 1 selected
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {BUYER_TYPE_OPTIONS.map((opt) => {
+                    const checked =
+                      draft.discovery_preferences.preferred_buyer_types.includes(
+                        opt.key
+                      );
+                    return (
+                      <label
+                        key={opt.key}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                          checked
+                            ? "border-blue-300 bg-blue-50/40"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            updateDiscoveryPrefs({
+                              preferred_buyer_types:
+                                toggleListValue<BuyerTypeKey>(
+                                  draft.discovery_preferences
+                                    .preferred_buyer_types,
+                                  opt.key
+                                ),
+                            })
+                          }
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                        />
+                        <div>
+                          <div className="text-xs font-medium text-slate-900">
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Geographic Scope
+                </label>
+                <select
+                  value={draft.discovery_preferences.geographic_scope}
+                  onChange={(e) =>
+                    updateDiscoveryPrefs({
+                      geographic_scope: e.target.value as GeographicScopeOption,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                >
+                  {GEOGRAPHIC_SCOPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {
+                    GEOGRAPHIC_SCOPE_OPTIONS.find(
+                      (o) =>
+                        o.value === draft.discovery_preferences.geographic_scope
+                    )?.desc
+                  }
+                </p>
+              </div>
+            </div>
+
+            {/* 6. Personal Pain Radar & Anti-Portfolio */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                6. Personal Pain Radar &amp; Anti-Portfolio
+              </h4>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Observed Pain Radar (Ugly Spreadsheets, Messy Portals, or
+                  Recurring Questions You&apos;ve Seen Firsthand)
+                </label>
+                <textarea
+                  rows={3}
+                  value={draft.discovery_preferences.observed_pain_radar}
+                  onChange={(e) =>
+                    updateDiscoveryPrefs({
+                      observed_pain_radar: e.target.value,
+                    })
+                  }
+                  placeholder="e.g., Small trades checking California license renewals manually; RV travelers stitching together campground cell-coverage & big-rig access across 5 websites; local owners lost in state permit PDFs..."
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Anti-Portfolio (Ideas, Niches, or Models Already Tried or
+                  Ruled Out)
+                </label>
+                <textarea
+                  rows={2}
+                  value={draft.discovery_preferences.anti_portfolio}
+                  onChange={(e) =>
+                    updateDiscoveryPrefs({ anti_portfolio: e.target.value })
+                  }
+                  placeholder="e.g., No full practice-management suites, no generic AI wrappers, exclude niche directories I already track in Directory Scout..."
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                />
+              </div>
             </div>
           </div>
 
