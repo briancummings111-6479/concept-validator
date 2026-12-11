@@ -100,7 +100,7 @@ export function FounderJudgmentPanel({
           )}
         </div>
         <span className="text-[11px] text-violet-700">
-          Carries forward into downstream pillars &amp; Pillar 7 Pre-Mortem
+          Carries forward into later pillars &amp; the Pillar 7 Failure Audit
         </span>
       </div>
 

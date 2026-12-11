@@ -45,7 +45,7 @@ const SALES_OPTIONS: {
   {
     key: "cold_outbound_sales",
     label: "Cold Outbound Sales (Email / Phone)",
-    desc: "Active prospecting and cold calling SMB owners.",
+    desc: "Active prospecting and cold calling small business owners.",
   },
   {
     key: "high_touch_enterprise",
@@ -529,7 +529,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                 onChange={(e) =>
                   setDraft({ ...draft, domain_networks: e.target.value })
                 }
-                placeholder="e.g., Workforce development directors, regional SMB owners, healthcare clinic ops..."
+                placeholder="e.g., Workforce development directors, regional small business owners, healthcare clinic ops..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>

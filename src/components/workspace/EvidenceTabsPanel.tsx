@@ -35,15 +35,15 @@ const SOURCE_BADGES: Record<
     cls: "bg-orange-50 text-orange-800 border-orange-200",
   },
   dataforseo_serp: {
-    label: "SERP & DR",
+    label: "Google Search & Authority",
     cls: "bg-blue-50 text-blue-800 border-blue-200",
   },
   dataforseo_metrics: {
-    label: "Search Vol & CPC",
+    label: "Search Volume & Ad Cost (CPC)",
     cls: "bg-sky-50 text-sky-800 border-sky-200",
   },
   gemini_web_grounding: {
-    label: "Web Grounding",
+    label: "Live Web Research",
     cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
 };
@@ -101,19 +101,19 @@ export function EvidenceTabsPanel({
     },
     {
       key: "dataforseo_serp",
-      label: `SERP/DR (${
+      label: `Search Results (${
         evidence.filter((e) => e.source_type === "dataforseo_serp").length
       })`,
     },
     {
       key: "dataforseo_metrics",
-      label: `Keywords/CPC (${
+      label: `Keywords & Ad Cost (CPC) (${
         evidence.filter((e) => e.source_type === "dataforseo_metrics").length
       })`,
     },
     {
       key: "gemini_web_grounding",
-      label: `Web (${
+      label: `Web Research (${
         evidence.filter((e) => e.source_type === "gemini_web_grounding").length
       })`,
     },

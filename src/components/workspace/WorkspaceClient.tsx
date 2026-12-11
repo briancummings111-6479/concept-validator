@@ -42,6 +42,7 @@ import type {
 import { QueryPreviewPanel } from "./QueryPreviewPanel";
 import { EvidenceTabsPanel } from "./EvidenceTabsPanel";
 import { FounderJudgmentPanel } from "./FounderJudgmentPanel";
+import { MarketServiceCard } from "./MarketServiceCard";
 import { Pillar7Panel } from "./Pillar7Panel";
 import { ChallengerDrawer } from "./ChallengerDrawer";
 
@@ -139,6 +140,10 @@ export function WorkspaceClient({
   // Inline note drafts for red flags & data gaps
   const [flagNotes, setFlagNotes] = useState<Record<string, string>>({});
   const [gapNotes, setGapNotes] = useState<Record<string, string>>({});
+  const [queuedBuyerTerm, setQueuedBuyerTerm] = useState<{
+    term: string;
+    nonce: number;
+  } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
 
   const activePillar: HydratedPillar | null =
@@ -240,7 +245,7 @@ export function WorkspaceClient({
         title: wedge.name,
         brief: nextBrief,
       });
-      showToast(`Adopted "${wedge.name}" as the primary concept wedge.`);
+      showToast(`Adopted "${wedge.name}" as the primary concept focus.`);
     } finally {
       setBusyAction(false);
     }
@@ -261,7 +266,7 @@ export function WorkspaceClient({
             target_customer: wedge.target_customer,
             delivery_mechanism: wedge.delivery_and_monetization,
           },
-          rawIntakeNote: `Split from "${concept.title}" during Pillar 1 Wedge Check. Why distinct: ${wedge.why_distinct}`,
+          rawIntakeNote: `Split from "${concept.title}" during Pillar 1 Focus & Scope Check. Why distinct: ${wedge.why_distinct}`,
         }),
       });
       const json = await res.json();
@@ -680,7 +685,7 @@ export function WorkspaceClient({
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
               >
                 <GitBranch className="h-3.5 w-3.5" />
-                Fork as Pivot v2
+                Create Pivot Copy (v2)
               </button>
             </div>
           </div>
@@ -719,7 +724,7 @@ export function WorkspaceClient({
                 }`}
               >
                 <MessageSquareWarning className="h-4 w-4 text-amber-700" />
-                {challengerOpen ? "Hide AI Challenger" : "Open AI Challenger"}
+                {challengerOpen ? "Hide Devil's Advocate" : "Open Devil's Advocate"}
               </button>
             )}
           </div>
@@ -769,7 +774,7 @@ export function WorkspaceClient({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Business Archetype (Controls Adaptive Pillar 5)
+                    Business Model Type (Shapes Pillar 5 Build Advice)
                   </label>
                   <select
                     value={editArchetype}
@@ -888,6 +893,7 @@ export function WorkspaceClient({
                 }
                 hasSynthesis={Boolean(activePillar.synthesis)}
                 offlineDemoMode={offlineDemoMode}
+                queuedBuyerTerm={activeStep === 4 ? queuedBuyerTerm : null}
                 onSaveContext={async (ctx) => {
                   await patchPillarJudgment(activeStep, {
                     founderContextInput: ctx,
@@ -905,7 +911,7 @@ export function WorkspaceClient({
                 onError={(msg) => setErrorMsg(msg)}
               />
 
-              {/* Pillar 1 Wedge-Split Checkpoint Banner */}
+              {/* Pillar 1 Focus & Scope Check Banner */}
               {activeStep === 1 &&
                 activePillar.synthesis?.wedge_split_detected &&
                 activePillar.synthesis.wedge_candidates &&
@@ -915,14 +921,14 @@ export function WorkspaceClient({
                       <Split className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
                       <div>
                         <h3 className="text-sm font-bold text-amber-950">
-                          Wedge-Split Checkpoint: Multiple Distinct Businesses
+                          Focus &amp; Scope Check: Multiple Distinct Businesses
                           Detected
                         </h3>
                         <p className="mt-0.5 text-xs text-amber-900">
                           Trying to validate two different buyers or business
-                          models in one run muddies your scores. Adopt one
-                          primary wedge now and save the others to your
-                          Portfolio Backlog to test next.
+                          models in one run muddies your scores. Pick one
+                          primary focus now and save the others to your
+                          Portfolio Backlog to test separately later.
                         </p>
                       </div>
                     </div>
@@ -965,7 +971,7 @@ export function WorkspaceClient({
                               onClick={() => handleAdoptWedge(w)}
                               className="rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                             >
-                              Adopt as Primary Wedge
+                              Adopt as Primary Focus
                             </button>
                             <button
                               type="button"
@@ -1009,6 +1015,21 @@ export function WorkspaceClient({
                   onForkPivot={handleForkPivot}
                 />
               )}
+
+              {/* Pillar 4 Search & AI Market-Service Snapshot */}
+              {activeStep === 4 &&
+                activePillar.synthesis?.market_service_snapshot && (
+                  <MarketServiceCard
+                    snapshot={activePillar.synthesis.market_service_snapshot}
+                    onUseBuyerTerm={(term) => {
+                      setQueuedBuyerTerm({ term, nonce: Date.now() });
+                      showToast(
+                        `Added "${term}" to Pillar 4 queries — adjust to 3 phrases and click Re-Run Pillar 4 to test it.`
+                      );
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  />
+                )}
 
               {/* Structured AI Synthesis Card */}
               {activePillar.synthesis && (

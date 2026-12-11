@@ -19,6 +19,7 @@ interface QueryPreviewPanelProps {
   initialPlan: PillarQueryPlan | null;
   hasSynthesis: boolean;
   offlineDemoMode: boolean;
+  queuedBuyerTerm?: { term: string; nonce: number } | null;
   onSaveContext: (ctx: string) => Promise<void>;
   onRunComplete: (payload: {
     concept: unknown;
@@ -46,6 +47,7 @@ export function QueryPreviewPanel({
   initialPlan,
   hasSynthesis,
   offlineDemoMode,
+  queuedBuyerTerm,
   onSaveContext,
   onRunComplete,
   onError,
@@ -89,6 +91,35 @@ export function QueryPreviewPanel({
     setContextDirty(false);
     setForceRefresh(false);
   }, [def.number, initialContext, initialPlan]);
+
+  useEffect(() => {
+    if (!queuedBuyerTerm || def.number !== 4) return;
+    const term = queuedBuyerTerm.term.trim();
+    if (!term) return;
+
+    const currentSerps = csvToList(serpText);
+    const hasSerp = currentSerps.some(
+      (s) => s.toLowerCase() === term.toLowerCase()
+    );
+    const nextSerps = hasSerp ? currentSerps : [...currentSerps, term];
+    setSerpText(listToCsv(nextSerps));
+
+    const currentKws = csvToList(keywordsText);
+    const hasKw = currentKws.some((k) => k.toLowerCase() === term.toLowerCase());
+    const nextKws = hasKw ? currentKws : [...currentKws, term];
+    setKeywordsText(listToCsv(nextKws));
+
+    if (!plan) {
+      setPlan({
+        serp_queries: nextSerps,
+        keyword_seeds: nextKws,
+        estimated_dataforseo_cost_usd: 0,
+        cached_calls_count: 0,
+        live_calls_count: 0,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuedBuyerTerm?.nonce]);
 
   async function handlePlanQueries() {
     setPlanning(true);
@@ -137,10 +168,9 @@ export function QueryPreviewPanel({
               reddit_lookback: def.usesArcticShift ? lookback : undefined,
               serp_queries:
                 def.number === 4 ? csvToList(serpText) : undefined,
-              keyword_seeds:
-                def.usesDataForSeo && def.number !== 4
-                  ? csvToList(keywordsText)
-                  : undefined,
+              keyword_seeds: def.usesDataForSeo
+                ? csvToList(keywordsText)
+                : undefined,
               competitor_names:
                 def.number === 4 || def.number === 5
                   ? csvToList(competitorsText)
@@ -241,7 +271,12 @@ export function QueryPreviewPanel({
               )}
               {def.usesGeminiGrounding && (
                 <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
-                  Gemini Search Grounding
+                  Live Web Research (Gemini)
+                </span>
+              )}
+              {def.number === 4 && plan?.buyer_language_grounded && (
+                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                  Grounded in Pillar 3 Buyer Language
                 </span>
               )}
             </div>
@@ -304,9 +339,9 @@ export function QueryPreviewPanel({
               )}
 
               {def.number === 4 && (
-                <div>
+                <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                    Google SERP + DR Queries (DataForSEO, comma-separated)
+                    3 Customer Google Searches (1: Problem/Workaround, 2: Solution Shopping, 3: Competitor Alternative — comma-separated)
                   </label>
                   <input
                     type="text"
@@ -314,13 +349,18 @@ export function QueryPreviewPanel({
                     onChange={(e) => setSerpText(e.target.value)}
                     className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
+                  {csvToList(serpText).length > 3 && (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      Only the first 3 Google Search queries run per Pillar 4 check — remove one above if you want to test the newly added phrase.
+                    </p>
+                  )}
                 </div>
               )}
 
-              {def.usesDataForSeo && def.number !== 4 && (
+              {def.usesDataForSeo && (
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                    Keyword Volume &amp; CPC Seeds (DataForSEO, comma-separated)
+                    Keywords to Check (Search Volume &amp; Cost Per Click / CPC, comma-separated)
                   </label>
                   <input
                     type="text"
@@ -334,7 +374,7 @@ export function QueryPreviewPanel({
               {(def.number === 4 || def.number === 5) && (
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                    Named Competitors to Audit (Reviews / Pricing)
+                    Named Competitors to Check (Reviews / Pricing)
                   </label>
                   <input
                     type="text"
@@ -348,7 +388,7 @@ export function QueryPreviewPanel({
               {def.usesGeminiGrounding && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                    Live Web Grounding Research Angles (one per line)
+                    Live Web Research Questions (one per line)
                   </label>
                   <textarea
                     rows={2}
@@ -362,7 +402,7 @@ export function QueryPreviewPanel({
           ) : (
             <p className="mt-2 text-xs text-slate-500">
               Click <strong>Preview Queries &amp; Cost</strong> to inspect and
-              tweak the exact Reddit/SERP queries first, or click{" "}
+              tweak the exact Reddit &amp; Google Search queries first, or click{" "}
               <strong>Run Pillar {def.number}</strong> to plan &amp; execute in
               one step.
             </p>

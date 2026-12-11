@@ -38,7 +38,7 @@ export function CompareClient({ items }: CompareClientProps) {
           </h1>
           <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
             Compare external evidence baselines, founder-adjusted scores, active
-            fatal flags, and 10X wedges across concepts.
+            fatal flags, and standout advantages across concepts.
           </p>
         </div>
       </div>
@@ -221,10 +221,10 @@ export function CompareClient({ items }: CompareClientProps) {
             </div>
           </section>
 
-          {/* Target Customer & 10X Wedge */}
+          {/* Target Customer & Standout Advantage */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
             <h2 className="mb-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
-              Customer, 10X Wedge &amp; Conviction Note
+              Customer, Standout Advantage &amp; Decision Note
             </h2>
             <div className="space-y-3">
               {items.map((c) => {
@@ -245,7 +245,7 @@ export function CompareClient({ items }: CompareClientProps) {
                     </p>
                     <p className="text-slate-700">
                       <span className="font-semibold text-slate-500">
-                        10X Wedge:
+                        Standout Advantage:
                       </span>{" "}
                       {p4?.synthesis?.headline || "Not run yet"}
                     </p>
@@ -467,7 +467,7 @@ export function CompareClient({ items }: CompareClientProps) {
 
               <tr>
                 <td className="bg-slate-50/50 px-4 py-3 font-semibold text-slate-700">
-                  10X Wedge (Pillar 4)
+                  Standout Advantage (Pillar 4)
                 </td>
                 {items.map((c) => {
                   const p4 = c.pillars.find((p) => p.pillarNumber === 4);
@@ -486,7 +486,7 @@ export function CompareClient({ items }: CompareClientProps) {
 
               <tr>
                 <td className="bg-slate-50/50 px-4 py-3 font-semibold text-slate-700">
-                  Founder Conviction Note
+                  Founder Decision Note
                 </td>
                 {items.map((c) => (
                   <td

@@ -1,0 +1,248 @@
+"use client";
+
+import { Bot, Plus, Search, Sparkles } from "lucide-react";
+import type { MarketServiceBalance, MarketServiceSnapshot } from "@/lib/types";
+
+interface MarketServiceCardProps {
+  snapshot: MarketServiceSnapshot;
+  onUseBuyerTerm?: (term: string) => void;
+}
+
+const BALANCE_STYLES: Record<
+  MarketServiceBalance,
+  { badgeCls: string; borderCls: string }
+> = {
+  under_served: {
+    badgeCls: "border-emerald-300 bg-emerald-50 text-emerald-900",
+    borderCls: "border-emerald-200",
+  },
+  split_market: {
+    badgeCls: "border-blue-300 bg-blue-50 text-blue-900",
+    borderCls: "border-blue-200",
+  },
+  over_served: {
+    badgeCls: "border-amber-300 bg-amber-50 text-amber-900",
+    borderCls: "border-amber-200",
+  },
+  ai_commoditized_or_low_demand: {
+    badgeCls: "border-red-300 bg-red-50 text-red-900",
+    borderCls: "border-red-200",
+  },
+};
+
+const INTENT_LABELS: Record<
+  "problem_workaround" | "solution_shopping" | "alternative_switching",
+  string
+> = {
+  problem_workaround: "Problem / Workaround",
+  solution_shopping: "Solution Search",
+  alternative_switching: "Alternative / Switching",
+};
+
+export function MarketServiceCard({
+  snapshot,
+  onUseBuyerTerm,
+}: MarketServiceCardProps) {
+  const style =
+    BALANCE_STYLES[snapshot.service_balance] ?? BALANCE_STYLES.split_market;
+  const queries = snapshot.queries_tested ?? [];
+  const totalQueries = queries.length;
+  const aiOverviewCount = queries.filter((q) => q.has_ai_overview).length;
+  const totalForums = queries.reduce((sum, q) => sum + (q.forum_count || 0), 0);
+  const avgAds =
+    totalQueries > 0
+      ? (
+          queries.reduce((sum, q) => sum + (q.paid_ad_count || 0), 0) /
+          totalQueries
+        ).toFixed(1)
+      : "0.0";
+
+  return (
+    <div
+      className={`space-y-4 rounded-xl border bg-white p-4 shadow-2xs sm:p-5 ${style.borderCls}`}
+    >
+      {/* Header & Diagnosis Badges */}
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+            <Search className="h-3.5 w-3.5 text-blue-700" />
+            Search &amp; AI Market-Service Snapshot
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${style.badgeCls}`}
+            >
+              {snapshot.service_balance_label}
+            </span>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 capitalize">
+              Crowding: {snapshot.crowding_level}
+            </span>
+          </div>
+        </div>
+
+        {totalQueries > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-[11px]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700">
+              AI Overviews: <strong>{aiOverviewCount}/{totalQueries}</strong>
+            </span>
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700">
+              Avg Paid Ads: <strong>{avgAds}</strong>
+            </span>
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700">
+              Page 1 Forums: <strong>{totalForums}</strong>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Plain-English Diagnosis + What AI Currently Recommends */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+          <div className="mb-1 font-bold text-slate-900">
+            Why This Diagnosis
+          </div>
+          <p className="leading-relaxed text-slate-700">
+            {snapshot.diagnosis_summary}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-xs">
+          <div className="mb-1 flex items-center gap-1.5 font-bold text-indigo-950">
+            <Bot className="h-3.5 w-3.5 text-indigo-700" />
+            What Google AI &amp; AI Assistants Recommend Today
+          </div>
+          <p className="leading-relaxed text-slate-700">
+            {snapshot.ai_answer_summary}
+          </p>
+        </div>
+      </div>
+
+      {/* Per-Query Breakdown (Desktop Table + Mobile Cards) */}
+      {queries.length > 0 && (
+        <div>
+          <div className="mb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+            Customer Search Angles Tested ({queries.length})
+          </div>
+
+          <div className="space-y-2 sm:hidden">
+            {queries.map((q, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
+              >
+                <div className="font-semibold text-slate-900">
+                  &ldquo;{q.query}&rdquo;
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <span className="rounded bg-white px-1.5 py-0.5 font-medium ring-1 ring-slate-200">
+                    {INTENT_LABELS[q.intent]}
+                  </span>
+                  <span>Ads: {q.paid_ad_count}</span>
+                  <span>·</span>
+                  <span>AI Overview: {q.has_ai_overview ? "Yes" : "No"}</span>
+                  <span>·</span>
+                  <span>Forums: {q.forum_count}</span>
+                </div>
+                <div className="mt-1 text-[11px] text-slate-600">
+                  Page 1 dominated by: <strong>{q.dominant_result_type}</strong>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 sm:block">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
+                  <th className="px-3 py-2 font-semibold">Buyer Query</th>
+                  <th className="px-2.5 py-2 font-semibold">Search Angle</th>
+                  <th className="px-2 py-2 text-center font-semibold">Ads</th>
+                  <th className="px-2 py-2 text-center font-semibold">
+                    AI Overview
+                  </th>
+                  <th className="px-2 py-2 text-center font-semibold">
+                    Forums
+                  </th>
+                  <th className="px-3 py-2 font-semibold">Page 1 Mix</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {queries.map((q, idx) => (
+                  <tr key={idx}>
+                    <td className="px-3 py-2 font-medium text-slate-900">
+                      &ldquo;{q.query}&rdquo;
+                    </td>
+                    <td className="px-2.5 py-2 whitespace-nowrap text-slate-600">
+                      {INTENT_LABELS[q.intent]}
+                    </td>
+                    <td className="px-2 py-2 text-center font-semibold text-slate-800">
+                      {q.paid_ad_count}
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          q.has_ai_overview
+                            ? "bg-indigo-50 text-indigo-800"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {q.has_ai_overview ? "Yes" : "No"}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 text-center font-semibold text-slate-800">
+                      {q.forum_count}
+                    </td>
+                    <td className="px-3 py-2 text-slate-700">
+                      {q.dominant_result_type}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Discovered Real Customer Search Terms (from Google Related Searches & PAA) */}
+      {snapshot.discovered_buyer_terms &&
+        snapshot.discovered_buyer_terms.length > 0 && (
+          <div className="border-t border-slate-100 pt-3">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
+                <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                Real Buyer Terms Surfaced by Google
+              </span>
+              {onUseBuyerTerm && (
+                <span className="text-[11px] text-slate-500">
+                  Click any term to add it to Pillar 4 queries &amp; re-test
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {snapshot.discovered_buyer_terms.map((term, idx) =>
+                onUseBuyerTerm ? (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => onUseBuyerTerm(term)}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900"
+                    title="Add this phrase to Pillar 4 Google Search queries"
+                  >
+                    <Plus className="h-3 w-3 shrink-0 text-blue-600" />
+                    <span>{term}</span>
+                  </button>
+                ) : (
+                  <span
+                    key={idx}
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                  >
+                    {term}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+        )}
+    </div>
+  );
+}

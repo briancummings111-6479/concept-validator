@@ -180,6 +180,34 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
     expect(cfP3.founder_score_override).toBe(88);
     expect(cfP3.founder_field_notes).toHaveLength(1);
 
+    // Plan and run Pillar 4 (3-intent customer search + AI Overview + Market Service Snapshot)
+    const plan4 = await planPillarQueries({
+      concept: afterRerun,
+      pillarNumber: 4,
+    });
+    expect(plan4.serp_queries).toHaveLength(3);
+    expect(plan4.keyword_seeds?.length).toBeGreaterThanOrEqual(3);
+    expect(plan4.buyer_language_grounded).toBe(true);
+
+    await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 4,
+    });
+    const afterP4 = (await getConceptById(created.id))!;
+    const p4 = afterP4.pillars.find((p) => p.pillarNumber === 4)!;
+    expect(p4.synthesis?.market_service_snapshot?.service_balance).toBe(
+      "split_market"
+    );
+    expect(
+      p4.synthesis?.market_service_snapshot?.queries_tested.length
+    ).toBe(3);
+    expect(
+      p4.evidence.some((e) => e.source_label.startsWith("Google AI Overview"))
+    ).toBe(true);
+    expect(
+      p4.evidence.some((e) => e.source_type === "dataforseo_metrics")
+    ).toBe(true);
+
     // Run Pillar 7 & Challenger Chat in offline mode
     await runPillarEvaluation({
       conceptId: created.id,
@@ -204,15 +232,18 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
     expect(shared).not.toBeNull();
     expect(shared!.founderVerdict).toBe("GO");
 
-    // Markdown & Google Doc HTML render cleanly with founder judgment & field notes
+    // Markdown & Google Doc HTML render cleanly with founder judgment, field notes, and Market Service Diagnosis
     const md = renderMemoMarkdown(toMemoConceptData(shared!));
     expect(md).toContain("Founder Conviction Memo");
     expect(md).toContain("Interviewed Kansas City PT owner");
     expect(md).toContain("Pain is concrete and quantifiable.");
-    expect(md).toContain("18-Month Pre-Mortem Failure Audit");
+    expect(md).toContain("Market Service Diagnosis");
+    expect(md).toContain("Split Market");
+    expect(md).toContain("18-Month Failure Risk Audit");
 
     const html = renderMemoHtmlForGoogleDoc(toMemoConceptData(shared!));
     expect(html).toContain("<h1>");
     expect(html).toContain("Interviewed Kansas City PT owner");
+    expect(html).toContain("Market Service Diagnosis");
   });
 });

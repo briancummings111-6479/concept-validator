@@ -113,7 +113,7 @@ export function ChallengerDrawer({
           <MessageSquareWarning className="h-4 w-4 shrink-0 text-amber-700" />
           <div className="min-w-0">
             <div className="text-xs font-semibold text-slate-900 sm:text-xs">
-              AI Challenger
+              AI Devil&apos;s Advocate
             </div>
             <div className="truncate text-[11px] text-slate-500">
               Pillar {pillarNumber}: {PILLAR_TITLES[pillarNumber]}
@@ -157,8 +157,8 @@ export function ChallengerDrawer({
               Push back on findings or test your counter-thesis.
             </p>
             <p>
-              The Challenger reads this pillar&apos;s raw evidence, your founder
-              notes, and open red flags. Try one of these:
+              The Devil&apos;s Advocate reads this pillar&apos;s raw evidence, your
+              founder notes, and open red flags. Try one of these:
             </p>
             <div className="space-y-2">
               {QUICK_PROMPTS.map((q) => (
@@ -208,7 +208,7 @@ export function ChallengerDrawer({
                 sendMessage(input);
               }
             }}
-            placeholder="Push back on an AI claim or ask a tough question..."
+            placeholder="Push back on a finding or ask a tough question..."
             className="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:text-xs"
           />
           <button

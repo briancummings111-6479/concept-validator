@@ -17,9 +17,9 @@ export const DEMO_CONCEPT_BRIEF: ConceptBrief = {
   delivery_mechanism:
     "API-first Prior-Auth & Denial Prevention layer that plugs into existing clinic EHRs (WebPT, Prompt, Jane) via intake exports/API hooks, monitors authorization visit-count ceilings, drafts appeal packets, and alerts front desk staff before visits run unbilled.",
   monetization_model:
-    "B2B SaaS + MSO-lite pricing: $399/month per clinic location for automated visit-cap tracking and appeal drafting, plus optional $199/month managed exception review.",
+    "B2B SaaS + Managed Services Organization (MSO)-lite pricing: $399/month per clinic location for automated visit-cap tracking and appeal drafting, plus optional $199/month managed exception review.",
   founder_background:
-    "Applied AI & workflow automation builder with strong full-stack execution and process design experience, targeting lean API-first integration rather than replacing the clinic's core EHR.",
+    "Applied AI & workflow automation builder with strong full-stack execution and process design experience, targeting lean API-first integration rather than replacing the clinic's core Electronic Health Record (EHR).",
 };
 
 export interface OfflineSerpItem {
@@ -30,6 +30,48 @@ export interface OfflineSerpItem {
   description: string;
   domainRank: number;
   estimatedMonthlyVisits: number;
+}
+
+export interface OfflineSerpPaidAd {
+  domain: string;
+  title: string;
+  url?: string;
+  description?: string;
+}
+
+export interface OfflineSerpAiOverview {
+  present: boolean;
+  summarySnippet: string;
+  citedDomains: string[];
+  citedSources: { title: string; domain: string; url?: string }[];
+}
+
+export interface OfflineSerpForumResult {
+  domain: string;
+  title: string;
+  url?: string;
+  source: "serp_feature" | "organic_forum";
+}
+
+export interface OfflineSerpLandscapeMetrics {
+  paidAdCount: number;
+  hasAiOverview: boolean;
+  forumResultCount: number;
+  highAuthorityCount: number;
+  nicheSiteCount: number;
+  uniqueOrganicDomains: number;
+}
+
+export interface OfflineSerpLandscape {
+  query: string;
+  organic: OfflineSerpItem[];
+  paidAds: OfflineSerpPaidAd[];
+  aiOverview: OfflineSerpAiOverview;
+  forumsAndDiscussions: OfflineSerpForumResult[];
+  peopleAlsoAsk: string[];
+  relatedSearches: string[];
+  serpFeatureTypes: string[];
+  metrics: OfflineSerpLandscapeMetrics;
 }
 
 export interface OfflineKeywordMetric {
@@ -142,6 +184,237 @@ export function getOfflineDataForSeoSerp(query: string): OfflineSerpItem[] {
   ];
 }
 
+export function getOfflineDataForSeoSerpLandscape(
+  query: string
+): OfflineSerpLandscape {
+  const lower = query.toLowerCase();
+  const isAlternative =
+    lower.includes("alternative") ||
+    lower.includes("complaint") ||
+    lower.includes("vs");
+  const isWorkaround =
+    lower.includes("spreadsheet") ||
+    lower.includes("how to") ||
+    lower.includes("track") ||
+    lower.includes("template");
+
+  const organic = getOfflineDataForSeoSerp(query);
+
+  if (isWorkaround) {
+    const workaroundOrganic: OfflineSerpItem[] = [
+      {
+        position: 1,
+        domain: "reddit.com",
+        url: "https://www.reddit.com/r/physicaltherapy/comments/demo-auth-sheet/",
+        title: "How are small PT clinics tracking insurance visit limits?",
+        description:
+          "Front desk owners share manual Google Sheet trackers and weekly audit checklists.",
+        domainRank: 91,
+        estimatedMonthlyVisits: 9000000,
+      },
+      ...organic.slice(0, 3).map((item, idx) => ({ ...item, position: idx + 2 })),
+    ];
+
+    return {
+      query,
+      organic: workaroundOrganic,
+      paidAds: [
+        {
+          domain: "webpt.com",
+          title: "WebPT Clinic Billing Suite — Schedule a Demo",
+          url: "https://www.webpt.com/",
+          description: "Enterprise outpatient therapy EHR and billing.",
+        },
+      ],
+      aiOverview: {
+        present: true,
+        summarySnippet:
+          "Small outpatient clinics typically track remaining insurance visit limits by exporting weekly schedules into spreadsheets or upgrading to full EHR billing modules like WebPT or Prompt EMR.",
+        citedDomains: ["webpt.com", "reddit.com"],
+        citedSources: [
+          {
+            title: "Outpatient Therapy Billing & Auth Workflows",
+            domain: "webpt.com",
+            url: "https://www.webpt.com/billing-software/",
+          },
+          {
+            title: "How are small PT clinics tracking insurance visit limits?",
+            domain: "reddit.com",
+            url: "https://www.reddit.com/r/physicaltherapy/comments/demo-auth-sheet/",
+          },
+        ],
+      },
+      forumsAndDiscussions: [
+        {
+          domain: "reddit.com",
+          title: "How are small PT clinics tracking insurance visit limits?",
+          url: "https://www.reddit.com/r/physicaltherapy/comments/demo-auth-sheet/",
+          source: "organic_forum",
+        },
+        {
+          domain: "reddit.com",
+          title: "Tired of losing visits when authorizations silently expire",
+          url: "https://www.reddit.com/r/HealthcareAdmin/comments/demo-expiring-auth/",
+          source: "serp_feature",
+        },
+      ],
+      peopleAlsoAsk: [
+        "How do PT clinics track remaining authorized visits?",
+        "Does WebPT automatically warn before prior authorization expires?",
+        "What happens if a clinic bills past authorized visits?",
+      ],
+      relatedSearches: [
+        "physical therapy authorization tracker spreadsheet",
+        "pt visit limit alert software",
+        "automated insurance visit count tracker",
+      ],
+      serpFeatureTypes: [
+        "paid",
+        "ai_overview",
+        "organic",
+        "discussions_and_forums",
+        "people_also_ask",
+        "related_searches",
+      ],
+      metrics: {
+        paidAdCount: 1,
+        hasAiOverview: true,
+        forumResultCount: 2,
+        highAuthorityCount: 3,
+        nicheSiteCount: 0,
+        uniqueOrganicDomains: 4,
+      },
+    };
+  }
+
+  if (isAlternative) {
+    return {
+      query,
+      organic,
+      paidAds: [
+        {
+          domain: "promptemr.com",
+          title: "Switch to Prompt EMR — Faster Outpatient Billing",
+          url: "https://www.promptemr.com/",
+          description: "Modern physical therapy EHR built for growing clinics.",
+        },
+        {
+          domain: "jane.app",
+          title: "Jane App — Simple Clinic Scheduling & Billing",
+          url: "https://jane.app/",
+          description: "Clean practice management for small rehab clinics.",
+        },
+      ],
+      aiOverview: {
+        present: false,
+        summarySnippet: "",
+        citedDomains: [],
+        citedSources: [],
+      },
+      forumsAndDiscussions: [
+        {
+          domain: "reddit.com",
+          title: "WebPT alternatives that don't require a 6-month migration?",
+          url: "https://www.reddit.com/r/physicaltherapy/comments/demo-webpt-alt/",
+          source: "serp_feature",
+        },
+      ],
+      peopleAlsoAsk: [
+        "Why are small clinics switching away from WebPT?",
+        "Can you add prior authorization tracking without changing EHRs?",
+      ],
+      relatedSearches: [
+        "webpt alternative for small clinic",
+        "pt prior authorization add-on tool",
+        "cheap physical therapy billing software",
+      ],
+      serpFeatureTypes: [
+        "paid",
+        "organic",
+        "discussions_and_forums",
+        "people_also_ask",
+        "related_searches",
+      ],
+      metrics: {
+        paidAdCount: 2,
+        hasAiOverview: false,
+        forumResultCount: 1,
+        highAuthorityCount: 2,
+        nicheSiteCount: 1,
+        uniqueOrganicDomains: 4,
+      },
+    };
+  }
+
+  return {
+    query,
+    organic,
+    paidAds: [
+      {
+        domain: "infinx.com",
+        title: "Infinx AI Prior Authorization — Enterprise Healthcare",
+        url: "https://www.infinx.com/",
+        description: "End-to-end automated prior authorization for health systems.",
+      },
+      {
+        domain: "webpt.com",
+        title: "WebPT Billing & Prior Auth Management",
+        url: "https://www.webpt.com/",
+        description: "All-in-one outpatient rehab EHR and billing platform.",
+      },
+      {
+        domain: "waystar.com",
+        title: "Waystar Prior Authorization Automation",
+        url: "https://www.waystar.com/",
+        description: "Enterprise revenue cycle and payer authorization platform.",
+      },
+    ],
+    aiOverview: {
+      present: true,
+      summarySnippet:
+        "Top prior authorization software options for physical therapy include enterprise RCM platforms like Infinx and Waystar, or built-in billing suites inside WebPT and Prompt EMR.",
+      citedDomains: ["webpt.com", "infinx.com", "g2.com"],
+      citedSources: [
+        {
+          title: "Best Prior Authorization Software",
+          domain: "g2.com",
+          url: "https://www.g2.com/categories/prior-authorization",
+        },
+        {
+          title: "Enterprise Prior Authorization Automation",
+          domain: "infinx.com",
+          url: "https://www.infinx.com/prior-authorization-software/",
+        },
+      ],
+    },
+    forumsAndDiscussions: [],
+    peopleAlsoAsk: [
+      "How much does prior authorization software cost for a small clinic?",
+      "Which therapy software tracks Medicare visit caps automatically?",
+    ],
+    relatedSearches: [
+      "physical therapy prior authorization software pricing",
+      "small clinic denial management tool",
+      "pt authorization visit cap tracker",
+    ],
+    serpFeatureTypes: [
+      "paid",
+      "ai_overview",
+      "organic",
+      "people_also_ask",
+      "related_searches",
+    ],
+    metrics: {
+      paidAdCount: 3,
+      hasAiOverview: true,
+      forumResultCount: 0,
+      highAuthorityCount: 2,
+      nicheSiteCount: 1,
+      uniqueOrganicDomains: 4,
+    },
+  };
+}
+
 export function getOfflineQueryPlan(
   pillarNumber: number,
   brief: ConceptBrief
@@ -186,13 +459,21 @@ export function getOfflineQueryPlan(
     case 4:
       return {
         serp_queries: [
+          "how to track physical therapy visit limits spreadsheet",
           "physical therapy prior authorization software",
-          "outpatient clinic denial management tool",
+          "webpt alternative for small clinic",
+        ],
+        keyword_seeds: [
+          "physical therapy authorization tracker spreadsheet",
+          "physical therapy prior authorization software",
+          "webpt alternative for small clinic",
         ],
         competitor_names: ["WebPT", "Prompt EMR", "Infinx"],
         web_grounding_angles: [
+          "What tools or workarounds do Google AI Overviews and AI assistants recommend for tracking outpatient PT prior authorizations?",
           "1-star and 2-star G2, Capterra, and Reddit complaints about incumbents",
         ],
+        buyer_language_grounded: true,
         estimated_dataforseo_cost_usd: 0.0,
         cached_calls_count: 0,
         live_calls_count: 0,
@@ -292,7 +573,7 @@ export function getOfflinePillarResult(
         synthesis: {
           headline:
             "Strong technical & workflow leverage; primary gap is healthcare buyer trust and HIPAA/BAA sales access",
-          summary: `Your operational automation and AI workflow background fits an API-first middleware wedge cleanly, avoiding a full EHR rebuild. ${ctxNote}`,
+          summary: `Your operational automation and AI workflow background fits an API-first plug-in approach cleanly, avoiding a full Electronic Health Record (EHR) rebuild. ${ctxNote}`,
           key_findings: [
             {
               heading: "Unfair Advantages",
@@ -332,12 +613,12 @@ export function getOfflinePillarResult(
             },
             {
               id: "wedge-2",
-              name: "Managed Denial Appeal MSO Service",
+              name: "Managed Denial Appeal Service (MSO)",
               target_customer: "Multi-site outpatient rehab groups (10–30 clinics)",
               delivery_and_monetization:
                 "Tech-enabled service charging 12–15% of recovered denied claims.",
               why_distinct:
-                "Higher ACV and easier buyer justification, but requires human billing specialists and ongoing service ops.",
+                "Higher Annual Contract Value (ACV) and easier buyer justification, but requires human billing specialists and ongoing service ops.",
               recommended: false,
             },
           ],
@@ -373,11 +654,11 @@ export function getOfflinePillarResult(
         ai_score: 82,
         synthesis: {
           headline:
-            "Clear 2026 regulatory tailwind (CMS-0057-F) colliding with newly reliable LLM document extraction",
+            "Clear 2026 regulatory tailwind (CMS-0057-F) colliding with newly reliable AI document extraction",
           summary: `Payer prior-authorization interoperability deadlines and staffing shortages create acute urgency today. ${ctxNote}`,
           key_findings: [
             {
-              heading: "1. Asymmetric Situation",
+              heading: "1. Market Shift or Bottleneck",
               bullets: [
                 "CMS Interoperability and Prior Authorization Final Rule (CMS-0057-F) mandates faster payer turnaround times and electronic Prior Auth APIs rolling out across 2026–2027.",
                 "Outpatient front-desk wage inflation and turnover leave small clinics understaffed for manual portal tracking.",
@@ -385,16 +666,16 @@ export function getOfflinePillarResult(
               external_vs_founder: "external_evidence",
             },
             {
-              heading: "2. Capability Bets (Last 12–24 Months)",
+              heading: "2. Recent Tech or AI Breakthroughs (Last 12–24 Months)",
               bullets: [
-                "Multimodal LLMs now extract payer auth PDFs, visit limits, and clinical medical-necessity notes with structured JSON reliability at pennies per document.",
+                "Multimodal AI models now extract payer authorization PDFs, visit limits, and clinical notes with structured reliability at pennies per document.",
               ],
               external_vs_founder: "external_evidence",
             },
             {
-              heading: "3. Complexity Absorption",
+              heading: "3. Simplifying a Messy Workflow",
               bullets: [
-                "Hides payer-specific visit counting rules, CPT code nuances, and renewal countdowns behind a single daily red/yellow/green morning huddle digest.",
+                "Hides payer-specific visit counting rules, billing code nuances, and renewal countdowns behind a single daily red/yellow/green morning huddle digest.",
               ],
               external_vs_founder: "mixed",
             },
@@ -433,7 +714,7 @@ export function getOfflinePillarResult(
         synthesis: {
           headline:
             "Verified unprompted pain: clinics rely on fragile Friday-night spreadsheets and eat five-figure quarterly write-offs",
-          summary: `Reddit netnography confirms severe financial pain, manual Google Sheet workarounds, and explicit willingness to pay $300–$500/mo for a non-disruptive safeguard. ${ctxNote}`,
+          summary: `Reddit forum research confirms severe financial pain, manual Google Sheet workarounds, and explicit willingness to pay $300–$500/mo for a non-disruptive safeguard. ${ctxNote}`,
           key_findings: [
             {
               heading: "Recurring Verbatim Complaints",
@@ -444,10 +725,10 @@ export function getOfflinePillarResult(
               external_vs_founder: "external_evidence",
             },
             {
-              heading: "DIY Workarounds & True Jobs-to-be-Done",
+              heading: "DIY Workarounds & Core Customer Need",
               bullets: [
                 "Color-coded weekly Google Sheets cross-checked manually against next week's therapist schedule.",
-                "Core JTBD: 'Warn my front desk 3 visits before an authorization expires so we never treat a patient for free.'",
+                "Core Need (Job-to-be-Done): 'Warn my front desk 3 visits before an authorization expires so we never treat a patient for free.'",
               ],
               external_vs_founder: "external_evidence",
             },
@@ -483,27 +764,86 @@ export function getOfflinePillarResult(
         ai_score: 74,
         synthesis: {
           headline:
-            "Enterprise RCM tools ignore sub-10 clinician clinics; 10X wedge is 15-minute CSV/export setup with zero EHR migration",
-          summary: `Page 1 SERP mixes high-DR EHR suites (WebPT DR 72) with enterprise RCM vendors (Infinx DR 54) and low-DR niche utilities (DR 22). ${ctxNote}`,
+            "Split market: enterprise suites dominate broad ads, but small clinics (under 10 clinicians) are stuck on manual spreadsheets",
+          summary: `Across 3 buyer-intent Google searches, enterprise Electronic Health Record (EHR) suites and hospital billing vendors dominate paid ads, while workaround searches surface Reddit threads and DIY Google Sheets. ${ctxNote}`,
           key_findings: [
             {
-              heading: "Incumbent 1-Star & 2-Star Review Weaknesses",
+              heading: "Customer Search Terms & What Google / AI Showed",
               bullets: [
-                "WebPT reviewers complain about clunky billing add-ons, surprise price hikes, and slow support tickets.",
-                "Enterprise auth vendors require multi-month integrations and minimum annual commitments out of reach for 3-therapist clinics.",
+                "Buyers searching workaround phrases ('track physical therapy visit limits spreadsheet') still land on Reddit threads and generic checklists, while Google AI Overview recommends either spreadsheets or full EHR upgrades.",
+                "Google Related Searches highlight buyer terminology like 'pt visit limit alert software' and 'pt prior authorization add-on tool'—confirming buyers want an add-on rather than a full EHR replacement.",
               ],
               external_vs_founder: "external_evidence",
             },
             {
-              heading: 'The Defensible "10X Wedge"',
+              heading: "Competitor Strength & Market Concentration",
               bullets: [
-                "10X Faster Onboarding: Drop in an EHR schedule + auth export (or lightweight API hook) and receive a clean morning at-risk visit digest in under 15 minutes—no EHR migration and no 6-month IT project.",
+                "Broad software terms show heavy competition from high-authority incumbents: WebPT (Domain Authority 72, 215k visits/mo), Infinx (Domain Authority 54), and Waystar bidding on Paid Ads ($8.65–$14.80 Cost Per Click / CPC).",
+                "Only one small niche tool (Domain Authority 22) appears on Page 1, proving strong incumbent brand concentration at the enterprise tier.",
+              ],
+              external_vs_founder: "external_evidence",
+            },
+            {
+              heading: "Over-Served vs. Under-Served Diagnosis",
+              bullets: [
+                "Split Market (Enterprise-Crowded / Small-Clinic Under-Served): Large hospital networks are heavily served by Infinx and Waystar, while 2–10 therapist clinics face high minimum contracts and clunky WebPT billing add-ons.",
+                "1-star and 2-star G2 reviews consistently cite disconnected billing alerts, surprise price hikes, and slow support tickets.",
+              ],
+              external_vs_founder: "external_evidence",
+            },
+            {
+              heading: "Your Standout Advantage (10x Faster, Cheaper, or Easier)",
+              bullets: [
+                "10x Faster Onboarding: Drop in an EHR schedule + authorization export (or lightweight API hook) and receive a clean morning at-risk visit digest in under 15 minutes—no EHR migration and no 6-month IT project.",
               ],
               external_vs_founder: "mixed",
             },
           ],
+          market_service_snapshot: {
+            service_balance: "split_market",
+            service_balance_label:
+              "Split Market — Big Players Ignore Small Buyers",
+            crowding_level: "moderate",
+            diagnosis_summary:
+              "Enterprise billing platforms dominate broad paid ads and AI recommendations, but small independent clinics still fall back to Reddit threads and manual spreadsheets because no lightweight no-migration add-on owns that niche.",
+            ai_answer_summary:
+              "Google AI Overviews steer buyers toward full EHR suites (WebPT, Prompt EMR) or enterprise RCM platforms (Infinx, Waystar)—or suggest manual spreadsheet tracking for small clinics.",
+            queries_tested: [
+              {
+                query: "how to track physical therapy visit limits spreadsheet",
+                intent: "problem_workaround",
+                paid_ad_count: 1,
+                has_ai_overview: true,
+                forum_count: 2,
+                dominant_result_type: "Reddit & DIY Workarounds",
+              },
+              {
+                query: "physical therapy prior authorization software",
+                intent: "solution_shopping",
+                paid_ad_count: 3,
+                has_ai_overview: true,
+                forum_count: 0,
+                dominant_result_type: "Enterprise EHR & Billing Suites",
+              },
+              {
+                query: "webpt alternative for small clinic",
+                intent: "alternative_switching",
+                paid_ad_count: 2,
+                has_ai_overview: false,
+                forum_count: 1,
+                dominant_result_type: "Mid-Market EHRs & Forum Threads",
+              },
+            ],
+            discovered_buyer_terms: [
+              "physical therapy authorization tracker spreadsheet",
+              "pt visit limit alert software",
+              "pt prior authorization add-on tool",
+              "automated insurance visit count tracker",
+              "small clinic denial management tool",
+            ],
+          },
           ai_score_rationale:
-            "Scored 74/100: real white space in small clinics, tempered by strong incumbent EHR brand lock-in.",
+            "Scored 74/100: real white space in small clinics backed by active commercial CPC and Page 1 forum workarounds, tempered by strong incumbent EHR brand lock-in.",
         },
         red_flags: [
           {
@@ -534,23 +874,23 @@ export function getOfflinePillarResult(
         ai_score: 81,
         synthesis: {
           headline:
-            "Compelling 8x–10x ROI against Cost of Inaction; MSO/API-first ingestion keeps engineering lean",
+            "Compelling 8x–10x return vs. cost of doing nothing; Managed Service / plug-in approach keeps engineering lean",
           summary: `Preventing just 4 denied visits/month ($480–$640 recovered) pays for a $399/mo subscription in week one. ${ctxNote}`,
           key_findings: [
             {
-              heading: "Price Anchors, Budget Owner & Cost of Inaction",
+              heading: "Price Anchors, Budget Owner & Cost of Doing Nothing",
               bullets: [
                 "Budget owner is the Clinic Owner or Practice Administrator who personally feels every denied claim.",
-                "Cost of Inaction: $2,500–$5,000/month in preventable write-offs plus 8+ hours/week of admin time (~$1,000/mo labor).",
-                "Commercial CPC ($8.65–$14.80) confirms aggressive B2B customer LTV in therapy billing software.",
+                "Cost of Doing Nothing: $2,500–$5,000/month in preventable write-offs plus 8+ hours/week of admin time (~$1,000/mo labor).",
+                "Commercial Cost Per Click / CPC ($8.65–$14.80) confirms high Customer Lifetime Value (LTV) in therapy billing software.",
               ],
               external_vs_founder: "external_evidence",
             },
             {
-              heading: "Adaptive Build-vs-Integrate / MSO Architecture",
+              heading: "Build vs. Plug-In Approach (Managed Service / Operations)",
               bullets: [
-                "Do NOT build an EHR or clearinghouse. Plug into existing schedule/billing exports + clearinghouse eligibility APIs (e.g., Stedi / Change / Availity partners) + Stripe billing.",
-                "Launch V1 via semi-automated CSV/HL7 ingestion + Gemini PDF extraction to validate retention before paying for formal EHR marketplace partnerships.",
+                "Do NOT build an Electronic Health Record (EHR) or clearinghouse. Plug into existing schedule/billing exports + clearinghouse eligibility APIs (e.g., Stedi / Change / Availity partners) + Stripe billing.",
+                "Launch V1 via semi-automated CSV ingestion + Gemini PDF extraction to prove retention before paying for formal EHR marketplace partnerships.",
               ],
               external_vs_founder: "mixed",
             },
@@ -589,20 +929,20 @@ export function getOfflinePillarResult(
         synthesis: {
           headline:
             "Partner distribution via independent PT billing consultants beats paid ads; watch clearinghouse & HIPAA dependency",
-          summary: `High CPC ($11+) makes Google Ads expensive at $399/mo ACV, pushing GTM toward B2B billing-consultant partnerships and niche pSEO appeal templates. ${ctxNote}`,
+          summary: `High Cost Per Click / CPC ($11+) makes Google Ads expensive at $399/mo per customer, pushing customer growth toward B2B billing-consultant partnerships and niche SEO appeal templates. ${ctxNote}`,
           key_findings: [
             {
-              heading: "Low-Cost Acquisition Channels",
+              heading: "Low-CAC (Customer Acquisition Cost) Channels",
               bullets: [
-                "B2B Partner Channel: Independent PT billing agencies & practice-management consultants each advise 15–40 clinics and lose credibility when clinics miss auths.",
-                "Programmatic SEO & Free Tool Wedge: State-by-state payer prior-auth checklists and free denial-appeal letter generators capture clinic managers searching mid-crisis.",
+                "B2B Partner Channel: Independent PT billing agencies & practice-management consultants each advise 15–40 clinics and lose credibility when clinics miss authorizations.",
+                "Automated SEO & Free Tool Wedge: State-by-state payer prior-auth checklists and free denial-appeal letter generators capture clinic managers searching mid-crisis.",
               ],
               external_vs_founder: "mixed",
             },
             {
-              heading: "Retention Habit Loops",
+              heading: "Why Customers Keep Using It (Retention)",
               bullets: [
-                "Daily 7:30 AM 'At-Risk Visits Today' email/SMS huddle digest embeds directly into the front desk's morning routine, creating high switching friction.",
+                "Daily 7:30 AM 'At-Risk Visits Today' email/SMS huddle digest embeds directly into the front desk's morning routine, making it hard to drop.",
               ],
               external_vs_founder: "founder_assumption",
             },
@@ -616,7 +956,7 @@ export function getOfflinePillarResult(
             },
           ],
           ai_score_rationale:
-            "Scored 71/100: strong retention loop and smart partner channel, offset by HIPAA vendor stack discipline and paid-CAC limits.",
+            "Scored 71/100: strong retention loop and smart partner channel, offset by HIPAA vendor stack discipline and paid acquisition (CAC) limits.",
         },
         red_flags: [
           {
@@ -650,13 +990,13 @@ export function getOfflinePillarResult(
           headline:
             "Conditional GO: Real economic pain and fast payback, contingent on proving non-cold-sales clinic acquisition within 14 days",
           summary:
-            "The unit economics and unprompted pain are strong, and the MSO/API-first wedge avoids EHR rebuild suicide. The #1 risk is distribution matching your non-cold-sales founder profile plus HIPAA compliance discipline.",
+            "The unit economics and unprompted pain are strong, and the managed-service / API-first approach avoids Electronic Health Record (EHR) rebuild risk. The #1 risk is finding customers without cold outreach plus HIPAA compliance discipline.",
           key_findings: [
             {
               heading: "Core Thesis Summary",
               bullets: [
-                "Strongest pillars: Deep Customer Truth (84) and Market Timing (82).",
-                "Primary bottleneck: Distribution & Platform Risk (71) — specifically landing pilot clinics without cold calling and locking down HIPAA-compliant PHI handling.",
+                "Strongest pillars: Real Customer Pain (84) and Market Timing (82).",
+                "Primary bottleneck: Customer Growth, Retention & Platform Risk (71) — specifically landing pilot clinics without cold calling and locking down HIPAA-compliant Protected Health Information (PHI) handling.",
               ],
               external_vs_founder: "mixed",
             },

@@ -7,6 +7,7 @@ import {
   estimateDataForSeoPlanCost,
   fetchKeywordMetrics,
   fetchSerpAndDomainStrength,
+  type SerpLandscapeBundle,
 } from "@/lib/clients/dataforseo";
 import {
   getOfflineIntakeResult,
@@ -37,6 +38,8 @@ import type {
   DataGapItem,
   EvidenceItem,
   FounderProfile,
+  MarketServiceBalance,
+  MarketServiceSnapshot,
   Pillar7Synthesis,
   PillarQueryPlan,
   PillarSynthesis,
@@ -141,6 +144,169 @@ Return JSON with this exact shape:
   return data;
 }
 
+function extractPillar3CustomerLanguage(concept: HydratedConcept): {
+  summaryText: string;
+  hasCustomerVoice: boolean;
+} {
+  const p3 = concept.pillars.find((p) => p.pillarNumber === 3);
+  if (!p3) return { summaryText: "", hasCustomerVoice: false };
+
+  const lines: string[] = [];
+  if (p3.synthesis?.headline) {
+    lines.push(`Pillar 3 Headline: ${p3.synthesis.headline}`);
+  }
+  if (p3.synthesis?.summary) {
+    lines.push(`Pillar 3 Summary: ${p3.synthesis.summary}`);
+  }
+  for (const sec of (p3.synthesis?.key_findings ?? []).slice(0, 3)) {
+    const bullets = (sec.bullets ?? []).slice(0, 2);
+    if (bullets.length > 0) {
+      lines.push(`${sec.heading}: ${bullets.join(" | ")}`);
+    }
+  }
+  const voiceItems = p3.evidence
+    .filter(
+      (e) =>
+        e.source_type === "arctic_shift_reddit" ||
+        e.source_type === "founder_field_note"
+    )
+    .slice(0, 5);
+  for (const item of voiceItems) {
+    lines.push(`Buyer Quote (${item.source_label}): ${item.quote_or_fact.slice(0, 220)}`);
+  }
+
+  return {
+    summaryText: lines.join("\n"),
+    hasCustomerVoice: lines.length > 0,
+  };
+}
+
+const VALID_SERVICE_BALANCES = new Set<MarketServiceBalance>([
+  "under_served",
+  "split_market",
+  "over_served",
+  "ai_commoditized_or_low_demand",
+]);
+
+const DEFAULT_SERVICE_BALANCE_LABELS: Record<MarketServiceBalance, string> = {
+  under_served: "Under-Served — Clear Opening",
+  split_market: "Split Market — Big Players Ignore Small Buyers",
+  over_served: "Over-Served — Crowded Market",
+  ai_commoditized_or_low_demand: "Solved by Free AI or Low Demand",
+};
+
+function inferIntentByIndex(
+  idx: number
+): "problem_workaround" | "solution_shopping" | "alternative_switching" {
+  if (idx === 0) return "problem_workaround";
+  if (idx === 1) return "solution_shopping";
+  return "alternative_switching";
+}
+
+function normalizeMarketServiceSnapshot(
+  raw: MarketServiceSnapshot | undefined,
+  landscapes: SerpLandscapeBundle[]
+): MarketServiceSnapshot | undefined {
+  if (!raw && landscapes.length === 0) return undefined;
+
+  const discoveredFromSerps = Array.from(
+    new Set(
+      landscapes.flatMap((l) => [
+        ...l.relatedSearches,
+        ...l.peopleAlsoAsk.slice(0, 2),
+      ])
+    )
+  ).slice(0, 8);
+
+  const fallbackQueries = landscapes.map((l, idx) => ({
+    query: l.query,
+    intent: inferIntentByIndex(idx),
+    paid_ad_count: l.metrics.paidAdCount,
+    has_ai_overview: l.metrics.hasAiOverview,
+    forum_count: l.metrics.forumResultCount,
+    dominant_result_type:
+      l.metrics.forumResultCount >= 2
+        ? "Forums & DIY Workarounds"
+        : l.metrics.highAuthorityCount >= 4
+          ? "High-Authority Incumbents"
+          : "Mixed Commercial Results",
+  }));
+
+  const serviceBalance: MarketServiceBalance =
+    raw && VALID_SERVICE_BALANCES.has(raw.service_balance)
+      ? raw.service_balance
+      : "split_market";
+
+  const crowdingLevel: "low" | "moderate" | "high" =
+    raw?.crowding_level === "low" ||
+    raw?.crowding_level === "moderate" ||
+    raw?.crowding_level === "high"
+      ? raw.crowding_level
+      : "moderate";
+
+  const queriesTested =
+    Array.isArray(raw?.queries_tested) && raw.queries_tested.length > 0
+      ? raw.queries_tested.map((q, idx) => {
+          const matched = landscapes.find(
+            (l) => l.query.toLowerCase() === String(q.query || "").toLowerCase()
+          );
+          return {
+            query: q.query || matched?.query || `Query ${idx + 1}`,
+            intent:
+              q.intent === "problem_workaround" ||
+              q.intent === "solution_shopping" ||
+              q.intent === "alternative_switching"
+                ? q.intent
+                : inferIntentByIndex(idx),
+            paid_ad_count: matched
+              ? matched.metrics.paidAdCount
+              : Number(q.paid_ad_count ?? 0),
+            has_ai_overview: matched
+              ? matched.metrics.hasAiOverview
+              : Boolean(q.has_ai_overview),
+            forum_count: matched
+              ? matched.metrics.forumResultCount
+              : Number(q.forum_count ?? 0),
+            dominant_result_type:
+              q.dominant_result_type?.trim() || "Mixed Search Results",
+          };
+        })
+      : fallbackQueries;
+
+  const discoveredBuyerTerms = Array.from(
+    new Set([
+      ...(Array.isArray(raw?.discovered_buyer_terms)
+        ? raw.discovered_buyer_terms.filter(
+            (t): t is string => typeof t === "string" && Boolean(t.trim())
+          )
+        : []),
+      ...discoveredFromSerps,
+    ])
+  ).slice(0, 8);
+
+  return {
+    service_balance: serviceBalance,
+    service_balance_label:
+      raw?.service_balance_label?.trim() ||
+      DEFAULT_SERVICE_BALANCE_LABELS[serviceBalance],
+    crowding_level: crowdingLevel,
+    diagnosis_summary:
+      raw?.diagnosis_summary?.trim() ||
+      "Review the tested buyer searches and Page 1 results below to assess competitive crowding and unmet demand.",
+    ai_answer_summary:
+      raw?.ai_answer_summary?.trim() ||
+      (landscapes.some((l) => l.aiOverview.present)
+        ? landscapes
+            .filter((l) => l.aiOverview.present && l.aiOverview.summarySnippet)
+            .map((l) => l.aiOverview.summarySnippet)
+            .join(" ")
+            .slice(0, 320)
+        : "No Google AI Overview appeared on the tested queries."),
+    queries_tested: queriesTested,
+    discovered_buyer_terms: discoveredBuyerTerms,
+  };
+}
+
 export async function planPillarQueries(params: {
   concept: HydratedConcept;
   pillarNumber: number;
@@ -161,16 +327,30 @@ export async function planPillarQueries(params: {
   }
 
   const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
+  const p3Voice =
+    params.pillarNumber === 4
+      ? extractPillar3CustomerLanguage(params.concept)
+      : { summaryText: "", hasCustomerVoice: false };
   let plan: PillarQueryPlan;
 
   if (offline) {
     plan = getOfflineQueryPlan(params.pillarNumber, brief);
+    if (params.pillarNumber === 4) {
+      plan.buyer_language_grounded = p3Voice.hasCustomerVoice;
+    }
   } else {
     const systemInstruction = `You are a research query planner for Pillar ${params.pillarNumber}: ${def.title}.
-Generate tight, high-signal, buyer-authentic search queries (NOT generic buzzwords) based on the Concept Brief and Founder Context.
-- If Pillar 3 (Reddit Netnography): return 2–4 real, active subreddits (without 'r/' prefix) and 2–4 short natural-language complaint phrases buyers actually type on Reddit.
-- If Pillar 4 (Competition & 10X Wedge): return 1–2 commercial buyer-intent Google SERP queries, 2–4 likely incumbent competitor names, and 1–2 web-grounding angles for 1-star and 2-star reviews.
-- If Pillar 2, 5, or 6: return 3–5 focused commercial keyword_seeds for DataForSEO volume/CPC checks and 1–2 web_grounding_angles.
+Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargon or pitch-deck buzzwords) based on the Concept Brief, Founder Context, and any prior customer language provided.
+- If Pillar 3 (Real Customer Pain / Reddit Research): return 2–4 real, active subreddits (without 'r/' prefix) and 2–4 short natural-language complaint phrases buyers actually type on Reddit.
+- If Pillar 4 (Competition & Standout Advantage):
+  * Return EXACTLY 3 distinct buyer-authentic Google searches in "serp_queries" in this exact order:
+    1. Problem / workaround search (how a frustrated buyer searches BEFORE knowing a paid tool exists, e.g., spreadsheet/template/how-to phrasing grounded in Pillar 3 buyer voice if provided)
+    2. Solution / shopping search (how a buyer searches when ready to buy a tool or service)
+    3. Switching / alternative search (how an unhappy buyer looks for an alternative to the leading incumbent or complains about it)
+  * Return 3–5 matching buyer phrases in "keyword_seeds" (including the 3 serp_queries or concise commercial variants) to verify actual monthly search volume and Cost Per Click (CPC).
+  * Return 2–4 likely existing competitor names in "competitor_names".
+  * Return 2 focused "web_grounding_angles": (1) what tools or DIY workarounds Google AI Overviews and AI assistants currently recommend for this problem, and (2) verbatim 1-star and 2-star competitor complaints on G2, Capterra, Trustpilot, or Reddit.
+- If Pillar 2, 5, or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
 Return ONLY valid JSON:
 {
   "subreddits": ["string"],
@@ -186,6 +366,10 @@ Return ONLY valid JSON:
       ARCHETYPE_LABELS[params.concept.businessArchetype]
     }\n\nFOUNDER PRE-RUN HYPOTHESIS / CONTEXT:\n${
       params.founderContextInput?.trim() || "(None provided)"
+    }${
+      p3Voice.hasCustomerVoice
+        ? `\n\nCUSTOMER LANGUAGE DISCOVERED IN PILLAR 3 (USE THIS EXACT BUYER TERMINOLOGY WHERE RELEVANT):\n${p3Voice.summaryText}`
+        : ""
     }`;
 
     const { data } = await generateStructuredJson<Partial<PillarQueryPlan>>({
@@ -194,18 +378,26 @@ Return ONLY valid JSON:
       prompt,
     });
 
+    const p4SerpQueries =
+      params.pillarNumber === 4 ? (data.serp_queries ?? []).slice(0, 3) : undefined;
+    const p4KeywordSeeds =
+      params.pillarNumber === 4
+        ? (data.keyword_seeds && data.keyword_seeds.length > 0
+            ? data.keyword_seeds
+            : p4SerpQueries ?? []
+          ).slice(0, 5)
+        : def.usesDataForSeo
+          ? (data.keyword_seeds ?? []).slice(0, 8)
+          : undefined;
+
     plan = {
       subreddits: def.usesArcticShift ? (data.subreddits ?? []).slice(0, 5) : undefined,
       reddit_queries: def.usesArcticShift
         ? (data.reddit_queries ?? []).slice(0, 5)
         : undefined,
       reddit_lookback: def.usesArcticShift ? data.reddit_lookback || "2y" : undefined,
-      serp_queries:
-        params.pillarNumber === 4 ? (data.serp_queries ?? []).slice(0, 3) : undefined,
-      keyword_seeds:
-        def.usesDataForSeo && params.pillarNumber !== 4
-          ? (data.keyword_seeds ?? []).slice(0, 8)
-          : undefined,
+      serp_queries: p4SerpQueries,
+      keyword_seeds: p4KeywordSeeds,
       competitor_names:
         params.pillarNumber === 4 || params.pillarNumber === 5
           ? (data.competitor_names ?? []).slice(0, 5)
@@ -213,6 +405,8 @@ Return ONLY valid JSON:
       web_grounding_angles: def.usesGeminiGrounding
         ? (data.web_grounding_angles ?? []).slice(0, 3)
         : undefined,
+      buyer_language_grounded:
+        params.pillarNumber === 4 ? p3Voice.hasCustomerVoice : undefined,
       estimated_dataforseo_cost_usd: 0,
       cached_calls_count: 0,
       live_calls_count: 0,
@@ -256,58 +450,65 @@ function getPillarSpecificPromptInstructions(
     case 1:
       return `PILLAR 1 — FOUNDER-MARKET FIT:
 Evaluate personal alignment with the Concept Brief and Founder Profile:
-1. Unfair Advantages (lived experience, domain expertise, network access, technical leverage).
+1. Unfair Advantages (lived experience, domain expertise, network access, technical skills).
 2. Operational & Structural Skill Gaps (explicitly check for Sales-Willingness conflicts — e.g., if the concept requires cold outbound or enterprise sales while the founder profile disables them, emit a Red Flag!).
-3. "Why Me, Why Now?" concise positioning narrative.
-4. Scope Checkpoint: If the Concept Brief blends multiple distinct business models or customer wedges (e.g., SaaS tool vs. managed agency vs. directory), set "wedge_split_detected": true and return 2–3 distinct "wedge_candidates" so the founder can pick one wedge and send the others to Backlog.`;
+3. "Why Me, Why Now?" concise positioning summary.
+4. Focus & Scope Check: If the Concept Brief blends multiple distinct business models or customer targets (e.g., software tool vs. done-for-you agency vs. directory), set "wedge_split_detected": true and return 2–3 distinct "wedge_candidates" so the founder can pick one focus and send the others to Backlog.`;
 
     case 2:
-      return `PILLAR 2 — MARKET TIMING (THE 3 LENSES):
-Evaluate why this business is urgent TODAY across three explicit headings:
-1. Asymmetric Situation (regulatory shifts, supply/demand imbalances, staffing shortages).
-2. Capability Bets (AI model, API, or infrastructure thresholds crossed in the last 12–24 months).
-3. Complexity Absorption (compliance-heavy or tedious workflows hidden behind a simple interface).
-Cite real dates, rules, or sources via Google Search Grounding; emit [DATA GAP] for any lens lacking real recent evidence.`;
+      return `PILLAR 2 — MARKET TIMING (WHY NOW?):
+Evaluate why this business is urgent TODAY across three explicit plain-English headings:
+1. Market Shift or Bottleneck (new regulations, supply/demand imbalances, staffing shortages, or rising costs).
+2. Recent Tech or AI Breakthroughs (capabilities, APIs, or infrastructure thresholds crossed in the last 12–24 months).
+3. Simplifying a Messy Workflow (compliance-heavy or tedious tasks hidden behind a simple, easy-to-use tool).
+Cite real dates, rules, or sources via Live Web Research; emit [DATA GAP] for any area lacking real recent evidence.`;
 
     case 3:
-      return `PILLAR 3 — DEEP CUSTOMER TRUTH (NETNOGRAPHY & JTBD):
+      return `PILLAR 3 — REAL CUSTOMER PAIN (FORUM RESEARCH & CORE NEEDS):
 Analyze the Arctic Shift Reddit evidence AND any founder field notes:
 1. Verbatim Customer Complaints & Recurring Pain Points (quote exact language from the provided Reddit items, never invent quotes!).
-2. Emotional Drivers & Pricing Resistance (what makes buyers skeptical, frustrated, or unwilling to pay).
-3. Current DIY Workarounds & True Jobs-to-be-Done (JTBD) (spreadsheets, manual hacks, agencies).
+2. Emotional Drivers & Pricing Pushback (what makes buyers skeptical, frustrated, or unwilling to pay).
+3. Current DIY Workarounds & Core Customer Need (spreadsheets, manual hacks, agencies, and the real Job-to-be-Done).
 If Arctic Shift returned sparse results, explicitly flag it in data_gaps rather than inventing community complaints.`;
 
     case 4:
-      return `PILLAR 4 — COMPETITIVE LANDSCAPE & THE "10X WEDGE":
-Combine DataForSEO Page 1 SERP / Domain Rank / Traffic data with live web-grounded 1-star & 2-star competitor reviews (G2, Capterra, Trustpilot, Reddit, Google):
-1. Incumbent Strength & Vulnerability Map (who dominates Page 1, their DR/traffic, and where independent niches still rank).
-2. Verbatim 1-Star & 2-Star Incumbent Weaknesses (actual recurring buyer frustrations).
-3. The Defensible "10X Wedge" — isolate ONE clear axis where this concept is 10x faster, cheaper, or easier than incumbents.`;
+      return `PILLAR 4 — COMPETITION & STANDOUT ADVANTAGE:
+Combine the 3-intent DataForSEO Google Search Results (Organic + Domain Authority + Traffic + Paid Ads + Google AI Overviews + Discussions/Forums + People Also Ask + Related Searches), Search Volume / Cost Per Click (CPC), and Live Web Research (1-star & 2-star reviews on G2, Capterra, Trustpilot, Reddit, Google + what AI assistants recommend):
+Produce 4 crisp plain-English sections in "key_findings":
+1. Customer Search Terms & What Google / AI Showed — evaluate whether the tested search phrases match real buyer language (call out better terms surfaced by Related Searches / People Also Ask), cite Search Volume & CPC, and explain what Google AI Overviews and AI assistants currently steer buyers toward.
+2. Competitor Strength & Market Concentration — identify who dominates Paid Ads and Page 1 Organic (Domain Authority & estimated traffic), estimate competitive crowding (low/moderate/high), and note major non-SEO incumbents discovered via Live Web Research.
+3. Over-Served vs. Under-Served Diagnosis — weigh paid ad density, forum/DIY presence on Page 1, AI Overview behavior, and verbatim 1-star & 2-star competitor complaints to diagnose one exact state in "market_service_snapshot.service_balance":
+   - "under_served": Clear demand, but Page 1 and AI answers fall back to forums, spreadsheets, or generic DIY advice.
+   - "split_market": Big enterprise suites crowd broad terms/ads, but small/niche buyers are priced out or ignored.
+   - "over_served": Many mature, affordable, purpose-built competitors fill Paid Ads, Organic Page 1, and AI answers.
+   - "ai_commoditized_or_low_demand": Google AI Overviews / free AI already solve the task directly, or search demand is near zero.
+   Emit a Red Flag if the market is "over_served" without dramatic differentiation OR "ai_commoditized_or_low_demand".
+4. Your Standout Advantage — isolate ONE concrete area where this concept is 10x faster, cheaper, or easier for the under-served segment.`;
 
     case 5:
-      return `PILLAR 5 — ECONOMIC VIABILITY & ADAPTIVE LEVERAGE:
-1. Market Price Anchors, Budget Ownership & Financial Cost of Inaction (verify live competitor pricing via Google Search Grounding and commercial CPC via DataForSEO).
-2. Unit Economics Stress Test (gross margin realism, payback against CAC, pricing traps).
-3. Adaptive Build-vs-Integrate Leverage (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
+      return `PILLAR 5 — FINANCIAL VIABILITY & BUILD APPROACH:
+1. Market Price Anchors, Who Holds the Budget & Cost of Doing Nothing (verify live competitor pricing via Google Search and commercial Cost Per Click (CPC) via DataForSEO).
+2. Profit & Cost Breakdown (gross margin realism, payback against Customer Acquisition Cost (CAC), pricing traps).
+3. Build vs. Plug-In Approach (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
 
     case 6:
-      return `PILLAR 6 — DISTRIBUTION, RETENTION & PLATFORM RISK:
-1. Low-Cost Customer Acquisition Channels (pSEO, B2B partner networks, LLM/AI search visibility, warm network — strictly cross-checked against Founder Sales Willingness!).
-2. Retention Habit Loops (recurring workflows, daily/weekly digests, switching friction).
-3. Third-Party API & Platform Dependency Audit (existential API cliffs, HIPAA/compliance gates, Google/EHR/LLM lock-in, and concrete de-risking steps).`;
+      return `PILLAR 6 — CUSTOMER GROWTH, RETENTION & PLATFORM RISK:
+1. Low-CAC (Customer Acquisition Cost) Channels (automated SEO pages, B2B partner networks, AI search visibility, warm network — strictly cross-checked against Founder Sales Willingness!).
+2. Why Customers Keep Using It (Retention) (recurring workflows, daily/weekly digests, switching friction).
+3. Third-Party API & Platform Dependency Audit (existential API cliffs, HIPAA/compliance gates, Google/EHR/AI provider lock-in, and concrete ways to reduce risk).`;
 
     case 7:
     default:
-      return `PILLAR 7 — STRATEGIC RISK, ADVERSARIAL 18-MONTH PRE-MORTEM & VERDICT:
-Act as an objective, skeptical investment committee partner trying to break this idea before capital is risked.
+      return `PILLAR 7 — STRATEGIC RISK, 18-MONTH FAILURE RISK AUDIT & VERDICT:
+Act as an objective, skeptical advisor trying to spot how this idea could fail before time or money is risked.
 CRITICAL RULE FOR FOUNDER JUDGMENT:
 You are given the complete carry-forward record of Pillars 1–6, INCLUDING the founder's pre-run hypotheses, manual field notes, mitigated/dismissed red flags, and any score overrides!
 - Respect mitigated flags (do not blindly repeat settled points as if unaddressed).
-- DO explicitly test the founder's overrides, dismissed flags, and founder-asserted assumptions inside the 18-Month Pre-Mortem ("from_founder_override": true) so conviction gets paired with concrete real-world verification.
+- DO explicitly test the founder's overrides, dismissed flags, and founder-asserted assumptions inside the 18-Month Failure Risk Audit ("from_founder_override": true) so high conviction gets paired with concrete real-world verification.
 Return:
-- "pre_mortem": Top 3–5 ranked fatal failure modes over the next 18 months.
-- "smoke_test_plan": Concrete 14-day pre-build validation sequence (3–4 phases with exact pass metrics & kill signals).
-- "pivot_suggestions": 1–3 concrete alternative wedges if the current angle stalls.
+- "pre_mortem": Top 3–5 ranked failure risks over the next 18 months.
+- "smoke_test_plan": Concrete 14-day pre-build real-world test plan (3–4 phases with exact pass metrics & kill signals).
+- "pivot_suggestions": 1–3 concrete alternative directions if the current angle stalls.
 - "recommended_verdict_rationale": Objective reasoning for GO / PIVOT / NO-GO.`;
   }
 }
@@ -361,6 +562,7 @@ export async function runPillarEvaluation(params: {
 
   // Step 1: Collect live/cached external research evidence
   const collectedEvidence: EvidenceItem[] = [...preservedFieldNotes];
+  const collectedSerpLandscapes: SerpLandscapeBundle[] = [];
   const collectorWarnings: string[] = [];
   let actualDataForSeoCost = 0;
 
@@ -378,6 +580,7 @@ export async function runPillarEvaluation(params: {
 
   if (def.usesDataForSeo) {
     const nowIso = new Date().toISOString();
+    const organicEvidenceBuffer: EvidenceItem[] = [];
 
     if (activePlan.keyword_seeds?.length) {
       const kwRes = await fetchKeywordMetrics({
@@ -393,7 +596,7 @@ export async function runPillarEvaluation(params: {
           id: `dfs-kw-${crypto.randomUUID().slice(0, 8)}`,
           quote_or_fact: `Keyword "${row.keyword}": ${row.searchVolume.toLocaleString()} US monthly searches · $${row.cpc.toFixed(
             2
-          )} CPC`,
+          )} Cost Per Click (CPC)`,
           source_type: "dataforseo_metrics",
           source_label: `DataForSEO Google Ads (${kwRes.fromCache ? "Cached" : "Live"})`,
           metadata: {
@@ -417,15 +620,117 @@ export async function runPillarEvaluation(params: {
         actualDataForSeoCost += serpRes.costUsd;
         if (serpRes.warning) collectorWarnings.push(serpRes.warning);
 
-        for (const item of serpRes.items.slice(0, 8)) {
+        const landscape = serpRes.landscape;
+        collectedSerpLandscapes.push(landscape);
+
+        // High-signal SERP summary items go FIRST so synthesis never truncates Ads, AI Overview, or Forums
+        const adDomains = Array.from(
+          new Set(landscape.paidAds.map((a) => a.domain).filter(Boolean))
+        );
+        collectedEvidence.push({
+          id: `dfs-serp-snap-${crypto.randomUUID().slice(0, 8)}`,
+          quote_or_fact: `Page 1 Landscape for "${sq}": ${landscape.metrics.paidAdCount} Paid Ads${
+            adDomains.length > 0 ? ` (${adDomains.join(", ")})` : ""
+          } · Google AI Overview: ${
+            landscape.metrics.hasAiOverview ? "Yes" : "No"
+          } · Page 1 Forums/Discussions: ${
+            landscape.metrics.forumResultCount
+          } · High-Authority sites (DR 50+): ${
+            landscape.metrics.highAuthorityCount
+          } · Small/Niche sites (DR <35): ${
+            landscape.metrics.nicheSiteCount
+          }${
+            landscape.serpFeatureTypes.length > 0
+              ? ` · Features: ${landscape.serpFeatureTypes.join(", ")}`
+              : ""
+          }.`,
+          source_type: "dataforseo_serp",
+          source_label: `Google SERP Snapshot · "${sq}"`,
+          metadata: {
+            query: sq,
+            signal_kind: "serp_snapshot",
+            paid_ad_count: landscape.metrics.paidAdCount,
+            has_ai_overview: landscape.metrics.hasAiOverview,
+            forum_count: landscape.metrics.forumResultCount,
+            high_authority_count: landscape.metrics.highAuthorityCount,
+            niche_site_count: landscape.metrics.nicheSiteCount,
+            cached: serpRes.fromCache,
+          },
+          created_at: nowIso,
+        });
+
+        collectedEvidence.push({
+          id: `dfs-serp-aio-${crypto.randomUUID().slice(0, 8)}`,
+          quote_or_fact: landscape.aiOverview.present
+            ? `Google AI Overview PRESENT for "${sq}": "${
+                landscape.aiOverview.summarySnippet || "AI Overview returned without text snippet."
+              }"${
+                landscape.aiOverview.citedDomains.length > 0
+                  ? ` (Cited sources: ${landscape.aiOverview.citedDomains.join(", ")})`
+                  : ""
+              }`
+            : `Google AI Overview NOT present on Page 1 for "${sq}".`,
+          source_type: "dataforseo_serp",
+          source_url: landscape.aiOverview.citedSources[0]?.url,
+          source_label: `Google AI Overview · "${sq}"`,
+          metadata: {
+            query: sq,
+            signal_kind: "ai_overview",
+            has_ai_overview: landscape.aiOverview.present,
+            cited_domains: landscape.aiOverview.citedDomains.join(", "),
+          },
+          created_at: nowIso,
+        });
+
+        if (
+          landscape.forumsAndDiscussions.length > 0 ||
+          landscape.peopleAlsoAsk.length > 0 ||
+          landscape.relatedSearches.length > 0
+        ) {
+          const parts: string[] = [];
+          if (landscape.forumsAndDiscussions.length > 0) {
+            parts.push(
+              `Page 1 Forums (${landscape.forumsAndDiscussions.length}): ${landscape.forumsAndDiscussions
+                .slice(0, 3)
+                .map((f) => `"${f.title}" (${f.domain})`)
+                .join("; ")}`
+            );
+          }
+          if (landscape.peopleAlsoAsk.length > 0) {
+            parts.push(
+              `People Also Ask: ${landscape.peopleAlsoAsk.slice(0, 3).join(" | ")}`
+            );
+          }
+          if (landscape.relatedSearches.length > 0) {
+            parts.push(
+              `Related Buyer Searches: ${landscape.relatedSearches.slice(0, 6).join(", ")}`
+            );
+          }
           collectedEvidence.push({
-            id: `dfs-serp-${crypto.randomUUID().slice(0, 8)}`,
-            quote_or_fact: `#${item.position} "${item.title}" — ${item.domain} (DR ~${item.domainRank}, est. ${item.estimatedMonthlyVisits.toLocaleString()} visits/mo). ${item.description}`,
+            id: `dfs-serp-terms-${crypto.randomUUID().slice(0, 8)}`,
+            quote_or_fact: parts.join(" — "),
             source_type: "dataforseo_serp",
-            source_url: item.url,
-            source_label: `SERP "${sq}" · #${item.position} ${item.domain}`,
+            source_url: landscape.forumsAndDiscussions[0]?.url,
+            source_label: `Forums & Buyer Terms · "${sq}"`,
             metadata: {
               query: sq,
+              signal_kind: "forums_and_terms",
+              forum_count: landscape.forumsAndDiscussions.length,
+            },
+            created_at: nowIso,
+          });
+        }
+
+        for (const item of serpRes.items.slice(0, 6)) {
+          organicEvidenceBuffer.push({
+            id: `dfs-serp-${crypto.randomUUID().slice(0, 8)}`,
+            quote_or_fact: `#${item.position} "${item.title}" — ${item.domain} (Domain Authority ~${item.domainRank}, est. ${item.estimatedMonthlyVisits.toLocaleString()} visits/mo). ${item.description}`,
+            source_type: "dataforseo_serp",
+            source_url: item.url,
+            source_label: `Google Search "${sq}" · #${item.position} ${item.domain}`,
+            metadata: {
+              query: sq,
+              signal_kind: "organic",
               position: item.position,
               domain: item.domain,
               domain_rank: item.domainRank,
@@ -436,6 +741,8 @@ export async function runPillarEvaluation(params: {
         }
       }
     }
+
+    collectedEvidence.push(...organicEvidenceBuffer);
   }
 
   // Step 2: Synthesize with Gemini (or Offline Demo Fixture)
@@ -504,9 +811,32 @@ export async function runPillarEvaluation(params: {
   ]`
         : "";
 
+    const extraPillar4Schema =
+      params.pillarNumber === 4
+        ? `,
+  "market_service_snapshot": {
+    "service_balance": "under_served" | "split_market" | "over_served" | "ai_commoditized_or_low_demand",
+    "service_balance_label": "Plain-English verdict label (e.g., Under-Served — Clear Opening, Split Market — Big Players Ignore Small Buyers, Over-Served — Crowded Market, Solved by Free AI or Low Demand)",
+    "crowding_level": "low" | "moderate" | "high",
+    "diagnosis_summary": "1-2 plain-English sentences explaining why the market fits this verdict based on ads, forums, AI Overviews, and review gaps",
+    "ai_answer_summary": "1-2 plain-English sentences explaining what Google AI Overviews and AI assistants currently recommend to buyers",
+    "queries_tested": [
+      {
+        "query": "exact search query tested",
+        "intent": "problem_workaround" | "solution_shopping" | "alternative_switching",
+        "paid_ad_count": 0,
+        "has_ai_overview": true | false,
+        "forum_count": 0,
+        "dominant_result_type": "Short 2-5 word summary of Page 1 (e.g., Reddit & DIY Workarounds, Enterprise EHR Suites)"
+      }
+    ],
+    "discovered_buyer_terms": ["Up to 6-8 real customer search phrases from Google Related Searches & People Also Ask"]
+  }`
+        : "";
+
     const systemInstruction = `You are a rigorous, evidence-first venture underwriter executing Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
 CORE RULES:
-1. NO CONFIRMATION BIAS: Actively look for reasons the idea could fail (free alternatives, high CAC, platform risk, weak willingness to pay, sales-model mismatch).
+1. NO CONFIRMATION BIAS: Actively look for reasons the idea could fail (free alternatives, high Customer Acquisition Cost (CAC), platform risk, weak willingness to pay, sales-model mismatch).
 2. EVIDENCE-FIRST RIGOR: Never fabricate statistics, review quotes, or pricing numbers. Cite exact URLs from the supplied evidence or Google Search Grounding. If evidence is thin or missing, add an explicit entry to "data_gaps".
 3. SEPARATE EXTERNAL EVIDENCE FROM FOUNDER JUDGMENT: Respect and engage directly with the founder's pre-run hypothesis, manual field notes, and carry-forward decisions—while clearly tagging each finding section as "external_evidence", "founder_assumption", or "mixed".
 4. DIRECT, CRISP WRITING: Concrete specifics, active voice, zero hype or AI filler.
@@ -526,7 +856,7 @@ Return ONLY valid JSON with this exact schema:
         "external_vs_founder": "external_evidence" | "founder_assumption" | "mixed"
       }
     ],
-    "ai_score_rationale": "1-2 sentences explaining the 0-100 score"${extraPillar1Schema}${extraPillar7Schema}
+    "ai_score_rationale": "1-2 sentences explaining the 0-100 score"${extraPillar1Schema}${extraPillar4Schema}${extraPillar7Schema}
   },
   "red_flags": [
     {
@@ -551,6 +881,7 @@ Return ONLY valid JSON with this exact schema:
   ]
 }`;
 
+    const evidencePromptLimit = params.pillarNumber === 4 ? 38 : 26;
     const prompt = `CONCEPT TITLE: ${concept.title}
 ARCHETYPE: ${ARCHETYPE_LABELS[concept.businessArchetype]}
 
@@ -576,8 +907,8 @@ ${JSON.stringify(
   2
 )}
 
-COLLECTED EVIDENCE BUNDLE (${collectedEvidence.length} items — includes Reddit Arctic Shift, DataForSEO SERP/Keywords, and Founder Field Notes):
-${JSON.stringify(collectedEvidence.slice(0, 26), null, 2)}
+COLLECTED EVIDENCE BUNDLE (${collectedEvidence.length} items — includes Reddit Arctic Shift, DataForSEO SERP/AI Overviews/Keywords, and Founder Field Notes):
+${JSON.stringify(collectedEvidence.slice(0, evidencePromptLimit), null, 2)}
 
 COLLECTOR WARNINGS:
 ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
@@ -605,6 +936,15 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
 
     aiScore = Math.max(0, Math.min(100, Math.round(Number(data.ai_score ?? 50))));
     synthesis = data.synthesis;
+    if (params.pillarNumber === 4) {
+      synthesis = {
+        ...synthesis,
+        market_service_snapshot: normalizeMarketServiceSnapshot(
+          synthesis.market_service_snapshot,
+          collectedSerpLandscapes
+        ),
+      };
+    }
 
     // Preserve prior founder dispositions if re-running a pillar with matching flag titles
     const priorFlagByTitle = new Map(
@@ -714,10 +1054,10 @@ export async function runPillarChallengerChat(params: {
   const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
 
   if (offline) {
-    return `[Offline Demo Challenger — Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}]\n\nYou asked: "${params.userMessage}"\n\nChallenge to consider: Separate what is proven by external buyer behavior from what relies on founder optimism. If you have private customer knowledge that refutes a red flag here, log it via "+ Add Field Note" or mark the flag Mitigated with your 1-line rationale so Pillar 7's Pre-Mortem can design a crisp 14-day smoke test for it.`;
+    return `[Offline Demo Devil's Advocate — Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}]\n\nYou asked: "${params.userMessage}"\n\nPoint to consider: Separate what is proven by external buyer behavior from what relies on founder optimism. If you have private customer knowledge that addresses a red flag here, log it via "+ Add Founder Field Note" or mark the flag Mitigated with your 1-line rationale so Pillar 7's Failure Risk Audit can design a crisp 14-day test for it.`;
   }
 
-  const systemInstruction = `You are a sharp, candid venture challenger assisting a solo founder on Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
+  const systemInstruction = `You are a sharp, candid Devil's Advocate helping a solo founder stress-test Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
 Your role is NOT to flatter the founder and NOT to lecture blindly:
 - Engage seriously with the founder's real-world experience and hypotheses.
 - Point out exact tensions between founder beliefs and the collected external evidence.

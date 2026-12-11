@@ -229,8 +229,8 @@ export function PortfolioClient({
               : "No concepts match this status filter"}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            Start a Step 0 Smart Brain-Dump to frame a new idea, or load a sample
-            MSO concept to test all 7 pillars immediately
+            Start a Step 0 Brain-Dump to frame a new idea, or load a sample
+            concept to test all 7 pillars immediately
             {offlineDemoMode ? " in $0 Offline Demo Mode." : "."}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -323,7 +323,7 @@ export function PortfolioClient({
                       <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
                         <GitBranch className="h-3 w-3" />
                         {concept.forkReason === "wedge_split"
-                          ? "Wedge Fork"
+                          ? "Split Focus"
                           : "Pivot v2"}
                       </span>
                     )}

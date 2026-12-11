@@ -62,12 +62,12 @@ export interface ScorecardWeights {
 }
 
 export const DEFAULT_SCORECARD_WEIGHTS: ScorecardWeights = {
-  1: 15, // Founder-Market Fit
-  2: 10, // Market Timing
-  3: 25, // Deep Customer Truth
-  4: 15, // Competition & 10X Wedge
-  5: 20, // Economic Viability & Adaptive Leverage
-  6: 15, // Distribution & Platform Risk
+  1: 15, // Founder Fit
+  2: 10, // Market Timing (Why Now?)
+  3: 25, // Real Customer Pain (Forum Research & Core Needs)
+  4: 15, // Competition & Standout Advantage
+  5: 20, // Financial Viability & Build Approach
+  6: 15, // Customer Growth, Retention & Platform Risk
 };
 
 export const DEFAULT_FOUNDER_PROFILE: FounderProfile = {
@@ -85,7 +85,7 @@ export const DEFAULT_FOUNDER_PROFILE: FounderProfile = {
     high_touch_enterprise: false,
   },
   hard_constraints:
-    "Prefer lean build-vs-integrate architectures that validate willingness to pay within 14 days before building heavy infrastructure.",
+    "Prefer lean plug-in approaches that prove customers will pay within 14 days before building heavy infrastructure.",
 };
 
 export type EvidenceSourceType =
@@ -131,9 +131,35 @@ export interface PillarQueryPlan {
   keyword_seeds?: string[];
   competitor_names?: string[];
   web_grounding_angles?: string[];
+  buyer_language_grounded?: boolean;
   estimated_dataforseo_cost_usd: number;
   cached_calls_count: number;
   live_calls_count: number;
+}
+
+export type MarketServiceBalance =
+  | "under_served"
+  | "split_market"
+  | "over_served"
+  | "ai_commoditized_or_low_demand";
+
+export interface MarketServiceQueryBreakdown {
+  query: string;
+  intent: "problem_workaround" | "solution_shopping" | "alternative_switching";
+  paid_ad_count: number;
+  has_ai_overview: boolean;
+  forum_count: number;
+  dominant_result_type: string;
+}
+
+export interface MarketServiceSnapshot {
+  service_balance: MarketServiceBalance;
+  service_balance_label: string;
+  crowding_level: "low" | "moderate" | "high";
+  diagnosis_summary: string;
+  ai_answer_summary: string;
+  queries_tested: MarketServiceQueryBreakdown[];
+  discovered_buyer_terms: string[];
 }
 
 export interface WedgeCandidate {
@@ -156,6 +182,7 @@ export interface PillarSynthesis {
   structured_data?: Record<string, unknown>;
   wedge_split_detected?: boolean;
   wedge_candidates?: WedgeCandidate[];
+  market_service_snapshot?: MarketServiceSnapshot;
   ai_score_rationale: string;
 }
 

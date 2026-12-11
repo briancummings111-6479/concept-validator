@@ -354,6 +354,56 @@ export function MemoDocument({
                     {p.synthesis.summary}
                   </p>
 
+                  {p.pillarNumber === 4 &&
+                    p.synthesis.market_service_snapshot && (
+                      <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3.5 text-xs print-break-inside-avoid">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-900 uppercase">
+                            Market Service Diagnosis:
+                          </span>
+                          <span className="rounded-full border border-blue-300 bg-white px-2 py-0.5 font-semibold text-blue-900">
+                            {
+                              p.synthesis.market_service_snapshot
+                                .service_balance_label
+                            }
+                          </span>
+                          <span className="text-slate-600 capitalize">
+                            · Crowding:{" "}
+                            {p.synthesis.market_service_snapshot.crowding_level}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 leading-relaxed text-slate-700">
+                          {
+                            p.synthesis.market_service_snapshot
+                              .diagnosis_summary
+                          }
+                        </p>
+                        <p className="mt-1 leading-relaxed text-slate-700">
+                          <strong>Google AI / AI Recommendations:</strong>{" "}
+                          {
+                            p.synthesis.market_service_snapshot
+                              .ai_answer_summary
+                          }
+                        </p>
+                        {p.synthesis.market_service_snapshot.queries_tested
+                          ?.length > 0 && (
+                          <ul className="mt-2 space-y-0.5 text-[11px] text-slate-700">
+                            {p.synthesis.market_service_snapshot.queries_tested.map(
+                              (q, qIdx) => (
+                                <li key={qIdx}>
+                                  • &ldquo;{q.query}&rdquo; — {q.paid_ad_count}{" "}
+                                  ads · AI Overview:{" "}
+                                  {q.has_ai_overview ? "Yes" : "No"} ·{" "}
+                                  {q.forum_count} forums (
+                                  {q.dominant_result_type})
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+
                   {p.synthesis.key_findings?.map((sec, idx) => (
                     <div key={idx} className="pl-1">
                       <h4 className="text-xs font-bold text-slate-800">
@@ -369,12 +419,12 @@ export function MemoDocument({
                 </div>
               )}
 
-              {/* Pillar 7 Pre-Mortem & 14-Day Smoke Test */}
+              {/* Pillar 7 Failure Audit & 14-Day Real-World Test Plan */}
               {p7?.pre_mortem && p7.pre_mortem.length > 0 && (
                 <div className="mt-4 space-y-2 print-break-inside-avoid">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-red-900 uppercase">
                     <AlertOctagon className="h-3.5 w-3.5" />
-                    18-Month Adversarial Pre-Mortem
+                    18-Month Failure Risk Audit (&ldquo;How Could This Fail?&rdquo;)
                   </h3>
                   {p7.pre_mortem.map((fm) => (
                     <div
@@ -404,7 +454,7 @@ export function MemoDocument({
                 <div className="mt-4 space-y-2 print-break-inside-avoid">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-blue-900 uppercase">
                     <CalendarCheck2 className="h-3.5 w-3.5" />
-                    Concrete 14-Day Smoke-Test Plan
+                    14-Day Real-World Test Plan (Before Building)
                   </h3>
                   {p7.smoke_test_plan.map((step, idx) => (
                     <div

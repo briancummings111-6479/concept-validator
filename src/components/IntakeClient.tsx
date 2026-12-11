@@ -203,7 +203,7 @@ export function IntakeClient({ profileStore }: IntakeClientProps) {
               rows={7}
               value={rawNotes}
               onChange={(e) => setRawNotes(e.target.value)}
-              placeholder="Example: Independent PT clinics lose 12-18% of billed visits when payer prior authorizations expire silently. Build a lightweight EHR schedule/auth watcher ($399/mo) that flags at-risk visits every morning without migrating off WebPT..."
+              placeholder="Example: Independent PT clinics lose 12-18% of billed visits when payer prior authorizations expire silently. Build a lightweight Electronic Health Record (EHR) schedule/auth watcher ($399/mo) that flags at-risk visits every morning without migrating off WebPT..."
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
             />
 
@@ -371,7 +371,7 @@ export function IntakeClient({ profileStore }: IntakeClientProps) {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Business Archetype (Adapts Pillar 5)
+                    Business Model Type (Shapes Pillar 5 Build Advice)
                   </label>
                   <select
                     value={archetype}

@@ -126,6 +126,31 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
       lines.push(p.synthesis.summary);
       lines.push("");
 
+      if (p.pillarNumber === 4 && p.synthesis.market_service_snapshot) {
+        const snap = p.synthesis.market_service_snapshot;
+        lines.push(`#### Market Service Diagnosis`);
+        lines.push(
+          `- **Verdict:** ${snap.service_balance_label} (Crowding: ${snap.crowding_level})`
+        );
+        lines.push(`- **Why:** ${snap.diagnosis_summary}`);
+        lines.push(`- **Google AI & AI Recommendations:** ${snap.ai_answer_summary}`);
+        if (snap.queries_tested?.length) {
+          for (const q of snap.queries_tested) {
+            lines.push(
+              `- **Query "${q.query}":** ${q.paid_ad_count} Paid Ads · AI Overview: ${
+                q.has_ai_overview ? "Yes" : "No"
+              } · ${q.forum_count} Page 1 Forums · Mix: ${q.dominant_result_type}`
+            );
+          }
+        }
+        if (snap.discovered_buyer_terms?.length) {
+          lines.push(
+            `- **Discovered Buyer Terms:** ${snap.discovered_buyer_terms.join(", ")}`
+          );
+        }
+        lines.push("");
+      }
+
       for (const section of p.synthesis.key_findings ?? []) {
         lines.push(`#### ${section.heading}`);
         for (const bullet of section.bullets ?? []) {
@@ -137,7 +162,7 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
       if (p.pillarNumber === 7) {
         const p7 = p.synthesis as Pillar7Synthesis;
         if (p7.pre_mortem?.length) {
-          lines.push("### 18-Month Pre-Mortem Failure Audit");
+          lines.push("### 18-Month Failure Risk Audit");
           for (const fm of p7.pre_mortem) {
             lines.push(
               `${fm.rank}. **${fm.failure_mode}** (${fm.likelihood.toUpperCase()}${
@@ -148,7 +173,7 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
           lines.push("");
         }
         if (p7.smoke_test_plan?.length) {
-          lines.push("### Concrete 14-Day Smoke-Test Plan");
+          lines.push("### 14-Day Real-World Test Plan (Before Building)");
           for (const step of p7.smoke_test_plan) {
             lines.push(
               `- **${step.day_range}:** ${step.action}  \n  *Pass:* ${step.success_metric} · *Kill Signal:* ${step.kill_signal}`
@@ -157,7 +182,7 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
           lines.push("");
         }
         if (p7.pivot_suggestions?.length) {
-          lines.push("### Pivot Angles");
+          lines.push("### Alternative Directions Worth Testing");
           for (const piv of p7.pivot_suggestions) {
             lines.push(`- ${piv}`);
           }

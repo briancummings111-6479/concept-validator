@@ -341,13 +341,13 @@ export function Pillar7Panel({
         )}
       </div>
 
-      {/* 18-Month Adversarial Pre-Mortem */}
+      {/* 18-Month Failure Risk Audit */}
       {synthesis?.pre_mortem && synthesis.pre_mortem.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-white p-5 shadow-2xs">
           <div className="mb-3 flex items-center gap-2">
             <AlertOctagon className="h-4 w-4 text-red-700" />
             <h3 className="text-sm font-semibold text-slate-900">
-              18-Month Adversarial Pre-Mortem
+              18-Month Failure Risk Audit (&ldquo;How Could This Fail?&rdquo;)
             </h3>
           </div>
           <div className="space-y-3">
@@ -389,13 +389,13 @@ export function Pillar7Panel({
         </div>
       )}
 
-      {/* Concrete 14-Day Smoke-Test Plan */}
+      {/* 14-Day Real-World Test Plan */}
       {synthesis?.smoke_test_plan && synthesis.smoke_test_plan.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
           <div className="mb-3 flex items-center gap-2">
             <CalendarCheck2 className="h-4 w-4 text-blue-700" />
             <h3 className="text-sm font-semibold text-slate-900">
-              Concrete 14-Day Smoke-Test Plan
+              14-Day Real-World Test Plan (Before Building)
             </h3>
           </div>
           <div className="space-y-2.5">
@@ -426,7 +426,7 @@ export function Pillar7Panel({
       {synthesis?.pivot_suggestions && synthesis.pivot_suggestions.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5">
           <h3 className="text-sm font-semibold text-amber-950">
-            Pivot Angles Worth Forking
+            Alternative Directions Worth Testing
           </h3>
           <div className="mt-2.5 space-y-2">
             {synthesis.pivot_suggestions.map((piv, idx) => (
@@ -441,7 +441,7 @@ export function Pillar7Panel({
                   className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
                 >
                   <GitBranch className="h-3.5 w-3.5" />
-                  Fork as Pivot v2
+                  Create Pivot Copy (v2)
                 </button>
               </div>
             ))}
@@ -449,14 +449,14 @@ export function Pillar7Panel({
         </div>
       )}
 
-      {/* Founder Final Capital-Allocation Decision */}
+      {/* Founder Final Go / Pivot / No-Go Decision */}
       <div className="rounded-xl border-2 border-violet-300 bg-white p-4 shadow-xs sm:p-5">
         <h3 className="text-sm font-semibold text-slate-900">
-          Your Official Founder Call &amp; Conviction Memo
+          Your Final Founder Call &amp; Reasoning
         </h3>
         <p className="mt-0.5 text-xs text-slate-500">
-          The evidence informs the bet; you make the capital-allocation call.
-          Saving updates portfolio status and populates your Investor Memo.
+          The evidence informs the bet; you make the final Go / Pivot / No-Go
+          call. Saving updates portfolio status and populates your Summary Memo.
         </p>
 
         <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">

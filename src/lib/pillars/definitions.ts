@@ -16,12 +16,12 @@ export interface PillarDefinition {
 export const PILLAR_TITLES: Record<number, string> = {
   0: "Concept Intake & Framing",
   1: "Founder-Market Fit",
-  2: "Market Timing (The 3 Lenses)",
-  3: "Deep Customer Truth (Netnography & JTBD)",
-  4: "Competitive Landscape & 10X Wedge",
-  5: "Economic Viability & Adaptive Leverage",
-  6: "Distribution, Retention & Platform Risk",
-  7: "Pre-Mortem, Scorecard & Verdict",
+  2: "Market Timing (Why Now?)",
+  3: "Real Customer Pain (Forum Research & Core Needs)",
+  4: "Competition & Standout Advantage",
+  5: "Financial Viability & Build Approach",
+  6: "Customer Growth, Retention & Platform Risk",
+  7: "Failure Audit, Scorecard & Final Call",
 };
 
 export const PILLAR_DEFINITIONS: PillarDefinition[] = [
@@ -30,7 +30,7 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
     title: "Founder-Market Fit",
     shortTitle: "Founder Fit",
     subtitle:
-      "Unfair advantages, operational gaps, sales-willingness alignment, and wedge-split scope check.",
+      "Unfair advantages, skill gaps, sales-willingness fit, and single-focus scope check.",
     usesExternalResearch: false,
     usesArcticShift: false,
     usesDataForSeo: false,
@@ -41,24 +41,24 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
   },
   {
     number: 2,
-    title: "Market Timing (The 3 Lenses)",
+    title: "Market Timing (Why Now?)",
     shortTitle: "Market Timing",
     subtitle:
-      "Why now? Asymmetric shifts, 12–24 month capability unlocks, and compliance/workflow complexity absorption.",
+      "Why now? Market shifts or bottlenecks, recent tech breakthroughs, and messy workflows you can simplify.",
     usesExternalResearch: true,
     usesArcticShift: false,
     usesDataForSeo: true,
     usesGeminiGrounding: true,
     defaultWeight: 10,
     founderPromptPlaceholder:
-      "Optional: What recent regulation, AI shift, or industry bottleneck makes you think this window is open right now?",
+      "Optional: What recent regulation, AI breakthrough, or industry bottleneck makes you think this window is open right now?",
   },
   {
     number: 3,
-    title: "Deep Customer Truth (Netnography & JTBD)",
-    shortTitle: "Customer Truth",
+    title: "Real Customer Pain (Forum Research & Core Needs)",
+    shortTitle: "Customer Pain",
     subtitle:
-      "Unprompted Reddit complaints, emotional drivers, pricing resistance, DIY workarounds, and Jobs-to-be-Done.",
+      "Unprompted Reddit complaints, emotional drivers, pricing pushback, DIY workarounds, and core customer needs.",
     usesExternalResearch: true,
     usesArcticShift: true,
     usesDataForSeo: false,
@@ -69,24 +69,24 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
   },
   {
     number: 4,
-    title: "Competitive Landscape & 10X Wedge",
-    shortTitle: "10X Wedge",
+    title: "Competition & Standout Advantage",
+    shortTitle: "Standout Edge",
     subtitle:
-      "Incumbent authority on Page 1, verbatim 1–2 star reviews, white space, and a 10x faster/cheaper/easier axis.",
+      "Customer search terms, Google & AI results, competitor strength, 1–2 star complaints, over-/under-served diagnosis, and your standout advantage.",
     usesExternalResearch: true,
     usesArcticShift: false,
     usesDataForSeo: true,
     usesGeminiGrounding: true,
     defaultWeight: 15,
     founderPromptPlaceholder:
-      "Optional: Name specific incumbents you expect to displace and why buyers complain about them...",
+      "Optional: Share exact phrases buyers type into Google, competitors you expect to face, or why buyers complain about them...",
   },
   {
     number: 5,
-    title: "Economic Viability & Adaptive Leverage",
-    shortTitle: "Economics & Leverage",
+    title: "Financial Viability & Build Approach",
+    shortTitle: "Financials & Build",
     subtitle:
-      "Price anchors, budget ownership, Cost of Inaction, and lean Build-vs-Integrate / MSO architecture.",
+      "Price anchors, who holds the budget, cost of doing nothing, and a lean Build-vs-Plug-In approach.",
     usesExternalResearch: true,
     usesArcticShift: false,
     usesDataForSeo: true,
@@ -97,31 +97,31 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
   },
   {
     number: 6,
-    title: "Distribution, Retention & Platform Risk",
-    shortTitle: "GTM & Risk",
+    title: "Customer Growth, Retention & Platform Risk",
+    shortTitle: "Growth & Risk",
     subtitle:
-      "Low-CAC acquisition channels, retention habit loops, and third-party API/platform dependency cliffs.",
+      "Low-CAC (Customer Acquisition Cost) channels, why customers stay, and third-party API or platform dependency risks.",
     usesExternalResearch: true,
     usesArcticShift: false,
     usesDataForSeo: true,
     usesGeminiGrounding: true,
     defaultWeight: 15,
     founderPromptPlaceholder:
-      "Optional: Share your preferred distribution wedge (partners, SEO, warm network) and any platform risks on your radar...",
+      "Optional: Share how you plan to reach buyers (partners, search, warm network) and any platform risks on your radar...",
   },
   {
     number: 7,
-    title: "Pre-Mortem, Scorecard & Verdict",
-    shortTitle: "Pre-Mortem & Verdict",
+    title: "Failure Audit, Scorecard & Final Call",
+    shortTitle: "Audit & Verdict",
     subtitle:
-      "Adversarial 18-month failure audit targeting assumptions & overrides, weighted scorecard, and 14-day smoke test.",
+      "18-month 'How Could This Fail?' audit testing your assumptions and overrides, weighted scorecard, and a 14-day real-world test plan.",
     usesExternalResearch: false,
     usesArcticShift: false,
     usesDataForSeo: false,
     usesGeminiGrounding: false,
     defaultWeight: 0,
     founderPromptPlaceholder:
-      "Optional: Note your biggest lingering doubt or the specific risk you most want the Pre-Mortem to attack...",
+      "Optional: Note your biggest lingering doubt or the specific risk you most want the Failure Risk Audit to attack...",
   },
 ];
 
@@ -134,25 +134,25 @@ export function getPillarDefinition(pillarNumber: number): PillarDefinition {
 }
 
 export const ARCHETYPE_LABELS: Record<BusinessArchetype, string> = {
-  b2b_ops_mso: "B2B Ops / Regulated / MSO Wrapper",
-  ai_saas: "AI / SaaS Product",
+  b2b_ops_mso: "B2B Operations / Compliance-Heavy / Managed Service",
+  ai_saas: "AI / Software Product (SaaS)",
   service_agency: "Service / Productized Agency",
   marketplace_directory: "Marketplace / Niche Directory",
   info_community: "Info Product / Course / Community",
-  other: "General / Hybrid Venture",
+  other: "General / Hybrid Business",
 };
 
 export const ADAPTIVE_PILLAR5_GUIDANCE: Record<BusinessArchetype, string> = {
   b2b_ops_mso:
-    "Evaluate via an MSO (Management Services Organization) / API-first architecture: show how to plug into existing systems of record (EHR, ERP, QuickBooks, Stripe, Twilio) rather than building regulated backend infrastructure from scratch.",
+    "Evaluate using a Managed Services Organization (MSO) / plug-in approach: show how to connect to systems clinics or businesses already use (Electronic Health Records, accounting tools, Stripe, Twilio) rather than building regulated back-office infrastructure from scratch.",
   ai_saas:
-    "Evaluate build-vs-integrate around thin vertical workflow orchestration over frontier LLM APIs, managed auth/billing rails, and proprietary workflow/data context rather than training custom models or rebuilding commodity CRUD.",
+    "Evaluate Build vs. Plug-In around lightweight workflow tools built on top of existing AI models, managed sign-in/billing tools, and unique customer data—rather than training custom models or rebuilding standard software plumbing.",
   service_agency:
-    "Evaluate operational leverage via repeatable SOPs, AI-assisted delivery, white-label software tools, and vetted contractor/partner capacity to protect gross margin without heavy fixed payroll.",
+    "Evaluate efficiency using repeatable checklists, AI-assisted delivery, ready-made software tools, and vetted contractor capacity to protect profit margins without heavy full-time payroll.",
   marketplace_directory:
-    "Evaluate programmatic data ingestion, AI enrichment pipelines, automated self-serve claim checkouts (Stripe), and day-1 affiliate/display rails. Note when deep SEO directory benchmarking should be cross-checked in Directory Scout.",
+    "Evaluate automated data collection, AI enrichment, self-serve listing checkouts (Stripe), and day-1 affiliate or ad revenue. Note when deep SEO directory benchmarking should be cross-checked in Directory Scout.",
   info_community:
-    "Evaluate existing LMS, payment, and community rails (Google Classroom, Circle, Stripe) plus content repurposing leverage rather than custom platform development.",
+    "Evaluate existing course, payment, and community tools (Google Classroom, Circle, Stripe) plus content reuse rather than custom platform development.",
   other:
-    "Evaluate build-vs-integrate leverage: identify which heavy operational or technical layers can be absorbed via existing APIs, partners, white-label tools, or MSO-style orchestration so capital stays focused on the 10X wedge.",
+    "Evaluate a Build vs. Plug-In approach: identify which heavy technical or operational layers can be handled by existing APIs, partners, or ready-made tools so your time and money stay focused on your standout advantage.",
 };

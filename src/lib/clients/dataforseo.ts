@@ -7,20 +7,314 @@ import {
 import { getMonthlySpendCapUsd } from "@/lib/settings";
 import {
   getOfflineDataForSeoKeywords,
-  getOfflineDataForSeoSerp,
+  getOfflineDataForSeoSerpLandscape,
   type OfflineKeywordMetric,
+  type OfflineSerpAiOverview,
+  type OfflineSerpForumResult,
   type OfflineSerpItem,
+  type OfflineSerpLandscape,
+  type OfflineSerpLandscapeMetrics,
+  type OfflineSerpPaidAd,
 } from "./fixtures";
 
 const DATAFORSEO_BASE = "https://api.dataforseo.com/v3";
 const US_LOCATION_CODE = 2840;
+export const SERP_LANDSCAPE_CACHE_ENDPOINT = "serp_landscape_bundle_v2";
 
 // Conservative per-call cost estimates (USD) for pre-run previews and spend guardrails
 export const EST_KEYWORD_BATCH_COST_USD = 0.05;
-export const EST_SERP_BUNDLE_COST_USD = 0.025; // SERP + bulk_ranks + bulk_traffic
+export const EST_SERP_BUNDLE_COST_USD = 0.027; // SERP (+$0.002 max async AI overview, refunded if absent) + bulk_ranks + bulk_traffic
 
 export type KeywordMetricRow = OfflineKeywordMetric;
 export type SerpDomainRow = OfflineSerpItem;
+export type SerpPaidAdRow = OfflineSerpPaidAd;
+export type SerpAiOverviewSummary = OfflineSerpAiOverview;
+export type SerpForumRow = OfflineSerpForumResult;
+export type SerpLandscapeMetrics = OfflineSerpLandscapeMetrics;
+export type SerpLandscapeBundle = OfflineSerpLandscape;
+
+export interface RawDataForSeoSerpItem {
+  type?: string;
+  rank_group?: number;
+  domain?: string;
+  url?: string;
+  title?: string;
+  description?: string;
+  markdown?: string;
+  text?: string;
+  references?: {
+    source?: string;
+    domain?: string;
+    url?: string;
+    title?: string;
+    text?: string;
+  }[];
+  related_searches?: (string | { title?: string; query?: string })[];
+  items?: (
+    | string
+    | {
+        type?: string;
+        title?: string;
+        query?: string;
+        text?: string;
+        markdown?: string;
+        domain?: string;
+        url?: string;
+        source?: string;
+        references?: {
+          source?: string;
+          domain?: string;
+          url?: string;
+          title?: string;
+          text?: string;
+        }[];
+      }
+  )[];
+}
+
+const KNOWN_FORUM_DOMAINS = [
+  "reddit.com",
+  "quora.com",
+  "news.ycombinator.com",
+  "stackexchange.com",
+  "stackoverflow.com",
+  "community.",
+  "forum.",
+];
+
+function isForumDomainOrUrl(domain: string, url?: string): boolean {
+  const d = domain.toLowerCase();
+  const u = (url || "").toLowerCase();
+  if (
+    KNOWN_FORUM_DOMAINS.some(
+      (f) => d === f || d.endsWith(`.${f}`) || d.startsWith(f)
+    )
+  ) {
+    return true;
+  }
+  return (
+    u.includes("facebook.com/groups/") ||
+    u.includes("/forums/") ||
+    u.includes("/community/")
+  );
+}
+
+function cleanSnippet(raw: string, maxLen = 520): string {
+  const normalized = raw
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[#*_`>]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (normalized.length <= maxLen) return normalized;
+  return `${normalized.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+export function extractSerpLandscapeFromRaw(
+  query: string,
+  rawItems: RawDataForSeoSerpItem[],
+  organicRows: SerpDomainRow[]
+): SerpLandscapeBundle {
+  const paidAds: SerpPaidAdRow[] = [];
+  const forumsAndDiscussions: SerpForumRow[] = [];
+  const seenForumKeys = new Set<string>();
+  const peopleAlsoAsk: string[] = [];
+  const seenPaa = new Set<string>();
+  const relatedSearches: string[] = [];
+  const seenRelated = new Set<string>();
+  const serpFeatureTypesSet = new Set<string>();
+
+  const aiSnippetParts: string[] = [];
+  const aiCitedSources: { title: string; domain: string; url?: string }[] = [];
+  const seenAiRefKeys = new Set<string>();
+  let aiPresent = false;
+
+  const pushRelated = (val: unknown) => {
+    const str =
+      typeof val === "string"
+        ? val.trim()
+        : val && typeof val === "object"
+          ? String(
+              (val as { title?: string; query?: string }).title ||
+                (val as { title?: string; query?: string }).query ||
+                ""
+            ).trim()
+          : "";
+    if (!str) return;
+    const key = str.toLowerCase();
+    if (seenRelated.has(key) || key === query.trim().toLowerCase()) return;
+    seenRelated.add(key);
+    relatedSearches.push(str);
+  };
+
+  const pushAiRef = (ref: {
+    source?: string;
+    domain?: string;
+    url?: string;
+    title?: string;
+  }) => {
+    const dom = normalizeDomain(ref.domain || ref.url || ref.source || "");
+    if (!dom) return;
+    const key = `${dom}|${ref.url || ref.title || ""}`.toLowerCase();
+    if (seenAiRefKeys.has(key)) return;
+    seenAiRefKeys.add(key);
+    aiCitedSources.push({
+      title: (ref.title || ref.source || dom).trim(),
+      domain: dom,
+      url: ref.url?.startsWith("http") ? ref.url : undefined,
+    });
+  };
+
+  const pushForum = (row: SerpForumRow) => {
+    const key = `${row.domain}|${row.url || row.title}`.toLowerCase();
+    if (seenForumKeys.has(key)) return;
+    seenForumKeys.add(key);
+    forumsAndDiscussions.push(row);
+  };
+
+  for (const item of rawItems) {
+    const itemType = String(item.type || "").trim().toLowerCase();
+    if (itemType) serpFeatureTypesSet.add(itemType);
+
+    if (itemType === "paid") {
+      const dom = normalizeDomain(item.domain || item.url || "");
+      if (dom || item.title) {
+        paidAds.push({
+          domain: dom || "unknown",
+          title: (item.title || dom || "Sponsored Ad").trim(),
+          url: item.url?.startsWith("http") ? item.url : undefined,
+          description: item.description?.trim() || undefined,
+        });
+      }
+      continue;
+    }
+
+    if (itemType === "ai_overview") {
+      aiPresent = true;
+      if (typeof item.markdown === "string" && item.markdown.trim()) {
+        aiSnippetParts.push(item.markdown.trim());
+      } else if (typeof item.text === "string" && item.text.trim()) {
+        aiSnippetParts.push(item.text.trim());
+      }
+
+      if (Array.isArray(item.references)) {
+        for (const ref of item.references) pushAiRef(ref);
+      }
+
+      if (Array.isArray(item.items)) {
+        for (const sub of item.items) {
+          if (typeof sub === "string") continue;
+          const subText = (sub.markdown || sub.text || "").trim();
+          if (subText && aiSnippetParts.length < 4) {
+            aiSnippetParts.push(
+              sub.title ? `${sub.title}: ${subText}` : subText
+            );
+          }
+          if (Array.isArray(sub.references)) {
+            for (const ref of sub.references) pushAiRef(ref);
+          }
+        }
+      }
+
+      if (Array.isArray(item.related_searches)) {
+        for (const rel of item.related_searches) pushRelated(rel);
+      }
+      continue;
+    }
+
+    if (itemType === "discussions_and_forums") {
+      if (Array.isArray(item.items)) {
+        for (const sub of item.items) {
+          if (typeof sub === "string") continue;
+          const dom = normalizeDomain(sub.domain || sub.url || sub.source || "");
+          const title = (sub.title || dom).trim();
+          if (!title) continue;
+          pushForum({
+            domain: dom || "forum",
+            title,
+            url: sub.url?.startsWith("http") ? sub.url : undefined,
+            source: "serp_feature",
+          });
+        }
+      }
+      continue;
+    }
+
+    if (itemType === "people_also_ask") {
+      if (Array.isArray(item.items)) {
+        for (const sub of item.items) {
+          const q =
+            typeof sub === "string"
+              ? sub.trim()
+              : String(sub.title || sub.query || "").trim();
+          if (!q) continue;
+          const key = q.toLowerCase();
+          if (!seenPaa.has(key)) {
+            seenPaa.add(key);
+            peopleAlsoAsk.push(q);
+          }
+        }
+      }
+      continue;
+    }
+
+    if (itemType === "related_searches") {
+      if (Array.isArray(item.items)) {
+        for (const rel of item.items) pushRelated(rel);
+      }
+      if (Array.isArray(item.related_searches)) {
+        for (const rel of item.related_searches) pushRelated(rel);
+      }
+    }
+  }
+
+  // Also capture Reddit / Quora / community forums ranking directly in Organic results
+  for (const org of organicRows) {
+    if (isForumDomainOrUrl(org.domain, org.url)) {
+      pushForum({
+        domain: org.domain,
+        title: org.title,
+        url: org.url,
+        source: "organic_forum",
+      });
+    }
+  }
+
+  const aiCitedDomains = Array.from(
+    new Set(aiCitedSources.map((s) => s.domain).filter(Boolean))
+  ).slice(0, 8);
+
+  const uniqueOrganicDomains = new Set(
+    organicRows.map((o) => o.domain).filter(Boolean)
+  ).size;
+  const highAuthorityCount = organicRows.filter((o) => o.domainRank >= 50).length;
+  const nicheSiteCount = organicRows.filter(
+    (o) => o.domainRank > 0 && o.domainRank < 35
+  ).length;
+
+  return {
+    query,
+    organic: organicRows,
+    paidAds: paidAds.slice(0, 6),
+    aiOverview: {
+      present: aiPresent,
+      summarySnippet: cleanSnippet(aiSnippetParts.join(" "), 520),
+      citedDomains: aiCitedDomains,
+      citedSources: aiCitedSources.slice(0, 6),
+    },
+    forumsAndDiscussions: forumsAndDiscussions.slice(0, 8),
+    peopleAlsoAsk: peopleAlsoAsk.slice(0, 5),
+    relatedSearches: relatedSearches.slice(0, 6),
+    serpFeatureTypes: Array.from(serpFeatureTypesSet),
+    metrics: {
+      paidAdCount: paidAds.length,
+      hasAiOverview: aiPresent,
+      forumResultCount: forumsAndDiscussions.length,
+      highAuthorityCount,
+      nicheSiteCount,
+      uniqueOrganicDomains,
+    },
+  };
+}
 
 export function normalizeDomain(raw: string): string {
   const trimmed = raw.trim().toLowerCase();
@@ -130,10 +424,14 @@ export async function estimateDataForSeoPlanCost(params: {
     .slice(0, 3);
 
   for (const q of cleanSerps) {
-    const cached = await hasValidCache("dataforseo", "serp_domain_bundle", {
-      keyword: q,
-      location_code: US_LOCATION_CODE,
-    });
+    const cached = await hasValidCache(
+      "dataforseo",
+      SERP_LANDSCAPE_CACHE_ENDPOINT,
+      {
+        keyword: q,
+        location_code: US_LOCATION_CODE,
+      }
+    );
     if (cached) {
       cachedCallsCount += 1;
     } else {
@@ -196,7 +494,7 @@ export async function fetchKeywordMetrics(params: {
       fromCache: false,
       costUsd: 0,
       warning:
-        "DataForSEO credentials are not configured; skipped live search volume & CPC lookup.",
+        "DataForSEO credentials are not configured; skipped live search volume & Cost Per Click (CPC) lookup.",
     };
   }
 
@@ -253,18 +551,23 @@ export async function fetchSerpAndDomainStrength(params: {
   forceRefresh?: boolean;
 }): Promise<{
   items: SerpDomainRow[];
+  landscape: SerpLandscapeBundle;
   fromCache: boolean;
   costUsd: number;
   warning?: string;
 }> {
   const cleanQuery = params.query.trim().toLowerCase();
+  const emptyLandscape = extractSerpLandscapeFromRaw(cleanQuery, [], []);
+
   if (!cleanQuery) {
-    return { items: [], fromCache: true, costUsd: 0 };
+    return { items: [], landscape: emptyLandscape, fromCache: true, costUsd: 0 };
   }
 
   if (params.offline) {
+    const landscape = getOfflineDataForSeoSerpLandscape(cleanQuery);
     return {
-      items: getOfflineDataForSeoSerp(cleanQuery),
+      items: landscape.organic,
+      landscape,
       fromCache: false,
       costUsd: 0,
     };
@@ -275,23 +578,29 @@ export async function fetchSerpAndDomainStrength(params: {
     location_code: US_LOCATION_CODE,
   };
 
-  const cached = await getCachedPayload<SerpDomainRow[]>(
+  const cached = await getCachedPayload<SerpLandscapeBundle>(
     "dataforseo",
-    "serp_domain_bundle",
+    SERP_LANDSCAPE_CACHE_ENDPOINT,
     cachePayload,
     params.forceRefresh
   );
-  if (cached) {
-    return { items: cached, fromCache: true, costUsd: 0 };
+  if (cached && Array.isArray(cached.organic)) {
+    return {
+      items: cached.organic,
+      landscape: cached,
+      fromCache: true,
+      costUsd: 0,
+    };
   }
 
   if (!isDataForSeoConfigured()) {
     return {
       items: [],
+      landscape: emptyLandscape,
       fromCache: false,
       costUsd: 0,
       warning:
-        "DataForSEO credentials are not configured; skipped live SERP & Domain Rank lookup.",
+        "DataForSEO credentials are not configured; skipped live Google Search Results & Domain Authority lookup.",
     };
   }
 
@@ -300,18 +609,11 @@ export async function fetchSerpAndDomainStrength(params: {
 
   let totalCost = 0;
 
-  // 1. Top 10 Organic SERP
+  // 1. Full Google Organic Advanced SERP (Organic + AI Overview + Paid Ads + Forums + PAA + Related Searches)
   const serpResp = await postDataForSeo<{
     tasks?: {
       result?: {
-        items?: {
-          type?: string;
-          rank_group?: number;
-          domain?: string;
-          url?: string;
-          title?: string;
-          description?: string;
-        }[];
+        items?: RawDataForSeoSerpItem[];
       }[];
     }[];
   }>("serp/google/organic/live/advanced", [
@@ -320,11 +622,14 @@ export async function fetchSerpAndDomainStrength(params: {
       location_code: US_LOCATION_CODE,
       language_code: "en",
       depth: 10,
+      load_async_ai_overview: true,
+      expand_ai_overview: true,
     },
   ]);
   totalCost += serpResp.costUsd;
 
-  const organicItems = (serpResp.data.tasks?.[0]?.result?.[0]?.items ?? [])
+  const rawItems = serpResp.data.tasks?.[0]?.result?.[0]?.items ?? [];
+  const organicItems = rawItems
     .filter((i) => i.type === "organic")
     .slice(0, 10);
 
@@ -403,17 +708,20 @@ export async function fetchSerpAndDomainStrength(params: {
     };
   });
 
+  const landscape = extractSerpLandscapeFromRaw(cleanQuery, rawItems, items);
+
   await setCachedPayload({
     provider: "dataforseo",
-    endpoint: "serp_domain_bundle",
+    endpoint: SERP_LANDSCAPE_CACHE_ENDPOINT,
     payload: cachePayload,
-    requestSummary: `SERP + DR: "${cleanQuery}" (${items.length} results)`,
-    responseData: items,
+    requestSummary: `SERP + AI Overview: "${cleanQuery}" (${items.length} organic, ${landscape.metrics.paidAdCount} ads, AIO=${landscape.metrics.hasAiOverview ? "yes" : "no"})`,
+    responseData: landscape,
     costUsd: Number(totalCost.toFixed(5)),
   });
 
   return {
     items,
+    landscape,
     fromCache: false,
     costUsd: Number(totalCost.toFixed(5)),
   };
