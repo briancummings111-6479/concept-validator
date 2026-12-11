@@ -226,7 +226,8 @@ NON-NEGOTIABLE QUALITY RULES:
    - Strictly respect Time Budget (${profileForRun.time_budget_hours_wk} hrs/wk) and Test Capital ($${profileForRun.capital_budget_usd}) in the 14-day smoke test.
 4. DIVERSITY ACROSS THE BATCH:
    - Return exactly ${ideaCount} genuinely distinct concepts spanning different customer jobs or sub-niches—not slight rewordings of the same idea.
-5. PLAIN ENGLISH & HONEST TRADE-OFFS:
+5. PLAIN ENGLISH, CONCISENESS & HONEST TRADE-OFFS:
+   - Keep every field tight and punchy (1 to 2 crisp sentences max per field) so output stays high-signal and fast to read.
    - Avoid vague buzzwords ("AI-powered platform", "synergy"). Name exact buyers, workflows, search terms, and the single biggest realistic risk that could kill each concept.
    - Never fabricate statistics or fake URLs. If web search grounding is active, mention real market context or real incumbent gaps concisely in "grounding_notes".
 
@@ -285,10 +286,11 @@ ${dismissedBlock}
 Generate ${ideaCount} sharp, distinct, strictly single-wedge business concepts now.`;
 
   const { data, citations } = await generateStructuredJson<RawDiscoveryResponse>({
-    tier: "reasoning",
+    tier: "fast",
     systemInstruction,
     prompt,
     useGoogleSearch: useWebGrounding,
+    attemptTimeoutMs: 65_000,
   });
 
   const rawIdeas = Array.isArray(data?.ideas) ? data.ideas : [];

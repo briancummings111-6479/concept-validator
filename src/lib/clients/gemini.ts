@@ -151,11 +151,29 @@ function extractCitationsFromInteraction(interaction: unknown): EvidenceItem[] {
   return results;
 }
 
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number | undefined,
+  label: string
+): Promise<T> {
+  if (!timeoutMs || timeoutMs <= 0) return promise;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 export async function generateStructuredJson<T>(params: {
   tier?: "fast" | "reasoning";
   systemInstruction: string;
   prompt: string;
   useGoogleSearch?: boolean;
+  attemptTimeoutMs?: number;
 }): Promise<{ data: T; citations: EvidenceItem[] }> {
   const client = getClient();
   const modelChain =
@@ -172,15 +190,19 @@ export async function generateStructuredJson<T>(params: {
     }
 
     try {
-      const interaction = await client.interactions.create({
-        model,
-        system_instruction: `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`,
-        input: params.prompt,
-        store: false,
-        ...(params.useGoogleSearch
-          ? { tools: [{ type: "google_search" as const }] }
-          : {}),
-      });
+      const interaction = await withTimeout(
+        client.interactions.create({
+          model,
+          system_instruction: `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`,
+          input: params.prompt,
+          store: false,
+          ...(params.useGoogleSearch
+            ? { tools: [{ type: "google_search" as const }] }
+            : {}),
+        }),
+        params.attemptTimeoutMs,
+        `Gemini (${model})`
+      );
 
       const rawText = extractTextFromInteraction(interaction);
       if (

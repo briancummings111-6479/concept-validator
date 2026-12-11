@@ -72,6 +72,29 @@ function formatRelativeDate(timestamp: number): string {
   }
 }
 
+async function readApiJson<T>(res: Response): Promise<T> {
+  const raw = await res.text();
+  if (!raw.trim()) {
+    throw new Error(
+      res.status === 504
+        ? "The discovery request timed out before finishing. Try running with 4 concepts or unchecking live Google Search grounding."
+        : `Server returned an empty response (HTTP ${res.status}).`
+    );
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    if (res.status === 504 || /timed out|timeout/i.test(raw)) {
+      throw new Error(
+        "The discovery request timed out before finishing. Try running with 4 concepts or unchecking live Google Search grounding."
+      );
+    }
+    throw new Error(
+      `Server returned a non-JSON response (HTTP ${res.status}). Please retry in a moment.`
+    );
+  }
+}
+
 export function DiscoveryClient({
   profileStore,
   initialDiscoveryStore,
@@ -162,11 +185,11 @@ export function DiscoveryClient({
           useWebGrounding: offlineDemoMode ? false : useWebGrounding,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         session?: DiscoverySession;
         store?: DiscoveryStore;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.session || !json.store) {
         throw new Error(json.error || "Failed to generate concept ideas.");
       }
@@ -207,11 +230,11 @@ export function DiscoveryClient({
           status: targetStatus,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         concept?: { id: string; title: string };
         store?: DiscoveryStore;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.concept || !json.store) {
         throw new Error(json.error || "Failed to save concept to portfolio.");
       }
@@ -248,10 +271,10 @@ export function DiscoveryClient({
           reason: (reasonText ?? dismissReasonInput).trim() || "Not a fit",
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         store?: DiscoveryStore;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.store) {
         throw new Error(json.error || "Failed to dismiss concept.");
       }
@@ -276,10 +299,10 @@ export function DiscoveryClient({
           dismissedId,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         store?: DiscoveryStore;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.store) {
         throw new Error(json.error || "Failed to restore idea.");
       }
@@ -296,10 +319,10 @@ export function DiscoveryClient({
         `/api/discover?sessionId=${encodeURIComponent(sessionId)}`,
         { method: "DELETE" }
       );
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         store?: DiscoveryStore;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.store) {
         throw new Error(json.error || "Failed to delete discovery run.");
       }
