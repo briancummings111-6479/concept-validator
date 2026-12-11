@@ -56,6 +56,49 @@ a,
   }
 }
 
+/* Mobile readability boost: increase base and small text sizes when opened on mobile */
+@media not print {
+  html[data-device="mobile"] body {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  html[data-device="mobile"] .text-\[10px\] {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  html[data-device="mobile"] .text-\[11px\] {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  html[data-device="mobile"] .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  html[data-device="mobile"] .text-sm {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  html[data-device="mobile"] .text-base {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  html[data-device="mobile"] .text-lg {
+    font-size: 1.1875rem;
+    line-height: 1.4;
+  }
+
+  html[data-device="mobile"] .text-xl {
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+}
+
 @media print {
   @page {
     margin: 0.6in;

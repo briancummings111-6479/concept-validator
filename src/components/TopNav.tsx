@@ -45,10 +45,10 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-slate-900"
+            className="flex min-w-0 shrink items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-slate-900"
           >
             <Compass className="h-5 w-5 shrink-0 text-blue-700" />
-            <span className={isMobile ? "text-sm" : "text-base"}>
+            <span className={isMobile ? "truncate text-sm" : "text-base"}>
               Concept Validator
             </span>
           </Link>

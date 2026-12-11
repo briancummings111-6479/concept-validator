@@ -207,23 +207,23 @@ export function MemoDocument({
                   Override: {row.override_reason}
                 </div>
               )}
-              <div className="mt-2 grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-200">
-                  <div className="text-[10px] text-slate-500">Wt</div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[11px]">
+                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
+                  <div className="text-[10px] text-slate-500">Weight</div>
                   <div className="font-medium">{row.weight}%</div>
                 </div>
-                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-200">
-                  <div className="text-[10px] text-slate-500">AI</div>
+                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
+                  <div className="text-[10px] text-slate-500">AI Score</div>
                   <div className="font-medium">{row.ai_score ?? "—"}</div>
                 </div>
-                <div className="rounded bg-violet-50/50 px-1 py-1 ring-1 ring-violet-200">
-                  <div className="text-[10px] text-violet-700">Over.</div>
+                <div className="rounded bg-violet-50/50 px-2 py-1.5 ring-1 ring-violet-200">
+                  <div className="text-[10px] text-violet-700">Override</div>
                   <div className="font-medium text-violet-800">
                     {row.founder_score_override ?? "—"}
                   </div>
                 </div>
-                <div className="rounded bg-white px-1 py-1 ring-1 ring-slate-300">
-                  <div className="text-[10px] text-slate-500">Eff.</div>
+                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-300">
+                  <div className="text-[10px] text-slate-500">Effective</div>
                   <div className="font-bold text-slate-900">
                     {row.effective_score ?? "—"}
                   </div>

@@ -184,8 +184,8 @@ export function Pillar7Panel({
                   </div>
                 )}
 
-                <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
-                  <div className="rounded border border-slate-200 bg-white px-1.5 py-1">
+                <div className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                  <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
                     <div className="text-[10px] text-slate-500">Weight</div>
                     {editingWeights ? (
                       <input
@@ -204,7 +204,7 @@ export function Pillar7Panel({
                             ),
                           })
                         }
-                        className="mt-0.5 w-12 rounded border border-slate-300 px-1 py-0.5 text-center text-xs"
+                        className="mt-0.5 w-14 rounded border border-slate-300 px-1.5 py-0.5 text-center text-xs"
                       />
                     ) : (
                       <div className="font-semibold text-slate-800">
@@ -212,19 +212,19 @@ export function Pillar7Panel({
                       </div>
                     )}
                   </div>
-                  <div className="rounded border border-slate-200 bg-white px-1.5 py-1">
-                    <div className="text-[10px] text-slate-500">AI</div>
+                  <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
+                    <div className="text-[10px] text-slate-500">AI Score</div>
                     <div className="font-semibold text-slate-700">
                       {row.ai_score ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded border border-violet-200 bg-violet-50/40 px-1.5 py-1">
+                  <div className="rounded border border-violet-200 bg-violet-50/40 px-2 py-1.5">
                     <div className="text-[10px] text-violet-700">Override</div>
                     <div className="font-semibold text-violet-800">
                       {row.founder_score_override ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded border border-slate-300 bg-white px-1.5 py-1">
+                  <div className="rounded border border-slate-300 bg-white px-2 py-1.5">
                     <div className="text-[10px] text-slate-500">Effective</div>
                     <div className="font-bold text-slate-950">
                       {row.effective_score ?? "—"}

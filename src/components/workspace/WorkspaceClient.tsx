@@ -381,7 +381,7 @@ export function WorkspaceClient({
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]">
                   <span className="text-slate-500">AI: </span>

@@ -139,7 +139,7 @@ export function PortfolioClient({
             href="/settings"
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs hover:border-slate-300 sm:w-auto sm:py-2"
           >
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
               <span className="text-slate-500">DataForSEO Month Spend</span>
               <span className="font-semibold text-slate-900">
                 ${monthlySpendUsd.toFixed(3)} / ${monthlyCapUsd.toFixed(2)}
