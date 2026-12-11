@@ -18,6 +18,9 @@ c:/Users/brian/apps/concept-validator/
 ├── drizzle/                   # Generated SQL migrations
 ├── data/
 │   └── schemas/               # Token-safe fixture and schema reference docs
+├── docs/
+│   ├── concept-validator-spec-v2.md # Approved Lean v2 product & architecture spec
+│   └── initial-build-context.md     # Handover summary + link to initial build conversation
 ├── src/
 │   ├── proxy.ts               # Single-user passcode gate (bypasses /login, /share/*)
 │   ├── db/                    # Drizzle client & 5-table schema
@@ -41,3 +44,14 @@ c:/Users/brian/apps/concept-validator/
 2. **Evidence + Founder Judgment Separation:** Keep external verified evidence (`arctic_shift_reddit`, `dataforseo_serp`, `dataforseo_metrics`, `gemini_web_grounding`) clearly distinguished from founder-asserted field notes (`founder_field_note`) and score overrides. Never fabricate statistics or quotes; emit explicit `[DATA GAP]` records instead.
 3. **Never Read Secrets or Raw DB Files:** Never read `.env*` or `*.db` files into AI context. Inspect `src/db/schema.ts` and `data/schemas/` instead.
 4. **Spend Protection & Caching:** Every DataForSEO call must check the 30-day Turso `api_cache` first and enforce `monthly_spend_cap_usd` before live network execution.
+
+---
+
+## 4. Initial Build Conversation & Spec Reference
+All future conversations in `c:/Users/brian/apps/concept-validator/` can access the original design decisions, post-spec iterations, and raw build conversation here:
+- **In-Repo Spec & Handover:** Read [docs/concept-validator-spec-v2.md](docs/concept-validator-spec-v2.md) and [docs/initial-build-context.md](docs/initial-build-context.md).
+- **Original Antigravity Conversation (`Concept Validator — Initial Build`):**
+  - Conversation ID: `dbcfcc03-40fb-486b-af53-97554364ae3a` (started under parent project `bc5710a3-ee27-4481-a091-a61025450ddf`; `projectId` is immutable in Antigravity).
+  - Compact transcript: `C:\Users\brian\.gemini\antigravity\brain\dbcfcc03-40fb-486b-af53-97554364ae3a\.system_generated\logs\transcript.jsonl`
+  - Full transcript: `C:\Users\brian\.gemini\antigravity\brain\dbcfcc03-40fb-486b-af53-97554364ae3a\.system_generated\logs\transcript_full.jsonl`
+  - Read `transcript.jsonl` (or grep it) when detailed rationale from the initial build is needed, never copying any raw tokens or secrets into the repo.
