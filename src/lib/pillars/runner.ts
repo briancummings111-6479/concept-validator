@@ -31,7 +31,11 @@ import {
   getPillarDefinition,
   PILLAR_TITLES,
 } from "@/lib/pillars/definitions";
-import { getFounderProfileById, getOfflineDemoMode } from "@/lib/settings";
+import {
+  getFileSearchConfig,
+  getFounderProfileById,
+  getOfflineDemoMode,
+} from "@/lib/settings";
 import { formatDiscoveryPreferencesForPrompt } from "@/lib/discovery-options";
 import type {
   BusinessArchetype,
@@ -45,6 +49,7 @@ import type {
   MonetizationChannelKey,
   MonetizationLikelihoodLevel,
   MonetizationLikelihoodSnapshot,
+  MonetizationPlayMode,
   Pillar7Synthesis,
   PillarQueryPlan,
   PillarSynthesis,
@@ -235,6 +240,8 @@ function normalizeMarketServiceSnapshot(
     intent: inferIntentByIndex(idx),
     paid_ad_count: l.metrics.paidAdCount,
     has_ai_overview: l.metrics.hasAiOverview,
+    has_local_pack: l.metrics.hasLocalPack,
+    low_dr_count: l.metrics.momAndPopCount,
     forum_count: l.metrics.forumResultCount,
     dominant_result_type:
       l.metrics.forumResultCount >= 2
@@ -276,6 +283,16 @@ function normalizeMarketServiceSnapshot(
             has_ai_overview: matched
               ? matched.metrics.hasAiOverview
               : Boolean(q.has_ai_overview),
+            has_local_pack: matched
+              ? matched.metrics.hasLocalPack
+              : typeof q.has_local_pack === "boolean"
+                ? q.has_local_pack
+                : undefined,
+            low_dr_count: matched
+              ? matched.metrics.momAndPopCount
+              : typeof q.low_dr_count === "number"
+                ? q.low_dr_count
+                : undefined,
             forum_count: matched
               ? matched.metrics.forumResultCount
               : Number(q.forum_count ?? 0),
@@ -329,13 +346,23 @@ const VALID_MONETIZATION_CHANNELS = new Set<MonetizationChannelKey>([
   "display_ads",
   "affiliate",
   "lead_gen_listings",
+  "digital_guide",
   "direct_checkout",
+]);
+
+const VALID_MONETIZATION_PLAYS = new Set<MonetizationPlayMode>([
+  "game_1_traffic",
+  "game_2_leadgen",
+  "digital_guide_led",
+  "hybrid",
+  "direct_product",
 ]);
 
 const DEFAULT_CHANNEL_LABELS: Record<MonetizationChannelKey, string> = {
   display_ads: "Display Ads (Monthly Traffic / RPM)",
-  affiliate: "Affiliate Partnerships",
+  affiliate: "Adjacent Affiliate Partnerships",
   lead_gen_listings: "Lead Generation & Featured Listings",
+  digital_guide: "Digital Guide / Insider Cheat Sheet ($9–$39)",
   direct_checkout: "Direct Checkout / Subscription",
 };
 
@@ -355,6 +382,11 @@ export function normalizeMonetizationLikelihoodSnapshot(
   )
     ? raw.overall_likelihood
     : "medium";
+
+  const monetizationPlay =
+    raw.monetization_play && VALID_MONETIZATION_PLAYS.has(raw.monetization_play)
+      ? raw.monetization_play
+      : undefined;
 
   const channels: MonetizationChannelAssessment[] = Array.isArray(raw.channels)
     ? raw.channels
@@ -387,6 +419,7 @@ export function normalizeMonetizationLikelihoodSnapshot(
     overall_likelihood: overallLevel,
     overall_label:
       raw.overall_label?.trim() || DEFAULT_OVERALL_LABELS[overallLevel],
+    monetization_play: monetizationPlay,
     recommended_primary_model:
       raw.recommended_primary_model?.trim() ||
       channels[0]?.label ||
@@ -418,6 +451,12 @@ export async function planPillarQueries(params: {
   }
 
   const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
+  const fileSearchConfig = await getFileSearchConfig();
+  const useDirectoryFileSearch =
+    !offline &&
+    params.concept.businessArchetype === "marketplace_directory" &&
+    Boolean(fileSearchConfig.storeName.trim()) &&
+    fileSearchConfig.useInDirectoryPillars;
   const p3Voice =
     params.pillarNumber === 4
       ? extractPillar3CustomerLanguage(params.concept)
@@ -441,9 +480,9 @@ Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargo
   * Return 3–5 matching buyer phrases in "keyword_seeds" (including the 3 serp_queries or concise commercial variants) to verify actual monthly search volume and Cost Per Click (CPC).
   * Return 2–4 likely existing competitor names in "competitor_names".
   * Return 2 focused "web_grounding_angles": (1) what tools or DIY workarounds Google AI Overviews and AI assistants currently recommend for this problem, and (2) verbatim 1-star and 2-star competitor complaints on G2, Capterra, Trustpilot, or Reddit.
-- If Pillar 5 AND archetype is Marketplace / Niche Directory (or monetization relies on ads, affiliates, or lead generation):
-  * Return 3–5 commercial/lookup keyword_seeds to gauge monthly traffic volume and CPC (CPC signals advertiser & lead-gen value).
-  * Return 2–3 focused "web_grounding_angles": (1) real affiliate programs and commission rates in this niche, (2) display-ad RPM benchmarks and any sensitive-topic / YMYL ad-network restrictions (Mediavine, Raptive, AdSense), and (3) what local or vertical providers currently pay for leads or featured directory listings.
+- If Pillar 5 AND archetype is Marketplace / Niche Directory (or monetization relies on ads, affiliates, digital guides, or lead generation):
+  * Return 3–5 commercial/lookup keyword_seeds to gauge monthly US traffic volume and CPC (remember $0.00 CPC is normal for info/recreation directories and does not rule out ads, adjacent affiliates, or digital guides).
+  * Return 2–3 focused "web_grounding_angles": (1) real adjacent affiliate programs and commission rates plus existing $9–$39 paid digital guides/PDFs/toolkits in this niche, (2) display-ad RPM benchmarks and any sensitive-topic / YMYL ad-network restrictions (Journey by Mediavine, Mediavine, Raptive, AdSense), and (3) what local or vertical providers currently pay for leads or featured directory listings.
 - If Pillar 2, 5 (other archetypes), or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
 Return ONLY valid JSON:
 {
@@ -567,29 +606,40 @@ If Arctic Shift returned sparse results, explicitly flag it in data_gaps rather 
 
     case 4:
       return `PILLAR 4 — COMPETITION & STANDOUT ADVANTAGE:
-Combine the 3-intent DataForSEO Google Search Results (Organic + Domain Authority + Traffic + Paid Ads + Google AI Overviews + Discussions/Forums + People Also Ask + Related Searches), Search Volume / Cost Per Click (CPC), and Live Web Research (1-star & 2-star reviews on G2, Capterra, Trustpilot, Reddit, Google + what AI assistants recommend):
+Combine the 3-intent DataForSEO Google Search Results (Organic + Domain Authority + Traffic + Paid Ads + Google AI Overviews + Google Maps/Local Pack + Low-DR "Mom & Pop" sites (DR <= 25) + Discussions/Forums + People Also Ask + Related Searches), Search Volume / Cost Per Click (CPC), and Live Web Research (1-star & 2-star reviews on G2, Capterra, Trustpilot, Reddit, Google + what AI assistants recommend):
 Produce 4 crisp plain-English sections in "key_findings":
-1. Customer Search Terms & What Google / AI Showed — evaluate whether the tested search phrases match real buyer language (call out better terms surfaced by Related Searches / People Also Ask), cite Search Volume & CPC, and explain what Google AI Overviews and AI assistants currently steer buyers toward.
-2. Competitor Strength & Market Concentration — identify who dominates Paid Ads and Page 1 Organic (Domain Authority & estimated traffic), estimate competitive crowding (low/moderate/high), and note major non-SEO incumbents discovered via Live Web Research.
-3. Over-Served vs. Under-Served Diagnosis — weigh paid ad density, forum/DIY presence on Page 1, AI Overview behavior, and verbatim 1-star & 2-star competitor complaints to diagnose one exact state in "market_service_snapshot.service_balance":
-   - "under_served": Clear demand, but Page 1 and AI answers fall back to forums, spreadsheets, or generic DIY advice.
+1. Customer Search Terms & What Google / AI Showed — evaluate whether the tested search phrases match real buyer language (call out better terms surfaced by Related Searches / People Also Ask), cite Search Volume & CPC, and explain what Google AI Overviews, Google Maps / Local Pack, and AI assistants currently steer buyers toward.
+2. Competitor Strength & Market Concentration — identify who dominates Paid Ads and Page 1 Organic (Domain Authority & estimated traffic), call out whether outdated "Mom & Pop" sites (DR <= 25) already rank on Page 1 (strong signal that a curated directory can rank!), estimate competitive crowding (low/moderate/high), and note major non-SEO incumbents discovered via Live Web Research.
+3. Over-Served vs. Under-Served Diagnosis — weigh paid ad density, Local Pack / Maps dominance, forum/DIY presence on Page 1, low-DR (<= 25) sites, AI Overview behavior, and verbatim 1-star & 2-star competitor complaints to diagnose one exact state in "market_service_snapshot.service_balance":
+   - "under_served": Clear demand, but Page 1 and AI answers fall back to forums, outdated low-DR sites, spreadsheets, or generic DIY advice.
    - "split_market": Big enterprise suites crowd broad terms/ads, but small/niche buyers are priced out or ignored.
    - "over_served": Many mature, affordable, purpose-built competitors fill Paid Ads, Organic Page 1, and AI answers.
-   - "ai_commoditized_or_low_demand": Google AI Overviews / free AI already solve the task directly, or search demand is near zero.
+   - "ai_commoditized_or_low_demand": Google AI Overviews / Google Maps / free AI already solve the task directly, or search demand is near zero.
    Emit a Red Flag if the market is "over_served" without dramatic differentiation OR "ai_commoditized_or_low_demand".
-4. Your Standout Advantage — isolate ONE concrete area where this concept is 10x faster, cheaper, or easier for the under-served segment.`;
+4. Your Standout Advantage — isolate ONE concrete area where this concept is 10x faster, cheaper, or easier for the under-served segment.${
+        archetype === "marketplace_directory"
+          ? `\n   DIRECTORY-SPECIFIC MOAT CHECK ("SWEATY DATA"): Generic name/address/hours directories get crushed by Google Maps and AI Overviews. Explicitly define 5–7 concrete physical-world or domain-specific "sweaty data" filter attributes that Google Maps and generic directories miss, proving why visitors will click through and linger on your hub.`
+          : ""
+      }`;
 
     case 5:
       return `PILLAR 5 — FINANCIAL VIABILITY, MONETIZATION LIKELIHOOD & BUILD APPROACH:
-1. Market Price Anchors, Who Holds the Budget & Cost of Doing Nothing (verify live competitor pricing, affiliate commission rates, ad RPMs, or lead prices via Google Search and commercial Cost Per Click (CPC) via DataForSEO).
+1. Market Price Anchors, Who Holds the Budget & Cost of Doing Nothing (verify live competitor pricing, affiliate commission rates, ad RPMs, digital guide prices, or lead prices via Google Search and US search volume / CPC via DataForSEO).
 2. Monetization Likelihood Assessment (REQUIRED in "monetization_likelihood"):
    - Advise candidly on how likely this concept is to hit its realistic monthly revenue target (e.g., $500–$2,000/mo for solo directory/cashflow plays or higher for B2B/SaaS).
-   - If the archetype is "marketplace_directory" OR the concept brief mentions ads, affiliates, or lead generation, you MUST explicitly evaluate all three directory streams in "monetization_likelihood.channels":
-     * "display_ads": Monthly traffic needed at realistic niche RPMs (e.g., $10–$30 RPM) AND whether sensitive/YMYL topics (such as grief, medical, or euthanasia) risk ad-network disapproval or low fill rates.
-     * "affiliate": Specific relevant affiliate partner categories/programs, realistic commission/EPC math, and whether visitor intent actually converts to outbound purchases.
-     * "lead_gen_listings": Whether local or vertical providers have high enough LTV to pay per lead ($20–$150+) or for featured directory listings ($49–$199/mo), and whether inquiries can be captured without cold outbound sales.
-   - For non-directory archetypes (SaaS, agency, info, ops), evaluate "direct_checkout" plus any applicable secondary stream ("affiliate", "lead_gen_listings", or "display_ads").
-   - Emit a Red Flag (warning or fatal) if traffic math, ad-network sensitivity, thin affiliate commissions, or weak provider willingness-to-pay makes the stated monetization model unlikely to succeed.
+   - CRITICAL RULES FOR DIRECTORY / TRAFFIC / GUIDE ECONOMICS:
+     * "$0.00 CPC REALITY CHECK": Do NOT penalize $0.00 or low head-keyword CPC for Game 1 traffic, adjacent-affiliate, or digital-guide directories (e.g., battlefields, trails, hobby hubs). Low head-term CPC simply confirms monetization comes from RPM, adjacent purchases, or insider digital guides rather than B2B ad bids.
+     * "CONDITIONAL SUB-10K VOLUME RULE": Do NOT blanket-ban sub-10k monthly search niches!
+       - If the plan relies PRIMARILY on Display Ads (pure Game 1), sub-10k aggregate US monthly volume IS a Red Flag (typically caps under $200/mo and misses Journey by Mediavine's ~10k-session threshold) — though note DataForSEO can under-report fragmented long-tail city/county/site clusters.
+       - If the plan leads with a Digital Guide / Insider Cheat Sheet ($9–$39), Lead Gen / Featured Listings (Game 2), or High-AOV Adjacent Affiliates, evaluate on **revenue per 1,000 visitors** (e.g., 2,000–3,000 high-intent visitors at 1.5%–2.5% on a $19–$29 guide = $600–$1,800/mo) and treat sub-10k + low competition as a potential sweet spot!
+   - Classify "monetization_play" as one of: "game_1_traffic" (high-volume Ads + Adjacent Affiliates), "game_2_leadgen" (urgent local Lead Gen / Featured Listings), "digital_guide_led" (directory/content traffic funneling into a $9–$39 insider PDF guide or toolkit), "hybrid" (multi-stream stack), or "direct_product" (SaaS/agency/course).
+   - If the archetype is "marketplace_directory" OR the concept brief mentions ads, affiliates, digital guides, or lead generation, evaluate ALL FOUR directory/content streams in "monetization_likelihood.channels":
+     * "display_ads": Monthly US traffic required at realistic niche RPMs ($15–$40+ Tier-1 US RPM; Journey by Mediavine at ~10k sessions/mo vs. Mediavine/Raptive at 50k+) AND sensitive-topic/YMYL ad-network limits (grief, medical, euthanasia).
+     * "affiliate": Adjacent purchases visitors make around the free listing (e.g., lodging/VRBO/Booking, Viator tours, genealogy subscriptions, memorial/end-of-life products, specialty gear), realistic commission rates, and conversion intent.
+     * "digital_guide": "Product-Distribution Fit" $9–$39 pre-visit PDF guide, insider checklist, or curated data pack solving an acute decision bottleneck (high margin ~95%; viable even at 1,500–5,000 monthly visitors).
+     * "lead_gen_listings": Local/vertical provider LTV and willingness to pay per lead ($25–$100+) or for featured placement ($49–$199/mo) without cold outbound sales.
+   - For non-directory archetypes (SaaS, agency, info, ops), evaluate "direct_checkout" plus any applicable secondary stream ("digital_guide", "affiliate", "lead_gen_listings", or "display_ads").
+   - Emit a Red Flag (warning or fatal) if the stated primary monetization model fails its math (e.g., display-ad-dependent plan with sub-10k traffic, ad-network sensitive-topic ban without a stronger non-ad lead model, or thin affiliate/provider payouts).
 3. Profit & Cost Breakdown (gross margin realism, payback against Customer Acquisition Cost (CAC), pricing traps).
 4. Build vs. Plug-In Approach (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
 
@@ -597,7 +647,15 @@ Produce 4 crisp plain-English sections in "key_findings":
       return `PILLAR 6 — CUSTOMER GROWTH, RETENTION & PLATFORM RISK:
 1. Low-CAC (Customer Acquisition Cost) Channels (automated SEO pages, B2B partner networks, AI search visibility, warm network — strictly cross-checked against Founder Sales Willingness!).
 2. Why Customers Keep Using It (Retention) (recurring workflows, daily/weekly digests, switching friction).
-3. Third-Party API & Platform Dependency Audit (existential API cliffs, HIPAA/compliance gates, Google/EHR/AI provider lock-in, and concrete ways to reduce risk).`;
+3. Third-Party API & Platform Dependency Audit (existential API cliffs, HIPAA/compliance gates, Google/EHR/AI provider lock-in, and concrete ways to reduce risk).${
+        archetype === "marketplace_directory"
+          ? `\n4. DIRECTORY-SPECIFIC DISTRIBUTION & PASSIVITY CHECK:
+   - Evaluate Google Maps / Local Pack & AI Overview zero-click risk on head queries.
+   - Recommend Static Pillar-Page hubs (/state/ or /city/ consolidating local listings for scroll depth, ad viewability, and ItemList/FAQPage JSON-LD schema) over thin 1-listing pages.
+   - Assess Linkability honestly: do listed entities actually have websites so Automated Badging (BaaS / "Top Rated" embed badges) can earn passive backlinks, or are they unmanned public sites requiring Reddit/Facebook community launches instead?
+   - Keep maintenance 90%+ passive (automated local digest or digital-guide lead magnet instead of a high-labor weekly newsletter).`
+          : ""
+      }`;
 
     case 7:
     default:
@@ -609,7 +667,11 @@ You are given the complete carry-forward record of Pillars 1–6, INCLUDING the 
 - DO explicitly test the founder's overrides, dismissed flags, and founder-asserted assumptions inside the 18-Month Failure Risk Audit ("from_founder_override": true) so high conviction gets paired with concrete real-world verification.
 Return:
 - "pre_mortem": Top 3–5 ranked failure risks over the next 18 months.
-- "smoke_test_plan": Concrete 14-day pre-build real-world test plan (3–4 phases with exact pass metrics & kill signals).
+- "smoke_test_plan": Concrete 14-day pre-build real-world test plan (3–4 phases with exact pass metrics & kill signals).${
+        archetype === "marketplace_directory"
+          ? ` For this directory concept, scope the 14-day plan as a 1-state or 1-region Minimum Viable Directory (MVD) with 100–300 listings enriched with 5–7 sweaty-data attributes, Day-1 contextual affiliate links and/or a $9–$29 digital guide offer, Google Search Console impression milestones, and a reminder to cross-check full keyword-cluster SEO difficulty in Directory Scout before scaling nationwide.`
+          : ""
+      }
 - "pivot_suggestions": 1–3 concrete alternative directions if the current angle stalls.
 - "recommended_verdict_rationale": Objective reasoning for GO / PIVOT / NO-GO.`;
   }
@@ -636,7 +698,15 @@ export async function runPillarEvaluation(params: {
 
   const offline = await getOfflineDemoMode();
   const useOffline = offline || !isGeminiConfigured();
-  const profile = await getFounderProfileById(concept.brief.founder_profile_id);
+  const [profile, fileSearchConfig] = await Promise.all([
+    getFounderProfileById(concept.brief.founder_profile_id),
+    getFileSearchConfig(),
+  ]);
+  const useDirectoryFileSearch =
+    !useOffline &&
+    concept.businessArchetype === "marketplace_directory" &&
+    Boolean(fileSearchConfig.storeName.trim()) &&
+    fileSearchConfig.useInDirectoryPillars;
 
   const founderContext =
     params.founderContextInput !== undefined
@@ -735,10 +805,14 @@ export async function runPillarEvaluation(params: {
             adDomains.length > 0 ? ` (${adDomains.join(", ")})` : ""
           } · Google AI Overview: ${
             landscape.metrics.hasAiOverview ? "Yes" : "No"
+          } · Google Maps / Local Pack: ${
+            landscape.metrics.hasLocalPack ? "Yes" : "No"
           } · Page 1 Forums/Discussions: ${
             landscape.metrics.forumResultCount
           } · High-Authority sites (DR 50+): ${
             landscape.metrics.highAuthorityCount
+          } · Mom & Pop / Low-DR sites (DR <= 25): ${
+            landscape.metrics.momAndPopCount
           } · Small/Niche sites (DR <35): ${
             landscape.metrics.nicheSiteCount
           }${
@@ -753,8 +827,10 @@ export async function runPillarEvaluation(params: {
             signal_kind: "serp_snapshot",
             paid_ad_count: landscape.metrics.paidAdCount,
             has_ai_overview: landscape.metrics.hasAiOverview,
+            has_local_pack: landscape.metrics.hasLocalPack,
             forum_count: landscape.metrics.forumResultCount,
             high_authority_count: landscape.metrics.highAuthorityCount,
+            mom_and_pop_count: landscape.metrics.momAndPopCount,
             niche_site_count: landscape.metrics.nicheSiteCount,
             cached: serpRes.fromCache,
           },
@@ -928,6 +1004,8 @@ export async function runPillarEvaluation(params: {
         "intent": "problem_workaround" | "solution_shopping" | "alternative_switching",
         "paid_ad_count": 0,
         "has_ai_overview": true | false,
+        "has_local_pack": true | false,
+        "low_dr_count": 0,
         "forum_count": 0,
         "dominant_result_type": "Short 2-5 word summary of Page 1 (e.g., Reddit & DIY Workarounds, Enterprise EHR Suites)"
       }
@@ -941,17 +1019,18 @@ export async function runPillarEvaluation(params: {
         ? `,
   "monetization_likelihood": {
     "overall_likelihood": "high" | "medium" | "low",
-    "overall_label": "Plain-English monetization verdict (e.g., High Likelihood — Multi-Stream Path to $500-$2,000/mo, Moderate — Needs Lead-Gen Over Display Ads, Low — Traffic & Payout Math Falls Short)",
+    "overall_label": "Plain-English monetization verdict (e.g., High Likelihood — Multi-Stream Path to $500-$2,000/mo, High — Ideal Sub-10k Digital Guide + Lead-Gen Niche, Moderate — Needs Digital Guide Over Display Ads)",
+    "monetization_play": "game_1_traffic" | "game_2_leadgen" | "digital_guide_led" | "hybrid" | "direct_product",
     "recommended_primary_model": "Single best primary revenue stream to lead with",
-    "summary": "1-2 plain-English sentences advising on overall monetization likelihood and what revenue mix is most realistic",
+    "summary": "1-2 plain-English sentences advising on overall monetization likelihood, whether this is Game 1 / Game 2 / Digital-Guide-Led / Hybrid, and what revenue mix is most realistic",
     "channels": [
       {
-        "channel": "display_ads" | "affiliate" | "lead_gen_listings" | "direct_checkout",
-        "label": "Plain-English channel name (e.g., Display Ads, Affiliate Partnerships, Lead Gen & Featured Listings)",
+        "channel": "display_ads" | "affiliate" | "lead_gen_listings" | "digital_guide" | "direct_checkout",
+        "label": "Plain-English channel name (e.g., Display Ads, Adjacent Affiliates, Digital Guide / Cheat Sheet ($9-$39), Lead Gen & Featured Listings)",
         "likelihood": "high" | "medium" | "low",
-        "estimated_monthly_potential": "Realistic monthly range with volume assumption (e.g., '$400-$1,200/mo at 25k-45k visits/mo' or '$600-$1,800/mo from 15-30 vet leads')",
-        "rationale": "1-2 concrete sentences explaining traffic/RPM, affiliate partner availability/commission, or provider lead-value math",
-        "key_blocker": "Main real-world obstacle (e.g., ad-network sensitive-content policy, Mediavine traffic minimum, or low affiliate AOV)"
+        "estimated_monthly_potential": "Realistic monthly range with volume/conversion assumption (e.g., '$600-$1,500/mo at 2% on a $19 guide with 2.5k visitors' or '$400-$1,200/mo at 25k-45k US visits/mo')",
+        "rationale": "1-2 concrete sentences explaining traffic/RPM, adjacent affiliate conversion, digital-guide decision bottleneck, or provider lead-value math",
+        "key_blocker": "Main real-world obstacle (e.g., sub-10k traffic for Mediavine Journey, sensitive-content ad limits, or proving guide willingness to pay)"
       }
     ]
   }`
@@ -964,7 +1043,13 @@ CORE RULES:
 3. SEPARATE EXTERNAL EVIDENCE FROM FOUNDER JUDGMENT: Respect and engage directly with the founder's pre-run hypothesis, manual field notes, and carry-forward decisions—while clearly tagging each finding section as "external_evidence", "founder_assumption", or "mixed".
 4. DIRECT, CRISP WRITING: Concrete specifics, active voice, zero hype or AI filler.
 
-${pillarGuidance}
+${pillarGuidance}${
+      useDirectoryFileSearch
+        ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+            fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+          }"):\nUse the file_search tool to cross-check this directory concept against the founder's Niche Directory Playbook criteria, traffic/monetization benchmarks, and pitfalls.`
+        : ""
+    }
 
 Return ONLY valid JSON with this exact schema:
 {
@@ -1036,7 +1121,7 @@ ${JSON.stringify(collectedEvidence.slice(0, evidencePromptLimit), null, 2)}
 COLLECTOR WARNINGS:
 ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
 
-    const { data, citations } = await generateStructuredJson<{
+    const { data, citations, fileCitations } = await generateStructuredJson<{
       ai_score: number;
       synthesis: PillarSynthesis | Pillar7Synthesis;
       red_flags?: { title: string; detail: string; severity: "warning" | "fatal" }[];
@@ -1055,6 +1140,9 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
       systemInstruction,
       prompt,
       useGoogleSearch: def.usesGeminiGrounding,
+      fileSearchStoreNames: useDirectoryFileSearch
+        ? [fileSearchConfig.storeName]
+        : undefined,
     });
 
     aiScore = Math.max(0, Math.min(100, Math.round(Number(data.ai_score ?? 50))));
@@ -1123,6 +1211,21 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
       });
     }
     collectedEvidence.push(...citations);
+    for (const fc of fileCitations) {
+      collectedEvidence.push({
+        id: `gem-kb-${crypto.randomUUID().slice(0, 8)}`,
+        quote_or_fact: fc.pageNumber
+          ? `Directory Playbook source referenced: ${fc.fileName} (p. ${fc.pageNumber})`
+          : `Directory Playbook source referenced: ${fc.fileName}`,
+        source_type: "notebook_playbook",
+        source_label: fc.fileName,
+        metadata: {
+          page_number: fc.pageNumber ?? null,
+          document_uri: fc.documentUri ?? null,
+        },
+        created_at: nowIso,
+      });
+    }
   }
 
   // Add collector warnings as visible data gaps if any API failed cleanly
@@ -1183,6 +1286,12 @@ export async function runPillarChallengerChat(params: {
     (p) => p.pillarNumber === params.pillarNumber
   );
   const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
+  const fileSearchConfig = await getFileSearchConfig();
+  const useDirectoryFileSearch =
+    !offline &&
+    params.concept.businessArchetype === "marketplace_directory" &&
+    Boolean(fileSearchConfig.storeName.trim()) &&
+    fileSearchConfig.useInDirectoryPillars;
 
   if (offline) {
     return `[Offline Demo Devil's Advocate — Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}]\n\nYou asked: "${params.userMessage}"\n\nPoint to consider: Separate what is proven by external buyer behavior from what relies on founder optimism. If you have private customer knowledge that addresses a red flag here, log it via "+ Add Founder Field Note" or mark the flag Mitigated with your 1-line rationale so Pillar 7's Failure Risk Audit can design a crisp 14-day test for it.`;
@@ -1219,5 +1328,8 @@ ${JSON.stringify(
     systemInstruction,
     history: params.history,
     userMessage: params.userMessage,
+    fileSearchStoreNames: useDirectoryFileSearch
+      ? [fileSearchConfig.storeName]
+      : undefined,
   });
 }

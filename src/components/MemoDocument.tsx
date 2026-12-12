@@ -8,7 +8,19 @@ import {
 } from "lucide-react";
 import type { HydratedConcept } from "@/lib/concepts";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
-import type { Pillar7Synthesis, VerdictValue } from "@/lib/types";
+import type {
+  MonetizationPlayMode,
+  Pillar7Synthesis,
+  VerdictValue,
+} from "@/lib/types";
+
+const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
+  game_1_traffic: "Game 1 — Traffic & Ads",
+  game_2_leadgen: "Game 2 — Lead-Gen & Listings",
+  digital_guide_led: "Digital-Guide-Led",
+  hybrid: "Hybrid Stack",
+  direct_product: "Direct Product",
+};
 
 interface MemoDocumentProps {
   concept: HydratedConcept;
@@ -393,8 +405,14 @@ export function MemoDocument({
                                 <li key={qIdx}>
                                   • &ldquo;{q.query}&rdquo; — {q.paid_ad_count}{" "}
                                   ads · AI Overview:{" "}
-                                  {q.has_ai_overview ? "Yes" : "No"} ·{" "}
-                                  {q.forum_count} forums (
+                                  {q.has_ai_overview ? "Yes" : "No"}
+                                  {typeof q.has_local_pack === "boolean"
+                                    ? ` · Maps Pack: ${q.has_local_pack ? "Yes" : "No"}`
+                                    : ""}
+                                  {typeof q.low_dr_count === "number"
+                                    ? ` · Low-DR ≤25: ${q.low_dr_count}`
+                                    : ""}{" "}
+                                  · {q.forum_count} forums (
                                   {q.dominant_result_type})
                                 </li>
                               )
@@ -414,6 +432,17 @@ export function MemoDocument({
                           <span className="rounded-full border border-emerald-300 bg-white px-2 py-0.5 font-semibold text-emerald-900">
                             {p.synthesis.monetization_likelihood.overall_label}
                           </span>
+                          {p.synthesis.monetization_likelihood
+                            .monetization_play && (
+                            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-900">
+                              {PLAY_MODE_LABELS[
+                                p.synthesis.monetization_likelihood
+                                  .monetization_play
+                              ] ??
+                                p.synthesis.monetization_likelihood
+                                  .monetization_play}
+                            </span>
+                          )}
                           <span className="text-slate-600">
                             · Lead Model:{" "}
                             <strong>

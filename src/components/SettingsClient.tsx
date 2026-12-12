@@ -1,20 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Database,
   FileText,
+  FolderUp,
+  Loader2,
+  Plus,
+  RefreshCw,
   Save,
   ShieldAlert,
+  Terminal,
   Trash2,
   Unplug,
   UserCircle2,
 } from "lucide-react";
 import { PILLAR_TITLES } from "@/lib/pillars/definitions";
-import type { FounderProfile, ScorecardWeights } from "@/lib/types";
+import type {
+  FileSearchConfig,
+  FounderProfile,
+  ScorecardWeights,
+} from "@/lib/types";
 
 interface SettingsPayload {
   founderProfile: FounderProfile;
@@ -25,6 +35,7 @@ interface SettingsPayload {
   defaultWeights: ScorecardWeights;
   googleDriveConnected: boolean;
   googleDriveFolderId: string;
+  fileSearchConfig: FileSearchConfig;
   envStatus: {
     geminiConfigured: boolean;
     dataforseoConfigured: boolean;
@@ -45,6 +56,30 @@ interface SettingsClientProps {
   driveConnectedBanner?: boolean;
   driveErrorBanner?: string | null;
   googleRedirectUri: string;
+}
+
+interface FileSearchStoreItem {
+  name: string;
+  displayName: string;
+  activeDocumentsCount: number;
+  pendingDocumentsCount: number;
+  failedDocumentsCount: number;
+  sizeBytes: number;
+}
+
+interface FileSearchDocItem {
+  name: string;
+  displayName: string;
+  mimeType: string;
+  sizeBytes: number;
+  state: string;
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export function SettingsClient({
@@ -68,10 +103,49 @@ export function SettingsClient({
   const [driveConnected, setDriveConnected] = useState<boolean>(
     initialData.googleDriveConnected
   );
+  const [fileSearchConfig, setFileSearchConfig] = useState<FileSearchConfig>(
+    initialData.fileSearchConfig
+  );
+  const [fsStores, setFsStores] = useState<FileSearchStoreItem[]>([]);
+  const [fsActiveStore, setFsActiveStore] =
+    useState<FileSearchStoreItem | null>(null);
+  const [fsDocs, setFsDocs] = useState<FileSearchDocItem[]>([]);
+  const [fsDocsExpanded, setFsDocsExpanded] = useState(false);
+  const [fsLoading, setFsLoading] = useState(false);
+  const [fsUploading, setFsUploading] = useState(false);
+  const [newStoreName, setNewStoreName] = useState("Niche Directory Playbook");
   const [cacheStats, setCacheStats] = useState(initialData.cacheStats);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(driveErrorBanner || null);
+
+  async function refreshFileSearchStatus(includeDocs = fsDocsExpanded) {
+    if (!initialData.envStatus.geminiConfigured) return;
+    setFsLoading(true);
+    try {
+      const res = await fetch(
+        `/api/integrations/file-search${includeDocs ? "?includeDocs=1" : ""}`
+      );
+      const json = await res.json();
+      if (res.ok) {
+        if (json.config) setFileSearchConfig(json.config);
+        setFsStores(json.stores ?? []);
+        setFsActiveStore(json.activeStore ?? null);
+        if (includeDocs) {
+          setFsDocs(json.documents ?? []);
+        }
+      }
+    } catch {
+      // ignore initial background status errors
+    } finally {
+      setFsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshFileSearchStatus(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const weightTotal =
     weights[1] + weights[2] + weights[3] + weights[4] + weights[5] + weights[6];
@@ -89,12 +163,16 @@ export function SettingsClient({
           offlineDemoMode: offlineMode,
           defaultWeights: weights,
           googleDriveFolderId: folderId,
+          fileSearchConfig,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Save failed");
       setWeights(json.defaultWeights);
       setCacheStats(json.cacheStats);
+      if (json.fileSearchConfig) {
+        setFileSearchConfig(json.fileSearchConfig);
+      }
       setMessage("Settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
@@ -124,6 +202,149 @@ export function SettingsClient({
     if (res.ok) {
       setDriveConnected(false);
       setMessage("Disconnected Google Drive.");
+    }
+  }
+
+  async function handleCreateFileSearchStore() {
+    setFsLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/integrations/file-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_store",
+          displayName: newStoreName.trim() || "Niche Directory Playbook",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to create store.");
+      if (json.config) setFileSearchConfig(json.config);
+      if (json.stores) setFsStores(json.stores);
+      setFsActiveStore(json.activeStore ?? null);
+      setFsDocs([]);
+      setMessage(
+        `Created and connected File Search Store "${json.activeStore?.displayName ?? newStoreName}".`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to create store."
+      );
+    } finally {
+      setFsLoading(false);
+    }
+  }
+
+  async function handleSelectFileSearchStore(storeName: string) {
+    if (!storeName) {
+      const res = await fetch("/api/integrations/file-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "disconnect_store" }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        if (json.config) setFileSearchConfig(json.config);
+        setFsActiveStore(null);
+        setFsDocs([]);
+        setMessage("Disconnected File Search Store from Concept Validator.");
+      }
+      return;
+    }
+
+    setFsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/integrations/file-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "select_store", storeName }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to select store.");
+      if (json.config) setFileSearchConfig(json.config);
+      setFsActiveStore(json.activeStore ?? null);
+      setFsDocs(json.documents ?? []);
+      setMessage(
+        `Connected File Search Store "${json.activeStore?.displayName ?? storeName}".`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to select store."
+      );
+    } finally {
+      setFsLoading(false);
+    }
+  }
+
+  async function handleUploadPlaybookFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    if (!fileSearchConfig.storeName) {
+      setError("Create or select a File Search Store first.");
+      return;
+    }
+
+    setFsUploading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.set("storeName", fileSearchConfig.storeName);
+      for (const file of Array.from(fileList)) {
+        formData.append("files", file);
+      }
+
+      const res = await fetch("/api/integrations/file-search", {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Upload failed.");
+
+      if (json.activeStore) setFsActiveStore(json.activeStore);
+      if (json.documents) setFsDocs(json.documents);
+
+      const uploadedCount = (json.uploaded ?? []).length;
+      const failedList = (json.failed ?? []) as {
+        fileName: string;
+        error: string;
+      }[];
+      if (failedList.length > 0) {
+        setError(
+          `${uploadedCount} uploaded, ${failedList.length} failed (${failedList[0].fileName}: ${failedList[0].error}).`
+        );
+      } else {
+        setMessage(
+          `Uploaded ${uploadedCount} file${uploadedCount === 1 ? "" : "s"} to "${fileSearchConfig.storeDisplayName || "File Search Store"}".`
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setFsUploading(false);
+    }
+  }
+
+  async function handleDeletePlaybookDoc(documentName: string) {
+    setFsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/integrations/file-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_document", documentName }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to remove document.");
+      setFsActiveStore(json.activeStore ?? null);
+      setFsDocs(json.documents ?? []);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to remove document."
+      );
+    } finally {
+      setFsLoading(false);
     }
   }
 
@@ -445,6 +666,306 @@ export function SettingsClient({
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
+      </section>
+
+      {/* Section 4: Directory Knowledge Base (Gemini File Search) */}
+      <section
+        id="directory-kb"
+        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <BookOpen className="h-4 w-4 text-indigo-700" />
+              4. Directory Knowledge Base (Gemini File Search)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Connect a Gemini File Search Store holding your exported Gemini
+              Notebook sources or Briefing Docs so Niche Directory Discovery
+              (and optionally Directory Pillar runs) can query them with
+              citations.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void refreshFileSearchStatus(true)}
+            disabled={fsLoading || !initialData.envStatus.geminiConfigured}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${fsLoading ? "animate-spin" : ""}`}
+            />
+            Refresh Store
+          </button>
+        </div>
+
+        {!initialData.envStatus.geminiConfigured ? (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+            Configure <code className="font-mono font-semibold">GEMINI_API_KEY</code>{" "}
+            first to create and query Gemini File Search Stores.
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {/* Select or Create Store */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Active File Search Store
+                </label>
+                <select
+                  value={fileSearchConfig.storeName}
+                  onChange={(e) =>
+                    void handleSelectFileSearchStore(e.target.value)
+                  }
+                  disabled={fsLoading}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="">(None connected)</option>
+                  {fsStores.map((s) => (
+                    <option key={s.name} value={s.name}>
+                      {s.displayName} ({s.activeDocumentsCount} docs)
+                    </option>
+                  ))}
+                  {fileSearchConfig.storeName &&
+                    !fsStores.some(
+                      (s) => s.name === fileSearchConfig.storeName
+                    ) && (
+                      <option value={fileSearchConfig.storeName}>
+                        {fileSearchConfig.storeDisplayName ||
+                          fileSearchConfig.storeName}
+                      </option>
+                    )}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Or Create New Store
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newStoreName}
+                    onChange={(e) => setNewStoreName(e.target.value)}
+                    placeholder="Niche Directory Playbook"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateFileSearchStore()}
+                    disabled={fsLoading}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Create
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Store Summary & Upload */}
+            {fileSearchConfig.storeName && (
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-indigo-950">
+                      {fsActiveStore?.displayName ||
+                        fileSearchConfig.storeDisplayName ||
+                        "Connected Store"}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[11px] text-indigo-800">
+                      {fileSearchConfig.storeName}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-emerald-800 ring-1 ring-emerald-200">
+                      {fsActiveStore?.activeDocumentsCount ?? 0} active
+                    </span>
+                    {(fsActiveStore?.pendingDocumentsCount ?? 0) > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">
+                        {fsActiveStore?.pendingDocumentsCount} indexing
+                      </span>
+                    )}
+                    {(fsActiveStore?.failedDocumentsCount ?? 0) > 0 && (
+                      <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-red-800">
+                        {fsActiveStore?.failedDocumentsCount} failed
+                      </span>
+                    )}
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200">
+                      {formatBytes(fsActiveStore?.sizeBytes ?? 0)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Browser Upload */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-indigo-200/70 pt-3">
+                  <div>
+                    <div className="font-semibold text-slate-900">
+                      Upload Briefing Docs or Source Files
+                    </div>
+                    <div className="text-[11px] text-slate-600">
+                      Supports <code>.md</code>, <code>.txt</code>,{" "}
+                      <code>.pdf</code>, <code>.docx</code>, <code>.csv</code>,{" "}
+                      <code>.json</code>. Best for small batches (&lt;4 MB total
+                      per upload).
+                    </div>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-50">
+                    {fsUploading ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Uploading &amp; Indexing...
+                      </>
+                    ) : (
+                      <>
+                        <FolderUp className="h-3.5 w-3.5" />
+                        Upload Files
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      multiple
+                      disabled={fsUploading}
+                      accept=".pdf,.md,.markdown,.txt,.docx,.doc,.csv,.json,.html,.htm"
+                      onChange={(e) => {
+                        void handleUploadPlaybookFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+
+                {/* Expandable Doc List */}
+                <div className="mt-3 border-t border-indigo-200/70 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !fsDocsExpanded;
+                      setFsDocsExpanded(next);
+                      if (next) void refreshFileSearchStatus(true);
+                    }}
+                    className="text-[11px] font-semibold text-indigo-800 hover:underline"
+                  >
+                    {fsDocsExpanded
+                      ? "Hide indexed documents"
+                      : "Inspect indexed documents"}
+                  </button>
+
+                  {fsDocsExpanded && (
+                    <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-md border border-indigo-200/80 bg-white p-2">
+                      {fsDocs.length === 0 ? (
+                        <div className="py-2 text-center text-[11px] text-slate-500">
+                          No documents indexed in this store yet.
+                        </div>
+                      ) : (
+                        fsDocs.map((doc) => (
+                          <div
+                            key={doc.name}
+                            className="flex items-center justify-between gap-2 rounded px-2 py-1 text-[11px] hover:bg-slate-50"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="truncate font-medium text-slate-800">
+                                {doc.displayName}
+                              </span>
+                              <span className="ml-2 text-slate-400">
+                                {formatBytes(doc.sizeBytes)} ·{" "}
+                                {doc.state.replace("STATE_", "")}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDeletePlaybookDoc(doc.name)
+                              }
+                              title="Delete document from store"
+                              className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Usage Toggles */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={fileSearchConfig.useInDirectoryDiscovery}
+                  onChange={(e) =>
+                    setFileSearchConfig({
+                      ...fileSearchConfig,
+                      useInDirectoryDiscovery: e.target.checked,
+                    })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-700"
+                />
+                <div>
+                  <div className="font-semibold text-slate-900">
+                    Use in Niche Directory Discovery
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Auto-attach File Search when running Discovery with the
+                    Niche Directory angle.
+                  </div>
+                </div>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={fileSearchConfig.useInDirectoryPillars}
+                  onChange={(e) =>
+                    setFileSearchConfig({
+                      ...fileSearchConfig,
+                      useInDirectoryPillars: e.target.checked,
+                    })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-700"
+                />
+                <div>
+                  <div className="font-semibold text-slate-900">
+                    Use in Directory Pillar Runs &amp; Challenger
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Optional: also query this store during Pillars 1–7 and
+                    Devil&apos;s Advocate chat for{" "}
+                    <code>marketplace_directory</code> concepts.
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            {/* Bulk CLI Sync Instructions for 145+ Sources */}
+            <div className="rounded-lg border border-slate-200 bg-slate-900 p-3.5 text-xs text-slate-100">
+              <div className="flex items-center gap-1.5 font-semibold text-white">
+                <Terminal className="h-3.5 w-3.5 text-indigo-400" />
+                Bulk Sync for 145+ Sources (Local CLI Script)
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                Export or place your Gemini Notebook sources (PDF, Markdown,
+                TXT, DOCX, or Briefing Docs) into a local folder, then run this
+                idempotent sync script to upload and index all files in batches
+                without hitting browser/Vercel upload limits:
+              </p>
+              <pre className="mt-2 overflow-x-auto rounded bg-slate-950 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                {`npm run playbook:sync -- --dir "C:\\path\\to\\notebook-sources"`}
+              </pre>
+              <p className="mt-1.5 text-[11px] text-slate-400">
+                Add <code>--dry-run</code> to preview skipped/queued files, or{" "}
+                <code>--create &quot;Niche Directory Playbook&quot;</code> if
+                you haven&apos;t created a store yet.
+              </p>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

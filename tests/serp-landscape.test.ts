@@ -155,11 +155,49 @@ describe("extractSerpLandscapeFromRaw", () => {
     expect(landscape.metrics).toEqual({
       paidAdCount: 2,
       hasAiOverview: true,
+      hasLocalPack: false,
       forumResultCount: 2,
       highAuthorityCount: 2, // reddit (91) + webpt (72)
       nicheSiteCount: 1, // tiny-auth-app (18)
+      momAndPopCount: 1, // tiny-auth-app (DR 18 <= 25)
       uniqueOrganicDomains: 3,
     });
+  });
+
+  it("detects Google Maps Local Pack and counts DR <= 25 'Mom & Pop' Page 1 sites", () => {
+    const rawItems: RawDataForSeoSerpItem[] = [
+      { type: "local_pack" },
+      { type: "organic" },
+    ];
+    const organicRows: SerpDomainRow[] = [
+      {
+        position: 1,
+        domain: "old-local-directory.org",
+        url: "https://old-local-directory.org/",
+        title: "Old Local Directory",
+        description: "Curated local listings.",
+        domainRank: 25,
+        estimatedMonthlyVisits: 1800,
+      },
+      {
+        position: 2,
+        domain: "midsize-guide.com",
+        url: "https://midsize-guide.com/",
+        title: "Midsize Guide",
+        description: "Niche blog.",
+        domainRank: 26,
+        estimatedMonthlyVisits: 6500,
+      },
+    ];
+
+    const landscape = extractSerpLandscapeFromRaw(
+      "oregon hot springs map",
+      rawItems,
+      organicRows
+    );
+    expect(landscape.metrics.hasLocalPack).toBe(true);
+    expect(landscape.metrics.momAndPopCount).toBe(1);
+    expect(landscape.metrics.nicheSiteCount).toBe(2);
   });
 
   it("handles sparse SERPs with no AI Overview, no paid ads, and no optional blocks gracefully", () => {
@@ -173,9 +211,11 @@ describe("extractSerpLandscapeFromRaw", () => {
     expect(landscape.metrics).toEqual({
       paidAdCount: 0,
       hasAiOverview: false,
+      hasLocalPack: false,
       forumResultCount: 0,
       highAuthorityCount: 0,
       nicheSiteCount: 0,
+      momAndPopCount: 0,
       uniqueOrganicDomains: 0,
     });
   });

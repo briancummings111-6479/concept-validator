@@ -403,8 +403,11 @@ describe("Concept Discovery engine & lifecycle", () => {
 
     expect(capturedSystem).toContain("UNDERSERVED NICHE DIRECTORIES");
     expect(capturedSystem).toContain("Display Ads");
-    expect(capturedSystem).toContain("Affiliate Income");
+    expect(capturedSystem).toContain("Adjacent Affiliates");
+    expect(capturedSystem).toContain("Digital Guides & Insider Cheat Sheets");
     expect(capturedSystem).toContain("Lead Generation & Featured Listings");
+    expect(capturedSystem).toContain("CONDITIONAL SUB-10K VOLUME RULE");
+    expect(capturedSystem).toContain("Sweaty Data");
     expect(liveSession.ideas[0].business_archetype).toBe(
       "marketplace_directory"
     );

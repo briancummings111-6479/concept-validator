@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookOpen,
   Columns3,
   Compass,
   FolderKanban,
@@ -95,6 +96,18 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               >
                 <UserCircle2 className="h-4 w-4 shrink-0" />
                 <span>Profile</span>
+              </Link>
+              <Link
+                href="/manual"
+                title="User Manual & Validation Theory"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  pathname === "/manual"
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Manual</span>
               </Link>
               <Link
                 href="/settings"
@@ -255,6 +268,17 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
             >
               <Columns3 className="h-4 w-4 shrink-0" />
               Compare Concepts
+            </Link>
+            <Link
+              href="/manual"
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                pathname === "/manual"
+                  ? "bg-blue-50 text-blue-900"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <BookOpen className="h-4 w-4 shrink-0" />
+              User Manual
             </Link>
             <Link
               href="/settings"

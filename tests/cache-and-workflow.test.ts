@@ -267,8 +267,9 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
     const normalized = normalizeMonetizationLikelihoodSnapshot({
       overall_likelihood: "high",
       overall_label: "",
-      recommended_primary_model: "Lead Gen + Memorial Affiliates",
-      summary: "Strong multi-stream path to $1,000-$2,000/mo.",
+      monetization_play: "hybrid",
+      recommended_primary_model: "Digital Guide + Lead Gen + Memorial Affiliates",
+      summary: "Strong multi-stream path to $1,000-$2,000/mo even under 10k visits/mo.",
       channels: [
         {
           channel: "display_ads",
@@ -287,6 +288,14 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
           key_blocker: "Requires tasteful placement during grief journey.",
         },
         {
+          channel: "digital_guide",
+          label: "",
+          likelihood: "high",
+          estimated_monthly_potential: "$400-$900/mo",
+          rationale: "A $19 End-of-Life Quality-of-Life & Aftercare Checklist PDF converts at 2% even on sub-10k traffic.",
+          key_blocker: "Needs compassionate, vet-reviewed positioning.",
+        },
+        {
           channel: "lead_gen_listings",
           label: "Mobile End-of-Life Vet Leads",
           likelihood: "high",
@@ -299,8 +308,12 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
 
     expect(normalized).toBeDefined();
     expect(normalized!.overall_label).toContain("High Likelihood");
-    expect(normalized!.channels).toHaveLength(3);
+    expect(normalized!.monetization_play).toBe("hybrid");
+    expect(normalized!.channels).toHaveLength(4);
     expect(normalized!.channels[0].label).toBe("Display Ads (Monthly Traffic / RPM)");
-    expect(normalized!.channels[2].likelihood).toBe("high");
+    expect(normalized!.channels[2].label).toBe(
+      "Digital Guide / Insider Cheat Sheet ($9–$39)"
+    );
+    expect(normalized!.channels[3].likelihood).toBe("high");
   });
 });

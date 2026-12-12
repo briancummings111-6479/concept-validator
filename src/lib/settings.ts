@@ -4,12 +4,15 @@ import { ensureDbReady } from "@/db";
 import { appSettings } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "./crypto";
 import {
+  DEFAULT_DISCOVERY_PREFERENCES,
+  DEFAULT_FILE_SEARCH_CONFIG,
   DEFAULT_FOUNDER_PROFILE,
   DEFAULT_SCORECARD_WEIGHTS,
   type DiscoveredConceptIdea,
   type DiscoverySession,
   type DiscoveryStore,
   type DismissedDiscoveryIdea,
+  type FileSearchConfig,
   type FounderProfile,
   type FounderProfileStore,
   type SavedFounderProfile,
@@ -27,6 +30,7 @@ const KEYS = {
   DEFAULT_WEIGHTS: "default_weights",
   GDRIVE_REFRESH_TOKEN: "gdrive_refresh_token_enc",
   GDRIVE_FOLDER_ID: "gdrive_folder_id",
+  FILE_SEARCH_CONFIG: "gemini_file_search_config",
   DISCOVERY_SESSIONS: "concept_discovery_sessions",
   DISCOVERY_DISMISSED: "concept_discovery_dismissed",
 } as const;
@@ -485,6 +489,47 @@ export async function setGoogleDriveFolderId(folderId: string): Promise<string> 
   return trimmed;
 }
 
+export function sanitizeFileSearchConfig(
+  input: Partial<FileSearchConfig> | null | undefined
+): FileSearchConfig {
+  return {
+    storeName: String(input?.storeName ?? "").trim(),
+    storeDisplayName: String(input?.storeDisplayName ?? "").trim(),
+    useInDirectoryDiscovery:
+      typeof input?.useInDirectoryDiscovery === "boolean"
+        ? input.useInDirectoryDiscovery
+        : DEFAULT_FILE_SEARCH_CONFIG.useInDirectoryDiscovery,
+    useInDirectoryPillars:
+      typeof input?.useInDirectoryPillars === "boolean"
+        ? input.useInDirectoryPillars
+        : DEFAULT_FILE_SEARCH_CONFIG.useInDirectoryPillars,
+  };
+}
+
+export async function getFileSearchConfig(): Promise<FileSearchConfig> {
+  const row = await getRawSetting(KEYS.FILE_SEARCH_CONFIG);
+  if (!row) return { ...DEFAULT_FILE_SEARCH_CONFIG };
+  try {
+    return sanitizeFileSearchConfig(
+      JSON.parse(row.valueJson) as Partial<FileSearchConfig>
+    );
+  } catch {
+    return { ...DEFAULT_FILE_SEARCH_CONFIG };
+  }
+}
+
+export async function setFileSearchConfig(
+  input: Partial<FileSearchConfig>
+): Promise<FileSearchConfig> {
+  const existing = await getFileSearchConfig();
+  const next = sanitizeFileSearchConfig({
+    ...existing,
+    ...input,
+  });
+  await setRawSetting(KEYS.FILE_SEARCH_CONFIG, next, false);
+  return next;
+}
+
 export async function getDiscoveryStore(): Promise<DiscoveryStore> {
   const [sessionsRow, dismissedRow] = await Promise.all([
     getRawSetting(KEYS.DISCOVERY_SESSIONS),
@@ -665,6 +710,7 @@ export async function getAllSettingsSnapshot() {
     defaultWeights,
     driveToken,
     driveFolderId,
+    fileSearchConfig,
   ] = await Promise.all([
     getFounderProfilesState(),
     getMonthlySpendCapUsd(),
@@ -672,6 +718,7 @@ export async function getAllSettingsSnapshot() {
     getDefaultWeights(),
     getGoogleDriveRefreshToken(),
     getGoogleDriveFolderId(),
+    getFileSearchConfig(),
   ]);
 
   const activeProfile =
@@ -687,6 +734,7 @@ export async function getAllSettingsSnapshot() {
     defaultWeights,
     googleDriveConnected: Boolean(driveToken),
     googleDriveFolderId: driveFolderId,
+    fileSearchConfig,
     envStatus: {
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       dataforseoConfigured: Boolean(

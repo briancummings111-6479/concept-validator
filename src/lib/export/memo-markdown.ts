@@ -3,12 +3,21 @@ import type {
   ConceptBrief,
   DataGapItem,
   EvidenceItem,
+  MonetizationPlayMode,
   Pillar7Synthesis,
   PillarSynthesis,
   RedFlagItem,
 } from "@/lib/types";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type { BusinessArchetype } from "@/lib/types";
+
+const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
+  game_1_traffic: "Game 1 — Traffic & Ads",
+  game_2_leadgen: "Game 2 — Lead-Gen & Listings",
+  digital_guide_led: "Digital-Guide-Led",
+  hybrid: "Hybrid Stack",
+  direct_product: "Direct Product",
+};
 
 export interface MemoConceptData {
   id: string;
@@ -136,10 +145,18 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
         lines.push(`- **Google AI & AI Recommendations:** ${snap.ai_answer_summary}`);
         if (snap.queries_tested?.length) {
           for (const q of snap.queries_tested) {
+            const mapsPart =
+              typeof q.has_local_pack === "boolean"
+                ? ` · Maps Pack: ${q.has_local_pack ? "Yes" : "No"}`
+                : "";
+            const lowDrPart =
+              typeof q.low_dr_count === "number"
+                ? ` · Low-DR ≤25: ${q.low_dr_count}`
+                : "";
             lines.push(
               `- **Query "${q.query}":** ${q.paid_ad_count} Paid Ads · AI Overview: ${
                 q.has_ai_overview ? "Yes" : "No"
-              } · ${q.forum_count} Page 1 Forums · Mix: ${q.dominant_result_type}`
+              }${mapsPart}${lowDrPart} · ${q.forum_count} Page 1 Forums · Mix: ${q.dominant_result_type}`
             );
           }
         }
@@ -155,7 +172,11 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
         const ml = p.synthesis.monetization_likelihood;
         lines.push(`#### Monetization Likelihood Advisory`);
         lines.push(
-          `- **Overall Verdict:** ${ml.overall_label} (${ml.overall_likelihood.toUpperCase()})`
+          `- **Overall Verdict:** ${ml.overall_label} (${ml.overall_likelihood.toUpperCase()})${
+            ml.monetization_play
+              ? ` · **Play Mode:** ${PLAY_MODE_LABELS[ml.monetization_play] ?? ml.monetization_play}`
+              : ""
+          }`
         );
         lines.push(`- **Recommended Primary Model:** ${ml.recommended_primary_model}`);
         lines.push(`- **Summary:** ${ml.summary}`);

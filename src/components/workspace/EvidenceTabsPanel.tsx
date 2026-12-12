@@ -46,6 +46,10 @@ const SOURCE_BADGES: Record<
     label: "Live Web Research",
     cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
+  notebook_playbook: {
+    label: "Directory Playbook",
+    cls: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  },
 };
 
 export function EvidenceTabsPanel({
@@ -117,6 +121,16 @@ export function EvidenceTabsPanel({
         evidence.filter((e) => e.source_type === "gemini_web_grounding").length
       })`,
     },
+    ...(evidence.some((e) => e.source_type === "notebook_playbook")
+      ? [
+          {
+            key: "notebook_playbook" as const,
+            label: `Playbook (${
+              evidence.filter((e) => e.source_type === "notebook_playbook").length
+            })`,
+          },
+        ]
+      : []),
   ];
 
   return (

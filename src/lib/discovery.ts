@@ -10,6 +10,7 @@ import {
 } from "@/lib/discovery-options";
 import {
   getDiscoveryStore,
+  getFileSearchConfig,
   getFounderProfilesState,
   getOfflineDemoMode,
   saveDiscoverySession,
@@ -60,7 +61,7 @@ function formatSalesChannels(profile: FounderProfile): {
   };
 }
 
-function getStrategyInstructions(strategy: DiscoveryStrategyMode): string {
+export function getStrategyInstructions(strategy: DiscoveryStrategyMode): string {
   switch (strategy) {
     case "market_first":
       return `STRATEGY MODE: PAIN-FIRST MARKET GAPS
@@ -71,16 +72,21 @@ function getStrategyInstructions(strategy: DiscoveryStrategyMode): string {
 - Prioritize automated public-data monitoring, messy state/industry registry trackers, compliance/deadline alerts, spreadsheet/PDF diff utilities, or app-store plugins (Google Workspace, Chrome, Shopify, WordPress).
 - Focus on high-leverage asynchronous automation that runs reliably without live daytime support fires.`;
     case "niche_directory":
-      return `STRATEGY MODE: UNDERSERVED NICHE DIRECTORIES (ADS, AFFILIATE & LEAD-GEN)
-- Focus strictly on underserved vertical directories, searchable lookup hubs, and programmatic SEO guides realistic for $500–$2,000+/mo via one or more of:
-  1. Display Ads (RPM / monthly evergreen search visitors — be honest about traffic thresholds and flag YMYL or sensitive-topic ad-network restrictions),
-  2. Affiliate Income (high-intent outbound referrals to real affiliate categories such as travel/lodging, genealogy, specialty equipment, insurance, memorial/care products, or vertical software),
-  3. Lead Generation & Featured Listings (connecting urgent local/regional seekers with specialized providers who pay per inquiry or for featured placement).
+      return `STRATEGY MODE: UNDERSERVED NICHE DIRECTORIES (ADS, AFFILIATES, DIGITAL GUIDES & LEAD-GEN)
+- Focus strictly on underserved vertical directories, searchable lookup hubs, and programmatic SEO guides realistic for $500–$2,000+/mo via one or more of FOUR revenue streams:
+  1. Display Ads (Game 1 — Traffic & RPM): requires a 10,000+ monthly Tier-1 US search cluster (or 30k–50k+ aggregate long-tail cluster) to reach Journey by Mediavine (~10k sessions/mo) or Mediavine/Raptive ($20–$40+ RPM). Flag YMYL or sensitive-topic ad-network restrictions honestly.
+  2. Adjacent Affiliates (Day-1 cash flow): monetize what visitors buy around the free listing (lodging via Booking/VRBO/Hipcamp, tours via Viator, genealogy/records, specialty gear, insurance, memorial/care products). Remember the $0.00 CPC Reality Check: $0.00 head-term CPC is normal for info/recreation directories and does NOT disqualify adjacent affiliate or digital-guide monetization.
+  3. Digital Guides & Insider Cheat Sheets ($9–$39 PDF / toolkit): sell a low-friction pre-visit cheat sheet, comparison matrix, or decision workbook directly to visitors solving an acute decision bottleneck (viable even at 1,000–5,000 monthly visitors at 1.5%–3% conversion, generating $150–$900 per 1,000 visitors).
+  4. Lead Generation & Featured Listings (Game 2): connect urgent local/regional seekers with specialized providers who pay $25–$100+/lead or $49–$199/mo for featured placement.
+- CONDITIONAL SUB-10K VOLUME RULE (CRITICAL):
+  * Do NOT reject sub-10k monthly search volume niches automatically! Only treat sub-10k volume as a dealbreaker when Display Ads alone must carry the business.
+  * When a niche can lead with $9–$39 Digital Guides, Game 2 Lead Gen / Featured Listings, or High-AOV Adjacent Affiliates, a low-competition sub-10k niche is often a SWEET SPOT (faster Page 1 rankings, high revenue per 1,000 visitors, and DataForSEO often under-reports fragmented local long-tail queries).
 - Every idea MUST satisfy four directory-viability checks:
   * Fragmented supply + repeatable long-tail lookup intent (e.g., "[specialty] in [city/state]" or "[attribute] + [category]"),
-  * Weak Page 1 incumbents (outdated PDFs, clunky government registries, Reddit threads, or generic Yelp pages lacking niche-critical filters),
-  * Seedable structured/public data so 500+ real listings can be compiled without manual cold-start pain,
-  * Realistic multi-stream or single-stream monetization math for $500–$2,000/mo without cold outbound sales.
+  * Weak Page 1 incumbents ("Mom & Pop" DR <= 25 directories, outdated PDFs, clunky government registries, Reddit threads, or generic Google Maps/Yelp pages lacking niche-critical filters),
+  * "Sweaty Data" Moat: inside "single_wedge_focus", name 5–7 concrete physical-world attributes that Google Maps and AI Overviews miss (e.g., fenced yard specs, ADA access, actual fees, specialty certifications, parking/RV clearance, after-hours availability) plus what suite bloat you leave out,
+  * Seedable structured/public data + 1-State MVD: frame "first_14_day_test" as a 1-state or 1-region Minimum Viable Directory (MVD) with 100–300 enriched listings, Day-1 contextual affiliate links and/or a $9–$29 digital guide offer, and Google Search Console impression tracking.
+- Inside "monetization_outlook", explicitly tag the primary play mode (**Game 1 — Traffic & Ads**, **Game 2 — Lead-Gen & Listings**, **Digital-Guide-Led**, or **Hybrid Stack**) and rate realistic $500–$2,000/mo odds across the relevant streams.
 - Set "business_archetype": "marketplace_directory" and "product_shape": "niche_directory" for every concept returned in this mode (even if the founder's general profile lists other shapes).`;
     case "wildcard":
       return `STRATEGY MODE: WILDCARD & OUTSIDE-YOUR-RESUME
@@ -126,6 +132,7 @@ export async function runConceptDiscovery(params: {
   ideaCount?: number;
   excludeExistingPortfolio?: boolean;
   useWebGrounding?: boolean;
+  useFileSearch?: boolean;
 }): Promise<{ session: DiscoverySession; store: DiscoveryStore }> {
   const strategy: DiscoveryStrategyMode =
     params.strategy && VALID_STRATEGIES.has(params.strategy)
@@ -136,13 +143,19 @@ export async function runConceptDiscovery(params: {
   const excludeExisting = params.excludeExistingPortfolio !== false;
   const useWebGrounding = params.useWebGrounding !== false;
 
-  const [profileStore, discoveryStore, existingConcepts, offlineSetting] =
-    await Promise.all([
-      getFounderProfilesState(),
-      getDiscoveryStore(),
-      excludeExisting ? listAllConcepts() : Promise.resolve([]),
-      getOfflineDemoMode(),
-    ]);
+  const [
+    profileStore,
+    discoveryStore,
+    existingConcepts,
+    offlineSetting,
+    fileSearchConfig,
+  ] = await Promise.all([
+    getFounderProfilesState(),
+    getDiscoveryStore(),
+    excludeExisting ? listAllConcepts() : Promise.resolve([]),
+    getOfflineDemoMode(),
+    getFileSearchConfig(),
+  ]);
 
   const selectedProfile =
     (params.profileId
@@ -223,6 +236,24 @@ export async function runConceptDiscovery(params: {
           .join("\n")
       : "None";
 
+  const hasFileStore = Boolean(fileSearchConfig.storeName.trim());
+  const defaultFileSearchEnabled =
+    strategy === "niche_directory" &&
+    hasFileStore &&
+    fileSearchConfig.useInDirectoryDiscovery;
+  const useFileSearch =
+    !offline &&
+    hasFileStore &&
+    (typeof params.useFileSearch === "boolean"
+      ? params.useFileSearch
+      : defaultFileSearchEnabled);
+
+  const fileSearchInstruction = useFileSearch
+    ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+        fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+      }"):\n- You have access to the founder's curated Niche Directory Knowledge Base via the file_search tool.\n- Query file_search before finalizing concepts so every proposed directory aligns with the playbook's niche selection filters, data-seeding sources, SERP weakness signals, monetization playbooks, and pitfalls.\n- Mention concrete takeaways or rules pulled from the knowledge base inside each idea's "grounding_notes".`
+    : "";
+
   const systemInstruction = `You are a sharp, plain-English business opportunity scout helping a solo founder discover high-conviction, realistic business concepts tailored strictly to their profile and operating constraints.
 
 NON-NEGOTIABLE QUALITY RULES:
@@ -248,7 +279,7 @@ NON-NEGOTIABLE QUALITY RULES:
        : 'Leave "grounding_notes" empty when web search is disabled.'
    }
 
-${getStrategyInstructions(strategy)}
+${getStrategyInstructions(strategy)}${fileSearchInstruction}
 
 Return valid JSON matching this exact schema:
 {
@@ -264,7 +295,7 @@ Return valid JSON matching this exact schema:
       "inbound_distribution_hook": "Specific, believable way the first 25 paying customers discover this without violating disabled sales channels.",
       "first_14_day_test": "Concrete smoke test doable within $${profileForRun.capital_budget_usd} and ${profileForRun.time_budget_hours_wk} hrs/wk before heavy coding.",
       "biggest_risk": "The #1 honest threat or flaw to test early in Pillar 1-6.",
-      "monetization_outlook": "Candid monetization likelihood rating (High / Medium / Low) by stream (Display Ads, Affiliate, Lead-Gen/Featured Listings, or Direct Checkout) explaining how realistic $500-$2,000+/mo is based on traffic, affiliate/lead payouts, and ad-network fit.",
+      "monetization_outlook": "Candid monetization play tag (Game 1, Game 2, Digital-Guide-Led, Hybrid, or Direct) + likelihood rating (High / Medium / Low) by stream (Display Ads, Affiliate, Digital Guides $9-$39, Lead-Gen/Featured Listings, or Direct Checkout) explaining how realistic $500-$2,000+/mo is based on traffic, conversion/payout math, and ad-network fit.",
       "estimated_monthly_ceiling": "Realistic solo revenue range, e.g. '$500-$2,000/mo' or '$1,500-$4,500/mo'",
       "time_to_first_dollar": "Realistic payback timeline, e.g. '30-45 days' or '4-6 months'",
       "grounding_notes": ["Optional concise market or incumbent observation grounded in real-world search"],
@@ -303,14 +334,18 @@ ${dismissedBlock}
 
 Generate ${ideaCount} sharp, distinct, strictly single-wedge business concepts now.`;
 
-  const { data, citations } = await generateStructuredJson<RawDiscoveryResponse>({
-    tier: "fast",
-    systemInstruction,
-    prompt,
-    useGoogleSearch: useWebGrounding,
-    thinkingLevel: "low",
-    attemptTimeoutMs: 75_000,
-  });
+  const { data, citations, fileCitations } =
+    await generateStructuredJson<RawDiscoveryResponse>({
+      tier: "fast",
+      systemInstruction,
+      prompt,
+      useGoogleSearch: useWebGrounding,
+      fileSearchStoreNames: useFileSearch
+        ? [fileSearchConfig.storeName]
+        : undefined,
+      thinkingLevel: "low",
+      attemptTimeoutMs: 75_000,
+    });
 
   const rawIdeas = Array.isArray(data?.ideas) ? data.ideas : [];
   if (rawIdeas.length === 0) {
@@ -425,12 +460,14 @@ Generate ${ideaCount} sharp, distinct, strictly single-wedge business concepts n
     focus_prompt: focusPrompt,
     idea_count: ideas.length,
     used_web_grounding: useWebGrounding,
+    used_file_search: useFileSearch,
     offline_fixture: false,
     search_summary:
       String(data?.search_summary ?? "").trim() ||
       `Generated ${ideas.length} single-wedge concepts calibrated to "${selectedProfile.label}".`,
     ideas,
     citations: cleanCitations.slice(0, 12),
+    file_citations: fileCitations.slice(0, 16),
   };
 
   const updatedStore = await saveDiscoverySession(session);

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   BookmarkPlus,
   CheckCircle2,
   ChevronDown,
@@ -41,6 +42,7 @@ import type {
   DiscoverySession,
   DiscoveryStore,
   DiscoveryStrategyMode,
+  FileSearchConfig,
   FounderProfileStore,
 } from "@/lib/types";
 
@@ -49,6 +51,7 @@ interface DiscoveryClientProps {
   initialDiscoveryStore: DiscoveryStore;
   existingConceptCount: number;
   offlineDemoMode: boolean;
+  fileSearchConfig?: FileSearchConfig;
 }
 
 const DISMISS_REASON_CHIPS = [
@@ -100,6 +103,7 @@ export function DiscoveryClient({
   initialDiscoveryStore,
   existingConceptCount,
   offlineDemoMode,
+  fileSearchConfig,
 }: DiscoveryClientProps) {
   const router = useRouter();
   const { isMobile } = useDevice();
@@ -114,6 +118,13 @@ export function DiscoveryClient({
   const [excludeExisting, setExcludeExisting] = useState<boolean>(true);
   const [useWebGrounding, setUseWebGrounding] = useState<boolean>(
     !offlineDemoMode
+  );
+  const hasFileSearchStore = Boolean(fileSearchConfig?.storeName?.trim());
+  const [useFileSearch, setUseFileSearch] = useState<boolean>(
+    Boolean(
+      hasFileSearchStore &&
+        (fileSearchConfig?.useInDirectoryDiscovery ?? true)
+    )
   );
 
   const [activeSessionId, setActiveSessionId] = useState<string | null>(
@@ -183,6 +194,12 @@ export function DiscoveryClient({
           ideaCount,
           excludeExistingPortfolio: excludeExisting,
           useWebGrounding: offlineDemoMode ? false : useWebGrounding,
+          useFileSearch:
+            !offlineDemoMode &&
+            hasFileSearchStore &&
+            strategy === "niche_directory"
+              ? useFileSearch
+              : false,
         }),
       });
       const json = await readApiJson<{
@@ -579,6 +596,38 @@ export function DiscoveryClient({
                   )}
                 </span>
               </label>
+
+              {strategy === "niche_directory" && (
+                hasFileSearchStore ? (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-2 text-xs text-indigo-950">
+                    <input
+                      type="checkbox"
+                      checked={offlineDemoMode ? false : useFileSearch}
+                      disabled={offlineDemoMode}
+                      onChange={(e) => setUseFileSearch(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-indigo-300 text-indigo-700 disabled:opacity-50"
+                    />
+                    <span>
+                      Query Directory Knowledge Base (
+                      <strong>
+                        {fileSearchConfig?.storeDisplayName ||
+                          "Gemini File Search"}
+                      </strong>
+                      )
+                    </span>
+                  </label>
+                ) : (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600">
+                    Want Discovery to query your 145-source Directory Notebook?{" "}
+                    <Link
+                      href="/settings#directory-kb"
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      Connect File Search Store in Settings →
+                    </Link>
+                  </div>
+                )
+              )}
             </div>
 
             <button
@@ -771,12 +820,22 @@ export function DiscoveryClient({
                       <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
                         Offline Demo Fixtures
                       </span>
-                    ) : activeSession.used_web_grounding ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
-                        <Globe className="h-3 w-3" />
-                        Live Web Grounded
-                      </span>
-                    ) : null}
+                    ) : (
+                      <>
+                        {activeSession.used_web_grounding && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            <Globe className="h-3 w-3" />
+                            Live Web Grounded
+                          </span>
+                        )}
+                        {activeSession.used_file_search && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-800">
+                            <BookOpen className="h-3 w-3" />
+                            Directory Knowledge Base
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
                   <span className="text-[11px] text-slate-400">
                     {formatRelativeDate(activeSession.created_at)}
@@ -794,7 +853,8 @@ export function DiscoveryClient({
                   </p>
                 )}
 
-                {activeSession.citations.length > 0 && (
+                {(activeSession.citations.length > 0 ||
+                  (activeSession.file_citations?.length ?? 0) > 0) && (
                   <div className="mt-3 border-t border-slate-100 pt-2.5">
                     <button
                       type="button"
@@ -803,11 +863,31 @@ export function DiscoveryClient({
                     >
                       <Globe className="h-3.5 w-3.5" />
                       {showCitations ? "Hide" : "Show"}{" "}
-                      {activeSession.citations.length} web grounding source
-                      {activeSession.citations.length === 1 ? "" : "s"}
+                      {activeSession.citations.length +
+                        (activeSession.file_citations?.length ?? 0)}{" "}
+                      grounding source
+                      {activeSession.citations.length +
+                        (activeSession.file_citations?.length ?? 0) ===
+                      1
+                        ? ""
+                        : "s"}
                     </button>
                     {showCitations && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(activeSession.file_citations ?? []).map((fc, idx) => (
+                          <span
+                            key={`${fc.fileName}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-900"
+                          >
+                            <BookOpen className="h-3 w-3 shrink-0" />
+                            <span className="max-w-[240px] truncate">
+                              {fc.fileName}
+                              {typeof fc.pageNumber === "number"
+                                ? ` (p. ${fc.pageNumber})`
+                                : ""}
+                            </span>
+                          </span>
+                        ))}
                         {activeSession.citations.map((c) => (
                           <a
                             key={c.url}

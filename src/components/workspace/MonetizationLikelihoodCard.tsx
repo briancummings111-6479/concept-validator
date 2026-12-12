@@ -4,7 +4,16 @@ import { AlertTriangle, BadgeDollarSign, TrendingUp } from "lucide-react";
 import type {
   MonetizationLikelihoodLevel,
   MonetizationLikelihoodSnapshot,
+  MonetizationPlayMode,
 } from "@/lib/types";
+
+const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
+  game_1_traffic: "Game 1 — Traffic & Ads",
+  game_2_leadgen: "Game 2 — Lead-Gen & Listings",
+  digital_guide_led: "Digital-Guide-Led",
+  hybrid: "Hybrid Stack",
+  direct_product: "Direct Product",
+};
 
 interface MonetizationLikelihoodCardProps {
   snapshot: MonetizationLikelihoodSnapshot;
@@ -55,6 +64,12 @@ export function MonetizationLikelihoodCard({
             >
               {snapshot.overall_label}
             </span>
+            {snapshot.monetization_play && (
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900">
+                {PLAY_MODE_LABELS[snapshot.monetization_play] ??
+                  snapshot.monetization_play}
+              </span>
+            )}
           </div>
         </div>
 
@@ -80,7 +95,11 @@ export function MonetizationLikelihoodCard({
           <div className="mb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
             Revenue Stream Breakdown ({channels.length})
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={`grid gap-3 sm:grid-cols-2 ${
+              channels.length === 3 ? "lg:grid-cols-3" : ""
+            }`}
+          >
             {channels.map((ch, idx) => {
               const st = LEVEL_STYLES[ch.likelihood] ?? LEVEL_STYLES.medium;
               return (

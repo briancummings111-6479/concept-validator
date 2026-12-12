@@ -272,9 +272,9 @@ export const DISCOVERY_STRATEGY_OPTIONS: {
   },
   {
     value: "niche_directory",
-    label: "Underserved Niche Directories (Ads, Affiliate & Lead-Gen)",
+    label: "Underserved Niche Directories (Ads, Affiliate, Guides & Lead-Gen)",
     shortLabel: "Niche Directories",
-    desc: "Scouts underserved vertical directories with $500–$2,000/mo potential via display ads, niche affiliate partners, and/or local provider lead generation.",
+    desc: "Scouts underserved vertical directories with $500–$2,000/mo potential via display ads, adjacent affiliates, $9–$39 digital guides, and/or local lead generation.",
   },
   {
     value: "wildcard",

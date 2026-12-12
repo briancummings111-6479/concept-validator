@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       ideaCount?: number;
       excludeExistingPortfolio?: boolean;
       useWebGrounding?: boolean;
+      useFileSearch?: boolean;
     };
 
     const result = await runConceptDiscovery({
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
       ideaCount: body.ideaCount,
       excludeExistingPortfolio: body.excludeExistingPortfolio,
       useWebGrounding: body.useWebGrounding,
+      useFileSearch: body.useFileSearch,
     });
 
     return NextResponse.json(result, { status: 201 });

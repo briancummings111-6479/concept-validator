@@ -290,6 +290,13 @@ export function extractSerpLandscapeFromRaw(
   const nicheSiteCount = organicRows.filter(
     (o) => o.domainRank > 0 && o.domainRank < 35
   ).length;
+  const momAndPopCount = organicRows.filter(
+    (o) => o.domainRank > 0 && o.domainRank <= 25
+  ).length;
+  const hasLocalPack =
+    serpFeatureTypesSet.has("local_pack") ||
+    serpFeatureTypesSet.has("maps") ||
+    serpFeatureTypesSet.has("google_hotels");
 
   return {
     query,
@@ -308,9 +315,11 @@ export function extractSerpLandscapeFromRaw(
     metrics: {
       paidAdCount: paidAds.length,
       hasAiOverview: aiPresent,
+      hasLocalPack,
       forumResultCount: forumsAndDiscussions.length,
       highAuthorityCount,
       nicheSiteCount,
+      momAndPopCount,
       uniqueOrganicDomains,
     },
   };

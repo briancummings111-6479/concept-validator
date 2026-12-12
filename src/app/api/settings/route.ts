@@ -4,11 +4,16 @@ import {
   getAllSettingsSnapshot,
   saveFounderProfile,
   setDefaultWeights,
+  setFileSearchConfig,
   setGoogleDriveFolderId,
   setMonthlySpendCapUsd,
   setOfflineDemoMode,
 } from "@/lib/settings";
-import type { FounderProfile, ScorecardWeights } from "@/lib/types";
+import type {
+  FileSearchConfig,
+  FounderProfile,
+  ScorecardWeights,
+} from "@/lib/types";
 
 export async function GET() {
   try {
@@ -34,6 +39,7 @@ export async function PATCH(request: Request) {
       offlineDemoMode?: boolean;
       defaultWeights?: Partial<ScorecardWeights>;
       googleDriveFolderId?: string;
+      fileSearchConfig?: Partial<FileSearchConfig>;
     };
 
     if (body.founderProfile) {
@@ -50,6 +56,9 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.googleDriveFolderId === "string") {
       await setGoogleDriveFolderId(body.googleDriveFolderId);
+    }
+    if (body.fileSearchConfig) {
+      await setFileSearchConfig(body.fileSearchConfig);
     }
 
     const [settings, cacheStats] = await Promise.all([

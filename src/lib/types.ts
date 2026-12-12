@@ -181,6 +181,7 @@ export type EvidenceSourceType =
   | "dataforseo_serp"
   | "dataforseo_metrics"
   | "gemini_web_grounding"
+  | "notebook_playbook"
   | "founder_field_note";
 
 export interface EvidenceItem {
@@ -236,6 +237,8 @@ export interface MarketServiceQueryBreakdown {
   intent: "problem_workaround" | "solution_shopping" | "alternative_switching";
   paid_ad_count: number;
   has_ai_overview: boolean;
+  has_local_pack?: boolean;
+  low_dr_count?: number;
   forum_count: number;
   dominant_result_type: string;
 }
@@ -265,7 +268,15 @@ export type MonetizationChannelKey =
   | "display_ads"
   | "affiliate"
   | "lead_gen_listings"
+  | "digital_guide"
   | "direct_checkout";
+
+export type MonetizationPlayMode =
+  | "game_1_traffic"
+  | "game_2_leadgen"
+  | "digital_guide_led"
+  | "hybrid"
+  | "direct_product";
 
 export interface MonetizationChannelAssessment {
   channel: MonetizationChannelKey;
@@ -279,6 +290,7 @@ export interface MonetizationChannelAssessment {
 export interface MonetizationLikelihoodSnapshot {
   overall_likelihood: MonetizationLikelihoodLevel;
   overall_label: string;
+  monetization_play?: MonetizationPlayMode;
   recommended_primary_model: string;
   summary: string;
   channels: MonetizationChannelAssessment[];
@@ -376,6 +388,26 @@ export interface DiscoveryGroundingCitation {
   domain: string;
 }
 
+export interface DiscoveryFileCitation {
+  fileName: string;
+  documentUri?: string;
+  pageNumber?: number;
+}
+
+export interface FileSearchConfig {
+  storeName: string;
+  storeDisplayName: string;
+  useInDirectoryDiscovery: boolean;
+  useInDirectoryPillars: boolean;
+}
+
+export const DEFAULT_FILE_SEARCH_CONFIG: FileSearchConfig = {
+  storeName: "",
+  storeDisplayName: "",
+  useInDirectoryDiscovery: true,
+  useInDirectoryPillars: false,
+};
+
 export interface DiscoveredConceptIdea {
   id: string;
   title: string;
@@ -407,10 +439,12 @@ export interface DiscoverySession {
   focus_prompt: string;
   idea_count: number;
   used_web_grounding: boolean;
+  used_file_search?: boolean;
   offline_fixture: boolean;
   search_summary: string;
   ideas: DiscoveredConceptIdea[];
   citations: DiscoveryGroundingCitation[];
+  file_citations?: DiscoveryFileCitation[];
 }
 
 export interface DismissedDiscoveryIdea {

@@ -3,6 +3,7 @@ import { DiscoveryClient } from "@/components/DiscoveryClient";
 import { listAllConcepts } from "@/lib/concepts";
 import {
   getDiscoveryStore,
+  getFileSearchConfig,
   getFounderProfilesState,
   getOfflineDemoMode,
 } from "@/lib/settings";
@@ -10,13 +11,19 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function DiscoverPage() {
-  const [profileStore, discoveryStore, existingConcepts, offlineDemoMode] =
-    await Promise.all([
-      getFounderProfilesState(),
-      getDiscoveryStore(),
-      listAllConcepts(),
-      getOfflineDemoMode(),
-    ]);
+  const [
+    profileStore,
+    discoveryStore,
+    existingConcepts,
+    offlineDemoMode,
+    fileSearchConfig,
+  ] = await Promise.all([
+    getFounderProfilesState(),
+    getDiscoveryStore(),
+    listAllConcepts(),
+    getOfflineDemoMode(),
+    getFileSearchConfig(),
+  ]);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -26,6 +33,7 @@ export default async function DiscoverPage() {
         initialDiscoveryStore={discoveryStore}
         existingConceptCount={existingConcepts.length}
         offlineDemoMode={offlineDemoMode}
+        fileSearchConfig={fileSearchConfig}
       />
     </div>
   );

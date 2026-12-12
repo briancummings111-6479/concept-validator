@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
-import type { EvidenceItem } from "@/lib/types";
+import type { DiscoveryFileCitation, EvidenceItem } from "@/lib/types";
 
 export const DEFAULT_FAST_MODEL =
   process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen";
@@ -22,6 +22,9 @@ interface InteractionStepLike {
       url?: string;
       title?: string;
       source?: string;
+      file_name?: string;
+      document_uri?: string;
+      page_number?: number;
     }>;
   }>;
 }
@@ -187,6 +190,45 @@ function extractCitationsFromInteraction(interaction: unknown): EvidenceItem[] {
   return results;
 }
 
+function extractFileCitationsFromInteraction(
+  interaction: unknown
+): DiscoveryFileCitation[] {
+  const results: DiscoveryFileCitation[] = [];
+  const seen = new Set<string>();
+  const steps = (interaction as { steps?: unknown[] })?.steps;
+  if (!Array.isArray(steps)) return results;
+
+  for (const step of steps) {
+    const s = step as InteractionStepLike;
+    if (s.type !== "model_output" || !Array.isArray(s.content)) continue;
+    for (const block of s.content) {
+      if (!Array.isArray(block.annotations)) continue;
+      for (const ann of block.annotations) {
+        if (ann.type !== "file_citation" && !ann.file_name && !ann.document_uri) {
+          continue;
+        }
+        const fileName =
+          ann.file_name?.trim() ||
+          ann.title?.trim() ||
+          ann.source?.trim() ||
+          ann.document_uri?.trim();
+        if (!fileName) continue;
+        const dedupeKey = `${fileName}::${ann.page_number ?? ""}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        results.push({
+          fileName,
+          documentUri: ann.document_uri,
+          pageNumber:
+            typeof ann.page_number === "number" ? ann.page_number : undefined,
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
 function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number | undefined,
@@ -209,14 +251,33 @@ export async function generateStructuredJson<T>(params: {
   systemInstruction: string;
   prompt: string;
   useGoogleSearch?: boolean;
+  fileSearchStoreNames?: string[];
   thinkingLevel?: "low" | "medium" | "high";
   attemptTimeoutMs?: number;
-}): Promise<{ data: T; citations: EvidenceItem[] }> {
+}): Promise<{
+  data: T;
+  citations: EvidenceItem[];
+  fileCitations: DiscoveryFileCitation[];
+}> {
   const client = getClient();
   const modelChain =
     params.tier === "reasoning" && DEFAULT_REASONING_MODEL !== DEFAULT_FAST_MODEL
       ? [DEFAULT_REASONING_MODEL, DEFAULT_REASONING_MODEL, DEFAULT_FAST_MODEL]
       : [DEFAULT_FAST_MODEL, DEFAULT_FAST_MODEL];
+
+  const cleanFileStores = (params.fileSearchStoreNames ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const tools: Array<Record<string, unknown>> = [];
+  if (params.useGoogleSearch) {
+    tools.push({ type: "google_search" });
+  }
+  if (cleanFileStores.length > 0) {
+    tools.push({
+      type: "file_search",
+      file_search_store_names: cleanFileStores,
+    });
+  }
 
   let lastFailureDetail = "empty response";
 
@@ -233,9 +294,7 @@ export async function generateStructuredJson<T>(params: {
           system_instruction: `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`,
           input: params.prompt,
           store: false,
-          ...(params.useGoogleSearch
-            ? { tools: [{ type: "google_search" as const }] }
-            : {}),
+          ...(tools.length > 0 ? { tools } : {}),
           ...(params.thinkingLevel
             ? { generation_config: { thinking_level: params.thinkingLevel } }
             : {}),
@@ -266,7 +325,8 @@ export async function generateStructuredJson<T>(params: {
       try {
         const parsed = JSON.parse(jsonCandidate) as T;
         const citations = extractCitationsFromInteraction(interaction);
-        return { data: parsed, citations };
+        const fileCitations = extractFileCitationsFromInteraction(interaction);
+        return { data: parsed, citations, fileCitations };
       } catch (parseErr) {
         lastFailureDetail = `model=${model}, invalid JSON (${
           parseErr instanceof Error ? parseErr.message : "parse error"
@@ -304,8 +364,12 @@ export async function generateChallengerReply(params: {
   systemInstruction: string;
   history: { role: "user" | "assistant" | "system"; content: string }[];
   userMessage: string;
+  fileSearchStoreNames?: string[];
 }): Promise<string> {
   const client = getClient();
+  const cleanFileStores = (params.fileSearchStoreNames ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean);
   const transcript = params.history
     .slice(-10)
     .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
@@ -323,6 +387,16 @@ export async function generateChallengerReply(params: {
         system_instruction: params.systemInstruction,
         input,
         store: false,
+        ...(cleanFileStores.length > 0
+          ? {
+              tools: [
+                {
+                  type: "file_search" as const,
+                  file_search_store_names: cleanFileStores,
+                },
+              ],
+            }
+          : {}),
       });
       const text = extractTextFromInteraction(interaction).trim();
       if (
