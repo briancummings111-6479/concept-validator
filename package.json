@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "ideabrowser:import": "tsx scripts/ideabrowser-import.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
