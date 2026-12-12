@@ -7,6 +7,7 @@ import {
   getFounderProfile,
   getFounderProfileById,
   getFounderProfilesState,
+  renameFounderProfilePreset,
   saveFounderProfile,
   setActiveFounderProfile,
   upsertFounderProfilePreset,
@@ -112,5 +113,45 @@ describe("multi-profile founder store", () => {
     const afterDelete = await deleteFounderProfilePreset(defaultId);
     expect(afterDelete.profiles).toHaveLength(1);
     expect(afterDelete.activeProfileId).toBe(partnerProfile.id);
+  });
+
+  it("renames a saved profile in place while preserving its settings and discovery preferences", async () => {
+    const { saved: created } = await upsertFounderProfilePreset({
+      label: "Brian — Default",
+      profile: {
+        ...DEFAULT_FOUNDER_PROFILE,
+        name: "Brian Cummings",
+        discovery_preferences: {
+          ...DEFAULT_FOUNDER_PROFILE.discovery_preferences,
+          preferred_product_shapes: ["niche_directory"],
+          energized_domains: "Local niche directory websites",
+        },
+      },
+      setAsActive: true,
+    });
+
+    const { store, saved: renamed } = await renameFounderProfilePreset(
+      created.id,
+      "Directory Websites Search"
+    );
+
+    expect(renamed.id).toBe(created.id);
+    expect(renamed.label).toBe("Directory Websites Search");
+    expect(renamed.discovery_preferences.preferred_product_shapes).toEqual([
+      "niche_directory",
+    ]);
+    expect(renamed.discovery_preferences.energized_domains).toBe(
+      "Local niche directory websites"
+    );
+    expect(store.profiles.find((p) => p.id === created.id)?.label).toBe(
+      "Directory Websites Search"
+    );
+
+    await expect(renameFounderProfilePreset(created.id, "   ")).rejects.toThrow(
+      /cannot be empty/i
+    );
+    await expect(
+      renameFounderProfilePreset("missing-id", "Valid Name")
+    ).rejects.toThrow(/not found/i);
   });
 });

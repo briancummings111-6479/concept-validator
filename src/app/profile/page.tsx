@@ -4,8 +4,13 @@ import { getFounderProfilesState, getOfflineDemoMode } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage() {
-  const [profileStore, offlineDemoMode] = await Promise.all([
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ profile?: string }>;
+}) {
+  const [{ profile }, profileStore, offlineDemoMode] = await Promise.all([
+    searchParams,
     getFounderProfilesState(),
     getOfflineDemoMode(),
   ]);
@@ -13,7 +18,10 @@ export default async function ProfilePage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <TopNav offlineDemoMode={offlineDemoMode} />
-      <ProfileClient initialStore={profileStore} />
+      <ProfileClient
+        initialStore={profileStore}
+        initialProfileId={profile}
+      />
     </div>
   );
 }

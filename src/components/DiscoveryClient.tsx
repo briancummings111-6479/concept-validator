@@ -358,11 +358,11 @@ export function DiscoveryClient({
         </div>
 
         <Link
-          href="/profile"
+          href={`/profile?profile=${encodeURIComponent(selectedProfile.id)}`}
           className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:w-auto sm:text-sm"
         >
           <SlidersHorizontal className="h-4 w-4 text-blue-700" />
-          Edit Discovery Preferences
+          Edit / Rename Profile
         </Link>
       </div>
 
@@ -385,13 +385,22 @@ export function DiscoveryClient({
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
             {/* Profile Selector */}
             <div>
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-800">
                   1. Founder Profile Preset
                 </label>
-                <span className="text-[11px] font-medium text-violet-700">
-                  Discovery {readiness.filledCount}/{readiness.totalChecks}
-                </span>
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="font-medium text-violet-700">
+                    Discovery {readiness.filledCount}/{readiness.totalChecks}
+                  </span>
+                  <span className="text-slate-300">·</span>
+                  <Link
+                    href={`/profile?profile=${encodeURIComponent(selectedProfile.id)}`}
+                    className="font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                  >
+                    Rename / Manage
+                  </Link>
+                </div>
               </div>
               <select
                 value={selectedProfile.id}

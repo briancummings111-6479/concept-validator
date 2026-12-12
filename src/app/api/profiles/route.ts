@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   deleteFounderProfilePreset,
   getFounderProfilesState,
+  renameFounderProfilePreset,
   setActiveFounderProfile,
   upsertFounderProfilePreset,
 } from "@/lib/settings";
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const body = (await request.json()) as {
-      action?: "set_active" | "update";
+      action?: "set_active" | "update" | "rename";
       id?: string;
       label?: string;
       profile?: Partial<FounderProfile>;
@@ -75,6 +76,17 @@ export async function PATCH(request: Request) {
       }
       const store = await setActiveFounderProfile(body.id);
       return NextResponse.json({ store });
+    }
+
+    if (body.action === "rename") {
+      if (!body.id || !body.label?.trim()) {
+        return NextResponse.json(
+          { error: "Profile ID and a non-empty profile name are required." },
+          { status: 400 }
+        );
+      }
+      const result = await renameFounderProfilePreset(body.id, body.label);
+      return NextResponse.json(result);
     }
 
     if (!body.id || !body.profile) {

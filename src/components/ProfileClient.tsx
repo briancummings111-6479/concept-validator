@@ -4,14 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   Compass,
   CopyPlus,
+  Pencil,
   Plus,
   Save,
   Star,
   Trash2,
   UserCircle2,
+  X,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
 import {
@@ -47,6 +50,7 @@ import {
 
 interface ProfileClientProps {
   initialStore: FounderProfileStore;
+  initialProfileId?: string;
 }
 
 const SALES_OPTIONS: {
@@ -109,11 +113,17 @@ function countEnabledChannels(profile: FounderProfile): number {
   return Object.values(profile.sales_willingness).filter(Boolean).length;
 }
 
-export function ProfileClient({ initialStore }: ProfileClientProps) {
+export function ProfileClient({
+  initialStore,
+  initialProfileId,
+}: ProfileClientProps) {
   const { isMobile } = useDevice();
   const [store, setStore] = useState<FounderProfileStore>(initialStore);
 
   const initialSelected =
+    (initialProfileId
+      ? initialStore.profiles.find((p) => p.id === initialProfileId)
+      : null) ??
     initialStore.profiles.find((p) => p.id === initialStore.activeProfileId) ??
     initialStore.profiles[0];
 
@@ -125,6 +135,12 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
     extractBaseProfile(initialSelected)
   );
   const [makeActiveOnCreate, setMakeActiveOnCreate] = useState<boolean>(true);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameInput, setRenameInput] = useState<string>("");
+  const [showSaveAsNewPrompt, setShowSaveAsNewPrompt] =
+    useState<boolean>(false);
+  const [saveAsNewName, setSaveAsNewName] = useState<string>("");
+  const [saveAsNewActive, setSaveAsNewActive] = useState<boolean>(true);
   const [busy, setBusy] = useState<boolean>(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -143,6 +159,8 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
     setLabel(profile.label);
     setDraft(extractBaseProfile(profile));
     setConfirmDeleteId(null);
+    setShowSaveAsNewPrompt(false);
+    setSaveAsNewName("");
     setMessage(null);
     setError(null);
   }
@@ -160,8 +178,72 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
     });
     setMakeActiveOnCreate(true);
     setConfirmDeleteId(null);
+    setRenamingId(null);
+    setShowSaveAsNewPrompt(false);
+    setSaveAsNewName("");
     setMessage(null);
     setError(null);
+  }
+
+  function startInlineRename(profile: SavedFounderProfile) {
+    setRenamingId(profile.id);
+    setRenameInput(profile.label);
+    setMessage(null);
+    setError(null);
+  }
+
+  function cancelInlineRename() {
+    setRenamingId(null);
+    setRenameInput("");
+  }
+
+  async function handleInlineRenameSubmit(profileId: string) {
+    const cleanName = renameInput.trim();
+    if (!cleanName) {
+      setError("Please enter a name for the saved profile.");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/profiles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "rename",
+          id: profileId,
+          label: cleanName,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to rename profile.");
+      setStore(json.store);
+      if (selectedId === profileId) {
+        setLabel(json.saved.label);
+      }
+      setRenamingId(null);
+      setRenameInput("");
+      setMessage(`Renamed saved profile to "${json.saved.label}".`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to rename profile."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openSaveAsNewPrompt() {
+    const currentEditedLabel = label.trim();
+    const isUnchanged =
+      selectedProfile &&
+      currentEditedLabel.toLowerCase() === selectedProfile.label.toLowerCase();
+    setSaveAsNewName(isUnchanged ? "" : currentEditedLabel);
+    setSaveAsNewActive(true);
+    setShowSaveAsNewPrompt(true);
+    setError(null);
+    setMessage(null);
   }
 
   function updateDiscoveryPrefs(patch: Partial<DiscoveryPreferences>) {
@@ -180,6 +262,11 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
 
   async function handleSaveExisting() {
     if (!selectedId) return;
+    const cleanLabel = label.trim();
+    if (!cleanLabel) {
+      setError("Please enter a Saved Profile Name before saving.");
+      return;
+    }
     setBusy(true);
     setMessage(null);
     setError(null);
@@ -190,7 +277,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
         body: JSON.stringify({
           action: "update",
           id: selectedId,
-          label: label.trim() || draft.name || "Saved Profile",
+          label: cleanLabel,
           profile: draft,
         }),
       });
@@ -199,6 +286,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
       setStore(json.store);
       setLabel(json.saved.label);
       setDraft(extractBaseProfile(json.saved));
+      setShowSaveAsNewPrompt(false);
       setMessage(`Saved "${json.saved.label}".`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save profile.");
@@ -207,30 +295,28 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
     }
   }
 
-  async function handleSaveAsNew(fromCurrentCopy = false) {
+  async function handleSaveAsNew(
+    explicitName?: string,
+    setAsActiveOverride?: boolean
+  ) {
+    const candidateLabel = (explicitName ?? label).trim();
+    if (!candidateLabel) {
+      setError("Please enter a name for the new saved profile.");
+      return;
+    }
+
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      const existingSameLabel = store.profiles.some(
-        (p) => p.label.toLowerCase() === label.trim().toLowerCase()
-      );
-      let nextLabel = label.trim();
-      if (!nextLabel) {
-        nextLabel = draft.name?.trim()
-          ? `${draft.name.trim()} — Variant ${store.profiles.length + 1}`
-          : `Founder Profile ${store.profiles.length + 1}`;
-      } else if (fromCurrentCopy && existingSameLabel) {
-        nextLabel = `${nextLabel} (Copy)`;
-      }
-
       const res = await fetch("/api/profiles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          label: nextLabel,
+          label: candidateLabel,
           profile: draft,
-          setAsActive: isNewDraft ? makeActiveOnCreate : false,
+          setAsActive:
+            setAsActiveOverride ?? (isNewDraft ? makeActiveOnCreate : false),
         }),
       });
       const json = await res.json();
@@ -240,6 +326,8 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
       setSelectedId(json.saved.id);
       setLabel(json.saved.label);
       setDraft(extractBaseProfile(json.saved));
+      setShowSaveAsNewPrompt(false);
+      setSaveAsNewName("");
       setMessage(
         `Created saved profile "${json.saved.label}"${
           json.store.activeProfileId === json.saved.id
@@ -389,13 +477,17 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
             {store.profiles.map((item) => {
               const isActive = item.id === store.activeProfileId;
               const isSelected = item.id === selectedId;
+              const isRenaming = renamingId === item.id;
               return (
                 <div
                   key={item.id}
                   role="button"
                   tabIndex={0}
-                  onClick={() => loadProfileIntoEditor(item)}
+                  onClick={() => {
+                    if (!isRenaming) loadProfileIntoEditor(item);
+                  }}
                   onKeyDown={(e) => {
+                    if (isRenaming) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       loadProfileIntoEditor(item);
@@ -403,7 +495,7 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                   }}
                   className={`cursor-pointer rounded-xl border transition ${
                     isMobile
-                      ? "w-[225px] shrink-0 p-3.5"
+                      ? "w-[240px] shrink-0 p-3.5"
                       : "p-4"
                   } ${
                     isSelected
@@ -412,18 +504,66 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <UserCircle2 className="h-4 w-4 shrink-0 text-slate-400" />
-                        <span className="truncate text-sm font-semibold text-slate-900">
-                          {item.label}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 truncate text-xs text-slate-500">
-                        {item.name}
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      {isRenaming ? (
+                        <div
+                          className="space-y-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="text"
+                            autoFocus
+                            value={renameInput}
+                            onChange={(e) => setRenameInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleInlineRenameSubmit(item.id);
+                              } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                cancelInlineRename();
+                              }
+                            }}
+                            placeholder="e.g., Directory Websites"
+                            aria-label="Rename saved profile"
+                            className="w-full rounded-md border border-blue-400 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busy || !renameInput.trim()}
+                              onClick={() => handleInlineRenameSubmit(item.id)}
+                              className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                            >
+                              <Check className="h-3 w-3" />
+                              Save Name
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={cancelInlineRename}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              <X className="h-3 w-3" />
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5">
+                            <UserCircle2 className="h-4 w-4 shrink-0 text-slate-400" />
+                            <span className="truncate text-sm font-semibold text-slate-900">
+                              {item.label}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-slate-500">
+                            {item.name}
+                          </div>
+                        </>
+                      )}
                     </div>
-                    {isActive && (
+                    {isActive && !isRenaming && (
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                         <Star className="h-3 w-3 fill-emerald-600 text-emerald-600" />
                         Active
@@ -451,19 +591,34 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
                     </span>
                   </div>
 
-                  {!isActive && (
-                    <div className="mt-3 border-t border-slate-100 pt-2.5">
+                  {!isRenaming && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSetActive(item.id);
+                          startInlineRename(item);
                         }}
-                        className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-700 disabled:opacity-50"
                       >
-                        Set as Active Default
+                        <Pencil className="h-3 w-3" />
+                        Rename
                       </button>
+
+                      {!isActive && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSetActive(item.id);
+                          }}
+                          className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50"
+                        >
+                          Set as Active Default
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -500,8 +655,8 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 {isNewDraft
-                  ? "Give this setup a clear preset name so you can load it in Step 0."
-                  : "Changes save directly to this preset, or use Save as Copy to spin off a variant."}
+                  ? "Give this setup a descriptive profile name (e.g., Directory Websites) so you can reuse it in Discovery and Step 0."
+                  : "Edit the profile name or settings and click Save Changes, or use Save as New Profile to save a named variant."}
               </p>
             </div>
 
@@ -521,13 +676,13 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Profile Preset Label *
+                Saved Profile Name *
               </label>
               <input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder="e.g., Brian — Solo AI Builder"
+                placeholder="e.g., Directory Websites Search, Solo AI Builder"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -1147,75 +1302,192 @@ export function ProfileClient({ initialStore }: ProfileClientProps) {
             </label>
           )}
 
-          {/* Action Footer */}
-          <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div>
-              {!isNewDraft && selectedId && store.profiles.length > 1 && (
-                <>
-                  {confirmDeleteId === selectedId ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-red-700">
-                        Delete this saved profile?
-                      </span>
+          {/* Bottom Profile Name & Action Footer */}
+          <div className="mt-6 space-y-4 border-t border-slate-200 pt-5">
+            {showSaveAsNewPrompt ? (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      Save Current Settings as a New Profile
+                    </h4>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Name this profile to reflect these settings so you can
+                      reuse it anytime in Concept Discovery and Step 0.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSaveAsNewPrompt(false);
+                      setSaveAsNewName("");
+                    }}
+                    className="rounded-md p-1 text-slate-500 hover:bg-blue-100 hover:text-slate-700"
+                    aria-label="Close save as new profile prompt"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      New Profile Name *
+                    </label>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={saveAsNewName}
+                      onChange={(e) => setSaveAsNewName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSaveAsNew(saveAsNewName, saveAsNewActive);
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setShowSaveAsNewPrompt(false);
+                        }
+                      }}
+                      placeholder="e.g., Directory Websites Discovery"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={saveAsNewActive}
+                        onChange={(e) => setSaveAsNewActive(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      />
+                      Set as Active Default right away
+                    </label>
+
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => handleDelete(selectedId)}
-                        className="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
-                      >
-                        Confirm Delete
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        onClick={() => {
+                          setShowSaveAsNewPrompt(false);
+                          setSaveAsNewName("");
+                        }}
+                        className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"
                       >
                         Cancel
                       </button>
+                      <button
+                        type="button"
+                        disabled={busy || !saveAsNewName.trim()}
+                        onClick={() =>
+                          handleSaveAsNew(saveAsNewName, saveAsNewActive)
+                        }
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0"
+                      >
+                        <CopyPlus className="h-3.5 w-3.5" />
+                        {busy ? "Saving..." : "Save New Profile"}
+                      </button>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirmDeleteId(selectedId)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 sm:min-h-0 sm:w-auto"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete Profile
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                  <label
+                    htmlFor="bottom-profile-name"
+                    className="shrink-0 text-xs font-semibold text-slate-700"
+                  >
+                    Saved Profile Name
+                  </label>
+                  <input
+                    id="bottom-profile-name"
+                    type="text"
+                    value={label}
+                    onChange={(e) => setLabel(e.target.value)}
+                    placeholder="e.g., Directory Websites Discovery"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  {isNewDraft
+                    ? "Name this new profile before clicking Create Profile."
+                    : "Edit this name to rename the current profile on Save Changes, or click Save as New Profile to save a separate named copy."}
+                </p>
+              </div>
+            )}
 
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
-              {!isNewDraft && (
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div>
+                {!isNewDraft && selectedId && store.profiles.length > 1 && (
+                  <>
+                    {confirmDeleteId === selectedId ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-red-700">
+                          Delete this saved profile?
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDelete(selectedId)}
+                          className="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteId(selectedId)}
+                        className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 sm:min-h-0 sm:w-auto"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete Profile
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+                {!isNewDraft && !showSaveAsNewPrompt && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={openSaveAsNewPrompt}
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+                  >
+                    <CopyPlus className="h-4 w-4" />
+                    Save as New Profile
+                  </button>
+                )}
+
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => handleSaveAsNew(true)}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+                  onClick={
+                    isNewDraft
+                      ? () => handleSaveAsNew(label, makeActiveOnCreate)
+                      : handleSaveExisting
+                  }
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
                 >
-                  <CopyPlus className="h-4 w-4" />
-                  Save as Copy
+                  <Save className="h-4 w-4" />
+                  {busy
+                    ? "Saving..."
+                    : isNewDraft
+                      ? "Create Profile"
+                      : "Save Changes"}
                 </button>
-              )}
-
-              <button
-                type="button"
-                disabled={busy}
-                onClick={
-                  isNewDraft ? () => handleSaveAsNew(false) : handleSaveExisting
-                }
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
-              >
-                <Save className="h-4 w-4" />
-                {busy
-                  ? "Saving..."
-                  : isNewDraft
-                    ? "Create Profile"
-                    : "Save Changes"}
-              </button>
+              </div>
             </div>
           </div>
         </section>

@@ -349,6 +349,38 @@ export async function setActiveFounderProfile(
   return nextStore;
 }
 
+export async function renameFounderProfilePreset(
+  profileId: string,
+  label: string
+): Promise<{ store: FounderProfileStore; saved: SavedFounderProfile }> {
+  const cleanLabel = String(label ?? "").trim();
+  if (!cleanLabel) {
+    throw new Error("Profile name cannot be empty.");
+  }
+
+  const current = await getFounderProfilesState();
+  const existingIdx = current.profiles.findIndex((p) => p.id === profileId);
+  if (existingIdx < 0) {
+    throw new Error("Founder profile not found.");
+  }
+
+  const saved: SavedFounderProfile = {
+    ...current.profiles[existingIdx],
+    label: cleanLabel,
+    updated_at: Date.now(),
+  };
+
+  const nextStore: FounderProfileStore = {
+    activeProfileId: current.activeProfileId,
+    profiles: current.profiles.map((p, idx) =>
+      idx === existingIdx ? saved : p
+    ),
+  };
+
+  await persistProfileStore(nextStore);
+  return { store: nextStore, saved };
+}
+
 export async function deleteFounderProfilePreset(
   profileId: string
 ): Promise<FounderProfileStore> {
