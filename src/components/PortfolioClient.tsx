@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   FileText,
   GitBranch,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   X,
@@ -17,6 +18,7 @@ import {
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
+import { filterPortfolioConcepts } from "@/lib/portfolio-search";
 import type { ConceptStatus } from "@/lib/types";
 import { DEMO_CONCEPT_BRIEF } from "@/lib/clients/fixtures";
 
@@ -61,11 +63,15 @@ export function PortfolioClient({
   const { isMobile } = useDevice();
   const [items, setItems] = useState<HydratedConcept[]>(initialConcepts);
   const [filter, setFilter] = useState<"all" | ConceptStatus>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [creatingDemo, setCreatingDemo] = useState(false);
 
-  const filtered =
-    filter === "all" ? items : items.filter((c) => c.status === filter);
+  const trimmedQuery = searchQuery.trim();
+  const filtered = useMemo(
+    () => filterPortfolioConcepts(items, filter, searchQuery),
+    [items, filter, searchQuery]
+  );
 
   function toggleCompare(id: string) {
     setSelectedIds((prev) => {
@@ -177,47 +183,93 @@ export function PortfolioClient({
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex flex-col justify-between gap-2.5 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <div
-          className={
-            isMobile
-              ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-3.5 pb-1"
-              : "flex flex-wrap items-center gap-1.5"
-          }
-        >
-          {STATUS_TABS.map((tab) => {
-            const count =
-              tab.key === "all"
-                ? items.length
-                : items.filter((c) => c.status === tab.key).length;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setFilter(tab.key)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
-                  filter === tab.key
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                {tab.label}{" "}
-                <span
-                  className={
-                    filter === tab.key ? "text-slate-300" : "text-slate-400"
-                  }
+      {/* Filter Tabs & Keyword Search */}
+      <div>
+        <div className="flex flex-col justify-between gap-2.5 border-b border-slate-200 pb-3 md:flex-row md:items-center md:gap-3">
+          <div
+            className={
+              isMobile
+                ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-3.5 pb-1"
+                : "flex flex-wrap items-center gap-1.5"
+            }
+          >
+            {STATUS_TABS.map((tab) => {
+              const count =
+                tab.key === "all"
+                  ? items.length
+                  : items.filter((c) => c.status === tab.key).length;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setFilter(tab.key)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
+                    filter === tab.key
+                      ? "bg-slate-900 text-white"
+                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                  }`}
                 >
-                  ({count})
-                </span>
+                  {tab.label}{" "}
+                  <span
+                    className={
+                      filter === tab.key ? "text-slate-300" : "text-slate-400"
+                    }
+                  >
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full shrink-0 md:w-48 lg:w-72 xl:w-80">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              role="searchbox"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && searchQuery) {
+                  setSearchQuery("");
+                }
+              }}
+              placeholder="Search concepts..."
+              aria-label="Search existing portfolio concepts"
+              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-8 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear concept search"
+                title="Clear search"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
 
-        <p className="text-[11px] text-slate-500 sm:text-xs">
-          Select 2–4 concepts to compare side-by-side.
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 sm:text-xs">
+          <div>
+            {trimmedQuery && (
+              <span>
+                Showing{" "}
+                <span className="font-medium text-slate-700">
+                  {filtered.length}
+                </span>{" "}
+                {filtered.length === 1 ? "concept" : "concepts"} matching
+                &ldquo;{trimmedQuery}&rdquo;
+              </span>
+            )}
+          </div>
+          <p>Select 2–4 concepts to compare side-by-side.</p>
+        </div>
       </div>
 
       {/* Concept Cards / Empty State */}
@@ -226,14 +278,44 @@ export function PortfolioClient({
           <h2 className="text-base font-semibold text-slate-900">
             {items.length === 0
               ? "No business concepts yet"
-              : "No concepts match this status filter"}
+              : trimmedQuery
+                ? `No concepts match "${trimmedQuery}"`
+                : "No concepts match this status filter"}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            Start a Step 0 Brain-Dump to frame a new idea, or load a sample
-            concept to test all 7 pillars immediately
-            {offlineDemoMode ? " in $0 Offline Demo Mode." : "."}
+            {trimmedQuery ? (
+              <>
+                Try another keyword or clear your search
+                {filter !== "all" ? " or switch back to All Concepts" : ""}.
+              </>
+            ) : (
+              <>
+                Start a Step 0 Brain-Dump to frame a new idea, or load a sample
+                concept to test all 7 pillars immediately
+                {offlineDemoMode ? " in $0 Offline Demo Mode." : "."}
+              </>
+            )}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {trimmedQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <X className="h-4 w-4" />
+                Clear Search
+              </button>
+            )}
+            {trimmedQuery && filter !== "all" && (
+              <button
+                type="button"
+                onClick={() => setFilter("all")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Show All Concepts ({items.length})
+              </button>
+            )}
             <Link
               href="/discover"
               className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-4 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100"
