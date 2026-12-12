@@ -259,6 +259,31 @@ export interface WedgeCandidate {
   recommended?: boolean;
 }
 
+export type MonetizationLikelihoodLevel = "high" | "medium" | "low";
+
+export type MonetizationChannelKey =
+  | "display_ads"
+  | "affiliate"
+  | "lead_gen_listings"
+  | "direct_checkout";
+
+export interface MonetizationChannelAssessment {
+  channel: MonetizationChannelKey;
+  label: string;
+  likelihood: MonetizationLikelihoodLevel;
+  estimated_monthly_potential: string;
+  rationale: string;
+  key_blocker: string;
+}
+
+export interface MonetizationLikelihoodSnapshot {
+  overall_likelihood: MonetizationLikelihoodLevel;
+  overall_label: string;
+  recommended_primary_model: string;
+  summary: string;
+  channels: MonetizationChannelAssessment[];
+}
+
 export interface PillarSynthesis {
   headline: string;
   summary: string;
@@ -271,6 +296,7 @@ export interface PillarSynthesis {
   wedge_split_detected?: boolean;
   wedge_candidates?: WedgeCandidate[];
   market_service_snapshot?: MarketServiceSnapshot;
+  monetization_likelihood?: MonetizationLikelihoodSnapshot;
   ai_score_rationale: string;
 }
 
@@ -341,6 +367,7 @@ export type DiscoveryStrategyMode =
   | "balanced"
   | "market_first"
   | "data_automation"
+  | "niche_directory"
   | "wildcard";
 
 export interface DiscoveryGroundingCitation {
@@ -360,6 +387,7 @@ export interface DiscoveredConceptIdea {
   inbound_distribution_hook: string;
   first_14_day_test: string;
   biggest_risk: string;
+  monetization_outlook?: string;
   estimated_monthly_ceiling: string;
   time_to_first_dollar: string;
   draft_brief: ConceptBrief;

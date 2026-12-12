@@ -326,4 +326,89 @@ describe("Concept Discovery engine & lifecycle", () => {
     expect(session.citations).toHaveLength(1);
     expect(session.citations[0].domain).toBe("dir.ca.gov");
   });
+
+  it("prioritizes underserved niche directories and advises on monetization likelihood in niche_directory angle", async () => {
+    await setOfflineDemoMode(true);
+
+    const { session: offlineSession } = await runConceptDiscovery({
+      strategy: "niche_directory",
+      ideaCount: 3,
+    });
+
+    expect(offlineSession.strategy).toBe("niche_directory");
+    expect(offlineSession.ideas.length).toBeGreaterThan(0);
+    expect(offlineSession.ideas[0].product_shape).toBe("niche_directory");
+    expect(offlineSession.ideas[0].business_archetype).toBe(
+      "marketplace_directory"
+    );
+    expect(offlineSession.ideas[0].monetization_outlook).toBeTruthy();
+
+    await setOfflineDemoMode(false);
+    process.env.GEMINI_API_KEY = "test-key";
+
+    let capturedSystem = "";
+    setGeminiClientForTests({
+      interactions: {
+        create: async (params) => {
+          capturedSystem = String(params.system_instruction ?? "");
+          return {
+            status: "completed",
+            output_text: JSON.stringify({
+              search_summary:
+                "Scouted underserved vertical directories with multi-stream ad, affiliate, and lead-gen potential.",
+              ideas: [
+                {
+                  title: "In-Home Pet Euthanasia & Cremation Vet Directory",
+                  one_liner:
+                    "City-by-city directory of licensed mobile veterinarians providing compassionate at-home pet euthanasia and memorial aftercare.",
+                  single_wedge_focus:
+                    "Strictly helps pet owners compare local mobile end-of-life vets, transparent pricing ranges, and aftercare options. Leaves out general vet booking.",
+                  why_it_fits_you:
+                    "High urgent local search intent, fragmented mobile vets, and multi-stream ad/affiliate/lead-gen monetization.",
+                  inbound_distribution_hook:
+                    "Programmatic city pages ('at home pet euthanasia near [City]') outranking generic directory lists.",
+                  first_14_day_test:
+                    "Seed 200 mobile vets across 3 metro areas and test memorial-product affiliate CTR plus provider featured-listing interest.",
+                  biggest_risk:
+                    "Sensitive end-of-life content may face lower display-ad fill rates, making vet lead-gen and memorial affiliates essential.",
+                  monetization_outlook:
+                    "High (Lead-Gen + Affiliate) / Low-Medium (Display Ads): Mobile vet leads ($25-$60/lead) and memorial urn/keepsake affiliates carry stronger upside than display ads on grief topics.",
+                  estimated_monthly_ceiling: "$1,000-$2,500/mo",
+                  time_to_first_dollar: "2-4 months",
+                  draft_brief: {
+                    target_customer:
+                      "Pet owners seeking compassionate at-home pet euthanasia and memorial aftercare, plus mobile end-of-life veterinarians.",
+                    core_problem_hypothesis:
+                      "Grieving families struggle to find transparent local availability and pricing for mobile end-of-life vets.",
+                    delivery_mechanism:
+                      "Searchable city directory of mobile vets with service-area filters and memorial guides.",
+                    monetization_model:
+                      "Display ads, pet memorial/urn affiliates, and paid featured listings / lead referrals for mobile vets.",
+                    founder_background:
+                      "Automated directory pipelines and programmatic SEO.",
+                  },
+                },
+              ],
+            }),
+          };
+        },
+      },
+    });
+
+    const { session: liveSession } = await runConceptDiscovery({
+      strategy: "niche_directory",
+      ideaCount: 3,
+      useWebGrounding: false,
+    });
+
+    expect(capturedSystem).toContain("UNDERSERVED NICHE DIRECTORIES");
+    expect(capturedSystem).toContain("Display Ads");
+    expect(capturedSystem).toContain("Affiliate Income");
+    expect(capturedSystem).toContain("Lead Generation & Featured Listings");
+    expect(liveSession.ideas[0].business_archetype).toBe(
+      "marketplace_directory"
+    );
+    expect(liveSession.ideas[0].product_shape).toBe("niche_directory");
+    expect(liveSession.ideas[0].monetization_outlook).toContain("Lead-Gen");
+  });
 });

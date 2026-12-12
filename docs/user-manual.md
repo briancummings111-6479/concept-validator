@@ -1,0 +1,274 @@
+# Concept Validator — User Manual & Validation Theory
+
+Concept Validator is an evidence-first business underwriting system. Its job is simple: **break weak ideas in hours instead of months**, while protecting genuine founder insight from blind AI rejection.
+
+This manual explains the validation theory behind the system, how external evidence and founder judgment work together, and how to run each of the seven pillars from raw brain dump to a 14-day pre-build test.
+
+---
+
+## Part 1: Overall Validation Theory
+
+### 1. Why Standard AI Validation Fails
+Most AI idea-validation prompts fail in one of two opposite ways:
+
+1. **Confirmation Bias ("Yes-Man" Cheerleading):** If you pitch an idea to a generic chatbot, it mirrors your enthusiasm, invents flattering market dynamics, and turns pitch-deck buzzwords into confident-sounding prose.
+2. **Public-Web Myopia:** If you rely strictly on automated web scrapers, the model misses everything that isn't indexed online—warm industry relationships, off-menu competitor pricing, regulatory nuances you know firsthand, or private customer interviews.
+
+Concept Validator solves both failures by separating **External Evidence** from **Founder Judgment**, forcing both into the open, and pitting them against each other in a final failure audit.
+
+---
+
+### 2. The Dual-Layer Architecture: Evidence vs. Judgment
+Every pillar operates across two distinct, visible layers:
+
+```text
+[1. Pre-Run Founder Context + Editable Query Preview]
+                        │
+                        ▼
+[2. Automated External Research (Arctic Shift, DataForSEO, Live Web)]
+                        │
+                        ▼
+[3. Curate Evidence: Raw Sources + Founder Field Notes + Flag Dispositions]
+                        │
+                        ▼
+[4. Founder Call: Editable Takeaway + Conviction Pulse + Score Override]
+                        │
+                        ▼
+[5. Carry-Forward Memory → Feeds Downstream Pillars & Pillar 7 Failure Audit]
+```
+
+#### Layer 1: Verified External Evidence (No Hallucinations)
+External research pulls real market signals from three engines:
+- **Arctic Shift (`$0`):** Public Reddit posts and comments for unprompted buyer complaints and DIY workarounds.
+- **DataForSEO:** Real US monthly search volume, Google Ads Cost Per Click (CPC), Page 1 Google SERP results, Paid Ad counts, Google AI Overviews, Page 1 forum presence, Related Searches, Domain Authority (DR), and estimated site traffic.
+- **Gemini Live Web Research (Google Search Grounding):** Recent market shifts, 1–2 star competitor reviews (G2, Capterra, Trustpilot, Reddit), and live pricing pages.
+
+Every finding is tagged with its exact source type and URL. When external evidence is thin or missing, the system emits an explicit **`[DATA GAP]`** record instead of guessing.
+
+#### Layer 2: Founder Judgment (First-Class, Not Ignored)
+Because external APIs cannot see your private conversations or domain edge, Concept Validator gives you five explicit judgment controls on Pillars 1–6:
+
+1. **Pre-Run Hypothesis & Private Context:** Before running a pillar, state what you already know or want tested (e.g., *"Ignore SEO; I have 15 warm introductions at regional clinics"*). The query planner and synthesis weigh your hypothesis explicitly without treating it as proven external fact.
+2. **Founder Field Notes (`+ Add Founder Field Note`):** Log call transcripts, off-menu quotes, or manual URLs inside any pillar's Raw Evidence panel. Field notes save as `founder_field_note`, survive pillar re-runs, and carry forward downstream.
+3. **Red-Flag & `[DATA GAP]` Dispositions:** Every flagged risk or missing data point starts as `Active`. You can leave it `Active`, mark it `Mitigated` (with a 1-line note explaining how it is solved), or mark it `Dismissed / Disagree` (with an explicit rationale kept in the audit trail).
+4. **Editable Takeaway & Gut Pulse:** Write your own plain-English conclusion for the Investor Memo and tag your pulse: `High Conviction`, `Uncertain — Needs Test`, or `Serious Concern`.
+5. **Founder Score Override:** Override the AI's `0–100` pillar score up or down with a required rationale.
+
+#### The Carry-Forward Loop
+Once saved, your field notes, flag dispositions, takeaways, and score overrides **automatically carry forward** into the prompt context of subsequent pillars and Pillar 7. Downstream pillars respect settled points instead of re-litigating them—while Pillar 7 explicitly isolates your overrides and unverified assumptions for pre-build stress testing.
+
+---
+
+### 3. Deterministic Scorecard, Weights & Verdict Math
+Your overall score is calculated deterministically across Pillars 1–6 (Pillar 7 carries `0%` weight because it is the synthesis and decision gate).
+
+| Pillar | Focus | Default Weight | Why This Weight |
+| :--- | :--- | :---: | :--- |
+| **Pillar 1** | Founder-Market Fit | **15%** | Strong markets still fail if the founder hates the required sales motion or lacks delivery leverage. |
+| **Pillar 2** | Market Timing (Why Now?) | **10%** | Timing creates urgency, but rarely rescues weak pain or broken unit economics on its own. |
+| **Pillar 3** | Real Customer Pain | **25%** | **Highest weight.** Unprompted buyer pain and ugly DIY workarounds are the strongest predictors of willingness to pay. |
+| **Pillar 4** | Competition & Standout Advantage | **15%** | Determines whether buyers are under-served, priced out by big suites, or already satisfied by free AI. |
+| **Pillar 5** | Financial Viability & Build Approach | **20%** | **Second-highest weight.** Great pain still dies if acquisition costs crush margins or you overbuild before validating demand. |
+| **Pillar 6** | Customer Growth, Retention & Platform Risk | **15%** | Tests whether you can acquire buyers cleanly within your sales tolerance and survive third-party API cliffs. |
+
+Weights are normalized automatically to `100%` across scored pillars and can be customized globally in **Settings** or per concept in **Pillar 7**.
+
+#### Dual Readout: AI Evidence Baseline vs. Founder-Adjusted Score
+To keep you honest without stripping your agency, Pillar 7 and the Portfolio compare two numbers side by side:
+- **AI Evidence Baseline:** Computed strictly from raw AI pillar scores and *all* raw `fatal` red flags (even ones you mitigated).
+- **Founder-Adjusted Score:** Computed using your **Founder Score Overrides** (where set) and only **`Active`** `fatal` red flags (excluding flags you marked `Mitigated` or `Dismissed`).
+
+#### Verdict Bands
+| Verdict | Rule | Meaning |
+| :--- | :--- | :--- |
+| **GO** | Score `>= 75` **AND** `0` fatal flags | Strong alignment across pain, economics, edge, and distribution with no unaddressed dealbreakers. Ready for a 14-day smoke test. |
+| **PIVOT** | Score `55–74` **AND** `0` fatal flags | Real underlying signal, but the customer segment, pricing, or wedge needs sharpening before building. |
+| **NO-GO** | Score `< 55` **OR** `>= 1` fatal flag | Either structural fundamentals are too weak, or an unmitigated fatal flaw will sink the business regardless of how high other pillars score. |
+
+> **Key Rule:** A single `Active` fatal flag forces `NO-GO` even if your weighted average is 85/100. You must either solve/mitigate the fatal flaw explicitly or walk away.
+
+---
+
+### 4. Guided, Non-Blocking Workflow
+Pillars are ordered sequentially (Step 0 → Pillar 1 → Pillar 7), but **navigation is never locked**. Seasoned operators often jump straight to **Pillar 3 (Customer Pain)** or **Pillar 4 (Competition)** to kill a weak idea in five minutes before spending time on timing or financials.
+
+---
+
+## Part 2: Pre-Validation Setup (Profile, Discovery & Step 0)
+
+### Founder Profile (`/profile`)
+Your Founder Profile anchors Pillar 1, Pillar 6, and Discovery against real constraints rather than generic startup advice. You can save multiple profile presets (e.g., *Side Project Evening Profile* vs. *Full-Time Consulting Profile*) and pick which one applies to each concept.
+
+Key inputs that directly enforce scoring rules:
+- **Skills & Domain Networks:** Used to spot genuine insider advantages.
+- **Time & Capital Budgets:** Weekly hours available and maximum cash budget before revenue.
+- **Sales Willingness Toggles:** Five explicit channels—*Passive Affiliate/Ads*, *Inbound Self-Serve*, *Warm Network Outreach*, *Cold Outbound Sales*, and *High-Touch Enterprise*. Any channel you disable becomes a **hard constraint**: if a business model requires cold calling or enterprise sales and you disabled them, Pillar 1 and Pillar 6 emit a Red Flag.
+- **Hard Constraints & Operating Preferences:** Income goal, payback horizon, daytime urgency tolerance, regulatory/compliance tolerance, preferred product shapes, geographic scope, and an **Anti-Portfolio** of domains you refuse to enter.
+
+### Discovery Mode & Discovery Angle (`/discover`, Optional)
+If you want candidate ideas tailored to your Founder Profile before entering validation, **Concept Discovery** acts as a single-wedge scout. It combines your active **Founder Profile Preset**, a chosen **Discovery Angle**, and an optional one-run **Focus or Spark** to surface 4, 6, or 8 distinct concepts—strictly enforcing single-wedge coherence (no bundled feature mashups or "resume-stitching") and honoring your disabled sales channels, compliance boundaries, and Anti-Portfolio.
+
+#### Choosing a Discovery Angle
+| Discovery Angle | What It Does | Best Used When |
+| :--- | :--- | :--- |
+| **Profile-Matched Single Wedges** *(default)* | Anchors ~75–80% of ideas in your energized domains, observed pain radar, and domain fluency, plus ~20–25% cross-pollinations. | You want highest-fit concepts first and have completed your Discovery Preferences on `/profile`. |
+| **Pain-First Market Gaps** | Starts from acute, recurring real-world complaints and underserved search intent rather than past job titles, then filters against your time, capital, compliance, and sales constraints. | You want demand-led openings outside your usual resume. |
+| **Data, Registries & Add-On Wedges** | Targets messy public datasets, state/industry registry trackers, compliance/deadline alerts, spreadsheet/PDF diff tools, and app-store plugins (Google Workspace, Chrome, Shopify, WordPress). | You want asynchronous, automation-heavy utilities or plugins without live daytime support fires. |
+| **Underserved Niche Directories (Ads, Affiliate & Lead-Gen)** | Hunts underserved vertical directories & searchable lookup hubs targeting `$500–$2,000/mo` via display ads, niche affiliate partners, and/or local provider lead generation—filtering for fragmented supply, weak Page 1 incumbents, and seedable public data. | You are building a portfolio of search-driven directory assets monetized by ads, affiliates, or lead-gen/featured listings. |
+| **Wildcard & Outside-Your-Resume** | Deliberately steps outside your obvious past job titles to surface overlooked adjacent niches that still match your preferred buyer types and operating rules. | You want to break tunnel vision after running the other angles. |
+
+#### Running Discovery Effectively
+1. **Select `1. Founder Profile Preset`:** Check the `Discovery X/6` readiness badge—filling in energized domains, off-limits boundaries, and observed pain radar on `/profile` makes **Profile-Matched** runs far sharper.
+2. **Pick `2. Discovery Angle`:** Choose the search lens above that fits your goal for the session.
+3. **Add `3. Optional Focus or Spark` (this run only):** Steer a single batch without editing your saved profile (e.g., *"Focus on California small trades or RV travel utilities; skip compliance tools this round"*).
+4. **Set batch & safety toggles:** Choose `4`, `6`, or `8` concepts per run, keep **Avoid repeating portfolio & dismissed ideas** checked, and enable **Live Google Search grounding** (`$0` DataForSEO spend) to spot-check real incumbents and recent rules (automatically off in Offline Demo Mode; switch to `4` concepts if a larger grounded batch runs slow).
+5. **Triage results:** Promote winners straight into the 7-pillar workspace (`in_progress`) or save them to **Backlog**. Dismiss weak fits with a reason (`Wrong industry`, `Too complex`, `Already crowded`, etc.) so future Discovery runs learn and avoid repeating those patterns.
+
+### Step 0: Concept Intake & Framing (`/concepts/new`)
+Paste a rough brain dump, voice transcript, or bullet list. Step 0 strips out pitch fluff and asks 1–3 surgical follow-up questions only for genuinely missing pieces until five core fields are locked:
+1. **Target Customer** (who specifically pays)
+2. **Core Problem Hypothesis** (what painful job or bottleneck hurts today)
+3. **Delivery Mechanism** (how value is delivered)
+4. **Monetization Model** (how and how much money changes hands)
+5. **Founder Background** (which Founder Profile applies + any concept-specific override)
+
+Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI / Software SaaS`, `Service / Agency`, `Marketplace / Directory`, `Info Product / Community`, or `General / Hybrid`), which customizes Pillar 5's Build-vs-Plug-In blueprint.
+
+---
+
+## Part 3: Pillar-by-Pillar Theory & Operator Guide
+
+### Pillar 1: Founder-Market Fit (`15%`)
+**Core Question:** *Are you the right operator to win this specific game—and are you trying to build one sharp business or three overlapping ones?*
+
+- **Validation Theory:** Most solo-founder failures are not market failures; they are **operator mismatches**. A software engineer building a business that depends on 40 cold calls a week will stall. A founder with 10 hours a week trying to build a regulated, 24/7 mission-critical system will burn out. Pillar 1 catches execution and distribution mismatches before you invest in market research.
+- **Research Sources:** Concept Brief + Founder Profile + Pre-Run Context (`$0`, no external API calls).
+- **What It Evaluates:**
+  1. **Unfair Advantages:** Lived experience, insider vocabulary, domain access, and technical speed.
+  2. **Operational & Sales-Willingness Gaps:** Explicitly audits whether the go-to-market motion conflicts with your disabled Sales Willingness channels or capital/time limits.
+  3. **"Why Me, Why Now?" Positioning:** Crisp statement of personal edge.
+  4. **Focus & Scope Check (Wedge Split Detection):** Detects when your Step 0 brief secretly blends multiple businesses (e.g., *a SaaS tool + a done-for-you agency + a directory*).
+- **Special Control — Wedge Splitting:** When `wedge_split_detected` triggers, Pillar 1 presents 2–3 distinct **Wedge Candidates**. Click **Adopt Primary Wedge** to narrow the active concept to one sharp bet, and click **Save to Backlog** on the remaining wedges to fork them cleanly into your Portfolio Backlog for later.
+- **Operator Tips:** Use the Pre-Run Context box to disclose private assets (e.g., *"I built an internal version of this at my last job"* or *"I refuse to do live phone support"*).
+
+---
+
+### Pillar 2: Market Timing — "Why Now?" (`10%`)
+**Core Question:** *Why wasn't this built three years ago, and why will buyers adopt it this year instead of waiting?*
+
+- **Validation Theory:** Being five years early feels identical to being wrong—you burn cash educating a market that isn't ready. Being late means fighting entrenched incumbents on price. Valid concepts ride a structural inflection point that recently made a hard problem urgent or newly solvable.
+- **Research Sources:** DataForSEO (Keyword Volume & CPC baseline) + Gemini Live Web Research (Google Search Grounding).
+- **What It Evaluates (3 Explicit Timing Lenses):**
+  1. **Market Shift or Bottleneck:** New regulations, compliance deadlines, labor shortages, supply/demand squeezes, or rising costs forcing buyers to change behavior.
+  2. **Recent Tech or AI Breakthroughs:** Capabilities, APIs, or cost thresholds crossed in the last 12–24 months that suddenly make automation viable.
+  3. **Simplifying a Messy Workflow:** Complex, multi-step administrative or compliance work that can now be hidden behind a single clean workflow.
+- **Common Red Flags:**
+  - *Solution in Search of a Shift:* No external catalyst in the last 24 months; buyers have tolerated the friction for a decade without urgency.
+  - *Hype-Only Timing:* Relying on "AI is trending" without a concrete workflow bottleneck or regulatory trigger.
+- **Operator Tips:** Check **Preview Queries & Cost** before running to verify the web research questions target specific rules, industry reports, or recent workflow changes rather than generic trend articles.
+
+---
+
+### Pillar 3: Real Customer Pain — Forum Research & Core Needs (`25%`)
+**Core Question:** *Are target buyers already complaining unprompted and duct-taping ugly workarounds—or is this pain purely theoretical?*
+
+- **Validation Theory:** Customer interviews often produce polite lies ("Yeah, I'd totally use that!"). Unprompted complaints on public forums do not lie. Pillar 3 carries the **highest weight (`25%`)** because urgent, recurring pain paired with clumsy workarounds (spreadsheets, manual copy-pasting, overpriced agencies) is the bedrock of demand. If buyers aren't spending time or money trying to fix the problem today, they won't pay you tomorrow.
+- **Research Sources:** Arctic Shift Reddit API (`$0` free archive across up to 5 subreddits and 5 natural-language complaint phrases, with `1y` / `2y` / `all` lookback) + Founder Field Notes.
+- **What It Evaluates:**
+  1. **Verbatim Customer Complaints:** Exact quotes and threads showing recurring pain (never fabricated—sparse results produce an explicit `[DATA GAP]`).
+  2. **Emotional Drivers & Pricing Pushback:** What makes buyers skeptical, burned out, or resistant to paying for software/services in this niche.
+  3. **Current DIY Workarounds & Core Job-to-be-Done:** What they actually use right now (Excel templates, Zapier hacks, manual VAs) and the real outcome they are trying to buy.
+- **Downstream Link to Pillar 4:** The exact buyer vocabulary uncovered in Pillar 3 automatically feeds into **Pillar 4's query planner**, ensuring Google search checks use authentic customer words instead of founder jargon.
+- **Operator Tips:**
+  - Replace generic industry subreddits with exact practitioner communities (e.g., `r/msp`, `r/bookkeeping`, `r/shopify`) in the Query Preview.
+  - Use **`+ Add Founder Field Note`** to log real quotes from customer calls or LinkedIn/Facebook groups where Reddit activity is sparse (common in offline trades or enterprise B2B).
+
+---
+
+### Pillar 4: Competition & Standout Advantage (`15%`)
+**Core Question:** *When buyers search for help today, do they find a crowded wall of great tools, free AI answers, or frustrated forum threads and overpriced enterprise bloat?*
+
+- **Validation Theory:** "Zero competitors" is usually a warning sign that nobody spends money in the category. Conversely, lots of competitors can still hide a massive opening if big suites ignore small buyers. Pillar 4 separates **crowding** from **satisfaction** by inspecting what actually shows up on Google Page 1, what AI assistants tell buyers, and why current users leave 1–2 star reviews.
+- **Research Sources:** DataForSEO (3-Intent Organic SERP + Domain Authority + Estimated Traffic + Paid Ads + Google AI Overviews + Forums + People Also Ask + Related Searches + Keyword Volume/CPC) + Gemini Live Web Research (1–2 star reviews on G2, Capterra, Trustpilot, Reddit + AI assistant recommendations).
+- **The 3-Intent Search Test:** Pillar 4 tests three distinct buyer mindsets in order:
+  1. **Problem / Workaround Search:** How a frustrated buyer searches *before* knowing a paid product exists (e.g., *"track contractor certificates spreadsheet"*).
+  2. **Solution / Shopping Search:** How a buyer searches when ready to pay for a tool or service.
+  3. **Alternative / Switching Search:** How an unhappy buyer looks to replace the leading incumbent.
+- **The Market-Service Snapshot (`MarketServiceCard`):** Diagnoses the competitive landscape into one of four exact states:
+  - **`Under-Served — Clear Opening`:** Real demand exists, but Page 1 and AI answers still point to Reddit threads, spreadsheets, or DIY advice.
+  - **`Split Market — Big Players Ignore Small Buyers`:** Enterprise suites dominate ads and broad keywords, leaving solo operators or SMBs priced out or overwhelmed by bloat.
+  - **`Over-Served — Crowded Market`:** Mature, affordable, purpose-built products saturate Paid Ads, Organic Page 1, and AI answers. Emits a Red Flag unless you prove a dramatic wedge.
+  - **`Solved by Free AI or Low Demand`:** Google AI Overviews or free ChatGPT/Claude already answer the user's need directly, or search volume is near zero. Emits a Red Flag.
+- **Your Standout Advantage (10X Wedge):** Forces you to isolate **one** concrete axis where your concept is 10x faster, cheaper, simpler, or better-integrated for the neglected segment—never "better UI and more features."
+- **Interactive Refinement:** Under **Real Buyer Terms Surfaced by Google**, click any Related Search or People Also Ask phrase to queue it directly into Pillar 4's query list and re-test.
+
+---
+
+### Pillar 5: Financial Viability & Build Approach (`20%`)
+**Core Question:** *Do the unit economics work after acquisition costs—and what is the leanest possible way to deliver value without building heavy infrastructure?*
+
+- **Validation Theory:** Even urgent pain fails when customer acquisition costs more than gross profit, when the user doesn't hold the budget, or when a founder spends six months building custom plumbing before proving anyone will pay. Pillar 5 carries **20% weight** to force financial and architectural realism early.
+- **Research Sources:** DataForSEO (Keyword Volume & commercial CPC) + Gemini Live Web Research (public competitor pricing pages) + Archetype-adaptive synthesis.
+- **What It Evaluates:**
+  1. **Price Anchors, Budget Holder & Cost of Doing Nothing:** Verified competitor tiers, affiliate commissions, ad RPM benchmarks, or lead prices, who holds the budget, and commercial CPC as an empirical check on advertiser value.
+  2. **Monetization Likelihood Advisory (`MonetizationLikelihoodCard`):** Gives an overall `High` / `Moderate` / `Low` likelihood verdict, recommends the primary revenue model to lead with, and scores each relevant stream with estimated monthly potential, rationale, and key blockers. For **Marketplace / Niche Directory** concepts (or any ad/affiliate/lead-gen brief), Pillar 5 explicitly evaluates all three streams:
+     - *Display Ads (Monthly Traffic / RPM):* Traffic volume required at realistic niche RPMs plus sensitive-topic / YMYL ad-network policy risks.
+     - *Affiliate Partnerships:* Real partner categories, commission rates, and whether visitor intent actually converts to outbound purchases.
+     - *Lead Generation & Featured Listings:* Local or vertical provider willingness to pay per inquiry or for featured monthly placement without cold outbound sales.
+  3. **Profit & Cost Breakdown:** Gross margin realism (especially accounting for AI inference, API fees, or manual service hours), CAC payback period, and pricing traps (e.g., selling to price-sensitive hobbyists vs. ROI-driven SMBs).
+  4. **Adaptive Build-vs-Plug-In Approach:** Automatically adapts to your Step 0 **Business Archetype**:
+     - *B2B Ops / MSO:* Plug into systems buyers already use (EHRs, accounting tools, Stripe, Twilio) instead of rebuilding regulated back-office infrastructure.
+     - *AI / Software SaaS:* Lightweight workflow layer over existing LLM APIs, managed auth/billing, and proprietary workflow data—never custom model training or rebuilt plumbing.
+     - *Service / Productized Agency:* Repeatable SOPs, AI-assisted delivery, off-the-shelf SaaS, and vetted contractor capacity to protect margins.
+     - *Marketplace / Directory:* Automated ingestion, AI enrichment, self-serve Stripe listing checkout, and day-1 ad, affiliate, and lead-gen monetization.
+     - *Info / Community:* Existing course, payment, and community platforms (Circle, Google Classroom, Stripe) rather than custom LMS code.
+- **Operator Tips:** Log off-menu competitor quotes or vendor API pricing via **`+ Add Founder Field Note`**—public pricing pages often hide enterprise minimums or setup fees.
+
+---
+
+### Pillar 6: Customer Growth, Retention & Platform Risk (`15%`)
+**Core Question:** *How do you acquire customers repeatedly without breaking your sales constraints, why do they stay, and what single platform change could kill you overnight?*
+
+- **Validation Theory:** A great product with no repeatable acquisition channel stalls at 10 friends. A product built as a thin wrapper on one unstable API or scraping target can vanish in a single terms-of-service update. Pillar 6 ensures growth, stickiness, and survival are designed together.
+- **Research Sources:** DataForSEO (channel keyword demand & authority) + Gemini Live Web Research.
+- **What It Evaluates:**
+  1. **Low-CAC Growth Channels:** Programmatic SEO pages, B2B partner/association networks, AI search visibility, marketplace app stores, or warm networks—**strictly cross-checked against your Founder Sales Willingness profile**.
+  2. **Retention Mechanics:** Why customers keep paying in month 4 (recurring compliance deadlines, embedded daily/weekly digests, workflow history, switching friction) rather than churning after one use.
+  3. **Third-Party API & Platform Dependency Audit:** Existential API cliffs, data-scraping bans, app-store policy risk, compliance gates (HIPAA/FERPA/PII), and concrete architectural fallbacks or mitigations.
+- **Operator Tips:** If Pillar 6 flags a platform dependency risk (e.g., *relies on single-vendor scraping*), either propose a concrete mitigation (official APIs, multi-source fallback, BYO user upload) and mark it `Mitigated`, or treat it as a top priority for Pillar 7's smoke test.
+
+---
+
+### Pillar 7: Failure Audit, Scorecard & Final Call (`0%` Decision Gate)
+**Core Question:** *Assume it is 18 months from now and this business failed—what killed it, and how can we test our riskiest assumptions in 14 days before writing code?*
+
+- **Validation Theory:** By Pillar 7, you have both external market data and your own overrides. Confirmation bias peaks right before building. Pillar 7 uses **inversion (pre-mortem analysis)** to counter optimism and converts abstract risks into a concrete, time-boxed real-world experiment.
+- **Research Sources:** Full carry-forward record of Pillars 1–6 (external evidence, founder context, field notes, flag dispositions, and score overrides; `$0` external API calls).
+- **What It Produces:**
+  1. **Dual Scorecard & Weight Tuning:** Displays **AI Evidence Baseline** alongside **Founder-Adjusted Score** and lets you tune pillar weights (`Tune Weights`) to test sensitivity.
+  2. **18-Month Failure Risk Audit ("How Could This Fail?"):** Top 3–5 ranked failure modes. Crucially, Pillar 7 respects issues you already marked `Mitigated`, while **explicitly tagging and stress-testing your overrides, dismissed flags, and founder-asserted assumptions** (`Tests Founder Override / Assumption`).
+  3. **14-Day Real-World Test Plan (Before Building):** A 3–4 phase pre-build validation schedule (e.g., Days 1–4, Days 5–9, Days 10–14) with explicit **Pass Metrics** (e.g., *3 paid pre-orders or LOIs*) and **Kill Signals** (e.g., *<5% reply rate or zero willingness to pay above $29/mo*).
+  4. **Alternative Directions Worth Testing:** 1–3 concrete pivots if the current wedge stalls, each with a one-click **`Create Pivot Copy (v2)`** button that forks the concept into a linked v2 dossier without losing your v1 research trail.
+  5. **Official Founder Call & Conviction Memo:** Record your final portfolio verdict (`GO`, `PIVOT`, or `NO-GO`) and a 2–4 sentence Conviction Memo explaining your bet.
+
+---
+
+## Part 4: Post-Validation Tools & Cost Guardrails
+
+### AI Challenger Drawer (Devil's Advocate)
+Available on every pillar via the collapsible right-hand drawer. The Challenger reads the active pillar's evidence, red flags, and your overrides—its job is to poke holes in your reasoning, highlight tensions between your notes and external data, and help you sharpen queries or test designs.
+
+### Portfolio & Side-by-Side Comparison (`/compare`)
+Once you validate multiple concepts, select 2–4 ideas on the Portfolio Dashboard to compare them side by side across **AI Baseline vs. Founder-Adjusted scores**, active red flags, standout 10X wedges, and verdicts.
+
+### Executive Investor Memo & Exports (`/concepts/[id]/memo`)
+Every concept compiles into a clean Investor Memo containing the Concept Brief, Dual Scorecard, Pillar-by-Pillar Synthesis (explicitly distinguishing external evidence from founder field notes), the 18-Month Failure Audit, and the 14-Day Test Plan. From the memo view you can:
+- **Download `.md`** (portable Markdown).
+- **Print / Save PDF** (dedicated light-mode `@media print` layout).
+- **Export to Google Docs** (one-click native Google Doc creation when Drive is connected in Settings).
+- **Toggle Public Share Link (`/share/[token]`)** for read-only advisor or partner review without requiring login.
+
+### Cost Protection & Offline Demo Mode
+- **30-Day Turso API Cache:** Identical DataForSEO and Arctic Shift queries reuse cached payloads for 30 days at `$0`.
+- **Pre-Run Cost Preview & Monthly Spend Cap:** Every research pillar previews cache hits and estimated DataForSEO cost before execution and blocks live paid calls if your monthly spend cap (configured in **Settings**) would be exceeded.
+- **Offline Demo Mode (`$0`):** Runs the entire Step 0 → Pillar 7 workflow deterministically with realistic fixture data when testing the app or working without API keys.

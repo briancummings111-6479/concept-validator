@@ -41,6 +41,10 @@ import type {
   FounderProfile,
   MarketServiceBalance,
   MarketServiceSnapshot,
+  MonetizationChannelAssessment,
+  MonetizationChannelKey,
+  MonetizationLikelihoodLevel,
+  MonetizationLikelihoodSnapshot,
   Pillar7Synthesis,
   PillarQueryPlan,
   PillarSynthesis,
@@ -315,6 +319,85 @@ function normalizeMarketServiceSnapshot(
   };
 }
 
+const VALID_LIKELIHOOD_LEVELS = new Set<MonetizationLikelihoodLevel>([
+  "high",
+  "medium",
+  "low",
+]);
+
+const VALID_MONETIZATION_CHANNELS = new Set<MonetizationChannelKey>([
+  "display_ads",
+  "affiliate",
+  "lead_gen_listings",
+  "direct_checkout",
+]);
+
+const DEFAULT_CHANNEL_LABELS: Record<MonetizationChannelKey, string> = {
+  display_ads: "Display Ads (Monthly Traffic / RPM)",
+  affiliate: "Affiliate Partnerships",
+  lead_gen_listings: "Lead Generation & Featured Listings",
+  direct_checkout: "Direct Checkout / Subscription",
+};
+
+const DEFAULT_OVERALL_LABELS: Record<MonetizationLikelihoodLevel, string> = {
+  high: "High Likelihood — Clear Revenue Path",
+  medium: "Moderate Likelihood — Requires Focused Stack or Scale",
+  low: "Low Likelihood — Traffic or Payout Math Is Thin",
+};
+
+export function normalizeMonetizationLikelihoodSnapshot(
+  raw: MonetizationLikelihoodSnapshot | undefined
+): MonetizationLikelihoodSnapshot | undefined {
+  if (!raw) return undefined;
+
+  const overallLevel: MonetizationLikelihoodLevel = VALID_LIKELIHOOD_LEVELS.has(
+    raw.overall_likelihood
+  )
+    ? raw.overall_likelihood
+    : "medium";
+
+  const channels: MonetizationChannelAssessment[] = Array.isArray(raw.channels)
+    ? raw.channels
+        .filter((c) => c && typeof c === "object")
+        .slice(0, 4)
+        .map((c) => {
+          const channel: MonetizationChannelKey =
+            VALID_MONETIZATION_CHANNELS.has(c.channel)
+              ? c.channel
+              : "direct_checkout";
+          const likelihood: MonetizationLikelihoodLevel =
+            VALID_LIKELIHOOD_LEVELS.has(c.likelihood) ? c.likelihood : "medium";
+          return {
+            channel,
+            label: c.label?.trim() || DEFAULT_CHANNEL_LABELS[channel],
+            likelihood,
+            estimated_monthly_potential:
+              c.estimated_monthly_potential?.trim() || "Needs live test",
+            rationale:
+              c.rationale?.trim() ||
+              "Verify traffic volume, payout rates, and buyer intent before committing build time.",
+            key_blocker:
+              c.key_blocker?.trim() ||
+              "Confirm real-world conversion rate and partner approval.",
+          };
+        })
+    : [];
+
+  return {
+    overall_likelihood: overallLevel,
+    overall_label:
+      raw.overall_label?.trim() || DEFAULT_OVERALL_LABELS[overallLevel],
+    recommended_primary_model:
+      raw.recommended_primary_model?.trim() ||
+      channels[0]?.label ||
+      "Verify primary monetization model",
+    summary:
+      raw.summary?.trim() ||
+      "Review channel-by-channel traffic, payout, and willingness-to-pay evidence below.",
+    channels,
+  };
+}
+
 export async function planPillarQueries(params: {
   concept: HydratedConcept;
   pillarNumber: number;
@@ -358,7 +441,10 @@ Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargo
   * Return 3–5 matching buyer phrases in "keyword_seeds" (including the 3 serp_queries or concise commercial variants) to verify actual monthly search volume and Cost Per Click (CPC).
   * Return 2–4 likely existing competitor names in "competitor_names".
   * Return 2 focused "web_grounding_angles": (1) what tools or DIY workarounds Google AI Overviews and AI assistants currently recommend for this problem, and (2) verbatim 1-star and 2-star competitor complaints on G2, Capterra, Trustpilot, or Reddit.
-- If Pillar 2, 5, or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
+- If Pillar 5 AND archetype is Marketplace / Niche Directory (or monetization relies on ads, affiliates, or lead generation):
+  * Return 3–5 commercial/lookup keyword_seeds to gauge monthly traffic volume and CPC (CPC signals advertiser & lead-gen value).
+  * Return 2–3 focused "web_grounding_angles": (1) real affiliate programs and commission rates in this niche, (2) display-ad RPM benchmarks and any sensitive-topic / YMYL ad-network restrictions (Mediavine, Raptive, AdSense), and (3) what local or vertical providers currently pay for leads or featured directory listings.
+- If Pillar 2, 5 (other archetypes), or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
 Return ONLY valid JSON:
 {
   "subreddits": ["string"],
@@ -494,10 +580,18 @@ Produce 4 crisp plain-English sections in "key_findings":
 4. Your Standout Advantage — isolate ONE concrete area where this concept is 10x faster, cheaper, or easier for the under-served segment.`;
 
     case 5:
-      return `PILLAR 5 — FINANCIAL VIABILITY & BUILD APPROACH:
-1. Market Price Anchors, Who Holds the Budget & Cost of Doing Nothing (verify live competitor pricing via Google Search and commercial Cost Per Click (CPC) via DataForSEO).
-2. Profit & Cost Breakdown (gross margin realism, payback against Customer Acquisition Cost (CAC), pricing traps).
-3. Build vs. Plug-In Approach (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
+      return `PILLAR 5 — FINANCIAL VIABILITY, MONETIZATION LIKELIHOOD & BUILD APPROACH:
+1. Market Price Anchors, Who Holds the Budget & Cost of Doing Nothing (verify live competitor pricing, affiliate commission rates, ad RPMs, or lead prices via Google Search and commercial Cost Per Click (CPC) via DataForSEO).
+2. Monetization Likelihood Assessment (REQUIRED in "monetization_likelihood"):
+   - Advise candidly on how likely this concept is to hit its realistic monthly revenue target (e.g., $500–$2,000/mo for solo directory/cashflow plays or higher for B2B/SaaS).
+   - If the archetype is "marketplace_directory" OR the concept brief mentions ads, affiliates, or lead generation, you MUST explicitly evaluate all three directory streams in "monetization_likelihood.channels":
+     * "display_ads": Monthly traffic needed at realistic niche RPMs (e.g., $10–$30 RPM) AND whether sensitive/YMYL topics (such as grief, medical, or euthanasia) risk ad-network disapproval or low fill rates.
+     * "affiliate": Specific relevant affiliate partner categories/programs, realistic commission/EPC math, and whether visitor intent actually converts to outbound purchases.
+     * "lead_gen_listings": Whether local or vertical providers have high enough LTV to pay per lead ($20–$150+) or for featured directory listings ($49–$199/mo), and whether inquiries can be captured without cold outbound sales.
+   - For non-directory archetypes (SaaS, agency, info, ops), evaluate "direct_checkout" plus any applicable secondary stream ("affiliate", "lead_gen_listings", or "display_ads").
+   - Emit a Red Flag (warning or fatal) if traffic math, ad-network sensitivity, thin affiliate commissions, or weak provider willingness-to-pay makes the stated monetization model unlikely to succeed.
+3. Profit & Cost Breakdown (gross margin realism, payback against Customer Acquisition Cost (CAC), pricing traps).
+4. Build vs. Plug-In Approach (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
 
     case 6:
       return `PILLAR 6 — CUSTOMER GROWTH, RETENTION & PLATFORM RISK:
@@ -842,6 +936,27 @@ export async function runPillarEvaluation(params: {
   }`
         : "";
 
+    const extraPillar5Schema =
+      params.pillarNumber === 5
+        ? `,
+  "monetization_likelihood": {
+    "overall_likelihood": "high" | "medium" | "low",
+    "overall_label": "Plain-English monetization verdict (e.g., High Likelihood — Multi-Stream Path to $500-$2,000/mo, Moderate — Needs Lead-Gen Over Display Ads, Low — Traffic & Payout Math Falls Short)",
+    "recommended_primary_model": "Single best primary revenue stream to lead with",
+    "summary": "1-2 plain-English sentences advising on overall monetization likelihood and what revenue mix is most realistic",
+    "channels": [
+      {
+        "channel": "display_ads" | "affiliate" | "lead_gen_listings" | "direct_checkout",
+        "label": "Plain-English channel name (e.g., Display Ads, Affiliate Partnerships, Lead Gen & Featured Listings)",
+        "likelihood": "high" | "medium" | "low",
+        "estimated_monthly_potential": "Realistic monthly range with volume assumption (e.g., '$400-$1,200/mo at 25k-45k visits/mo' or '$600-$1,800/mo from 15-30 vet leads')",
+        "rationale": "1-2 concrete sentences explaining traffic/RPM, affiliate partner availability/commission, or provider lead-value math",
+        "key_blocker": "Main real-world obstacle (e.g., ad-network sensitive-content policy, Mediavine traffic minimum, or low affiliate AOV)"
+      }
+    ]
+  }`
+        : "";
+
     const systemInstruction = `You are a rigorous, evidence-first venture underwriter executing Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
 CORE RULES:
 1. NO CONFIRMATION BIAS: Actively look for reasons the idea could fail (free alternatives, high Customer Acquisition Cost (CAC), platform risk, weak willingness to pay, sales-model mismatch).
@@ -864,7 +979,7 @@ Return ONLY valid JSON with this exact schema:
         "external_vs_founder": "external_evidence" | "founder_assumption" | "mixed"
       }
     ],
-    "ai_score_rationale": "1-2 sentences explaining the 0-100 score"${extraPillar1Schema}${extraPillar4Schema}${extraPillar7Schema}
+    "ai_score_rationale": "1-2 sentences explaining the 0-100 score"${extraPillar1Schema}${extraPillar4Schema}${extraPillar5Schema}${extraPillar7Schema}
   },
   "red_flags": [
     {
@@ -950,6 +1065,14 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
         market_service_snapshot: normalizeMarketServiceSnapshot(
           synthesis.market_service_snapshot,
           collectedSerpLandscapes
+        ),
+      };
+    }
+    if (params.pillarNumber === 5) {
+      synthesis = {
+        ...synthesis,
+        monetization_likelihood: normalizeMonetizationLikelihoodSnapshot(
+          synthesis.monetization_likelihood
         ),
       };
     }

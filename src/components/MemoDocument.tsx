@@ -404,6 +404,50 @@ export function MemoDocument({
                       </div>
                     )}
 
+                  {p.pillarNumber === 5 &&
+                    p.synthesis.monetization_likelihood && (
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs print-break-inside-avoid">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-900 uppercase">
+                            Monetization Likelihood:
+                          </span>
+                          <span className="rounded-full border border-emerald-300 bg-white px-2 py-0.5 font-semibold text-emerald-900">
+                            {p.synthesis.monetization_likelihood.overall_label}
+                          </span>
+                          <span className="text-slate-600">
+                            · Lead Model:{" "}
+                            <strong>
+                              {
+                                p.synthesis.monetization_likelihood
+                                  .recommended_primary_model
+                              }
+                            </strong>
+                          </span>
+                        </div>
+                        <p className="mt-1.5 leading-relaxed text-slate-700">
+                          {p.synthesis.monetization_likelihood.summary}
+                        </p>
+                        {p.synthesis.monetization_likelihood.channels?.length >
+                          0 && (
+                          <ul className="mt-2 space-y-1 text-[11px] text-slate-700">
+                            {p.synthesis.monetization_likelihood.channels.map(
+                              (ch, chIdx) => (
+                                <li key={chIdx}>
+                                  • <strong>{ch.label}</strong> (
+                                  {ch.likelihood.toUpperCase()} ·{" "}
+                                  {ch.estimated_monthly_potential}):{" "}
+                                  {ch.rationale}{" "}
+                                  <span className="text-amber-900">
+                                    [Watch: {ch.key_blocker}]
+                                  </span>
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+
                   {p.synthesis.key_findings?.map((sec, idx) => (
                     <div key={idx} className="pl-1">
                       <h4 className="text-xs font-bold text-slate-800">

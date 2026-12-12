@@ -23,6 +23,7 @@ import {
   renderMemoMarkdown,
 } from "@/lib/export/memo-markdown";
 import {
+  normalizeMonetizationLikelihoodSnapshot,
   planPillarQueries,
   runPillarChallengerChat,
   runPillarEvaluation,
@@ -208,7 +209,20 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
       p4.evidence.some((e) => e.source_type === "dataforseo_metrics")
     ).toBe(true);
 
-    // Run Pillar 7 & Challenger Chat in offline mode
+    // Run Pillar 5 (Monetization Likelihood Advisory) & Pillar 7 + Challenger Chat in offline mode
+    await runPillarEvaluation({
+      conceptId: created.id,
+      pillarNumber: 5,
+    });
+    const afterP5 = (await getConceptById(created.id))!;
+    const p5 = afterP5.pillars.find((p) => p.pillarNumber === 5)!;
+    expect(p5.synthesis?.monetization_likelihood?.overall_likelihood).toBe(
+      "high"
+    );
+    expect(
+      p5.synthesis?.monetization_likelihood?.channels.length
+    ).toBeGreaterThanOrEqual(1);
+
     await runPillarEvaluation({
       conceptId: created.id,
       pillarNumber: 7,
@@ -239,11 +253,54 @@ describe("offline 7-pillar validation workflow & founder judgment persistence", 
     expect(md).toContain("Pain is concrete and quantifiable.");
     expect(md).toContain("Market Service Diagnosis");
     expect(md).toContain("Split Market");
+    expect(md).toContain("Monetization Likelihood Advisory");
     expect(md).toContain("18-Month Failure Risk Audit");
 
     const html = renderMemoHtmlForGoogleDoc(toMemoConceptData(shared!));
     expect(html).toContain("<h1>");
     expect(html).toContain("Interviewed Kansas City PT owner");
     expect(html).toContain("Market Service Diagnosis");
+    expect(html).toContain("Monetization Likelihood Advisory");
+  });
+
+  it("normalizes Pillar 5 monetization likelihood snapshots cleanly for directory streams", () => {
+    const normalized = normalizeMonetizationLikelihoodSnapshot({
+      overall_likelihood: "high",
+      overall_label: "",
+      recommended_primary_model: "Lead Gen + Memorial Affiliates",
+      summary: "Strong multi-stream path to $1,000-$2,000/mo.",
+      channels: [
+        {
+          channel: "display_ads",
+          label: "",
+          likelihood: "low",
+          estimated_monthly_potential: "$100-$300/mo",
+          rationale: "Sensitive end-of-life content reduces programmatic ad fill.",
+          key_blocker: "AdSense/Mediavine sensitive-topic restrictions.",
+        },
+        {
+          channel: "affiliate",
+          label: "Pet Memorial & Urn Affiliates",
+          likelihood: "medium",
+          estimated_monthly_potential: "$300-$700/mo",
+          rationale: "Keepsake urns and sympathy gifts carry 8%-15% commissions.",
+          key_blocker: "Requires tasteful placement during grief journey.",
+        },
+        {
+          channel: "lead_gen_listings",
+          label: "Mobile End-of-Life Vet Leads",
+          likelihood: "high",
+          estimated_monthly_potential: "$700-$1,500/mo",
+          rationale: "In-home euthanasia appointments ($300-$600) justify $25-$60/lead or $79/mo featured listings.",
+          key_blocker: "Verify local vet coverage outside major metro areas.",
+        },
+      ],
+    });
+
+    expect(normalized).toBeDefined();
+    expect(normalized!.overall_label).toContain("High Likelihood");
+    expect(normalized!.channels).toHaveLength(3);
+    expect(normalized!.channels[0].label).toBe("Display Ads (Monthly Traffic / RPM)");
+    expect(normalized!.channels[2].likelihood).toBe("high");
   });
 });

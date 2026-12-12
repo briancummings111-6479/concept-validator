@@ -43,6 +43,7 @@ import { QueryPreviewPanel } from "./QueryPreviewPanel";
 import { EvidenceTabsPanel } from "./EvidenceTabsPanel";
 import { FounderJudgmentPanel } from "./FounderJudgmentPanel";
 import { MarketServiceCard } from "./MarketServiceCard";
+import { MonetizationLikelihoodCard } from "./MonetizationLikelihoodCard";
 import { Pillar7Panel } from "./Pillar7Panel";
 import { ChallengerDrawer } from "./ChallengerDrawer";
 
@@ -1028,6 +1029,14 @@ export function WorkspaceClient({
                       );
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
+                  />
+                )}
+
+              {/* Pillar 5 Monetization Likelihood Advisory */}
+              {activeStep === 5 &&
+                activePillar.synthesis?.monetization_likelihood && (
+                  <MonetizationLikelihoodCard
+                    snapshot={activePillar.synthesis.monetization_likelihood}
                   />
                 )}
 

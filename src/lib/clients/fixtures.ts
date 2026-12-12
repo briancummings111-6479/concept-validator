@@ -900,6 +900,35 @@ export function getOfflinePillarResult(
           ],
           ai_score_rationale:
             "Scored 81/100: crisp payback math, clear budget owner, and clean API-first integration path.",
+          monetization_likelihood: {
+            overall_likelihood: "high",
+            overall_label: "Strong Direct-Checkout Economics (8x–10x ROI)",
+            recommended_primary_model: "Self-Serve B2B SaaS ($399/mo per clinic)",
+            summary:
+              "Preventing 4 denied visits/month immediately covers the $399/mo subscription, making direct B2B SaaS checkout far more likely to hit revenue goals than ad or affiliate monetization.",
+            channels: [
+              {
+                channel: "direct_checkout",
+                label: "Direct B2B SaaS Subscription",
+                likelihood: "high",
+                estimated_monthly_potential: "$3,990–$12,000/mo (10–30 clinics)",
+                rationale:
+                  "Clinic owners already pay $1,000+/mo in admin labor or 6%–8% of collections for billing help; $399/mo has an obvious 1-week payback.",
+                key_blocker:
+                  "Requires proving clinic access via billing-agency partners without cold outbound sales.",
+              },
+              {
+                channel: "lead_gen_listings",
+                label: "Partner / Billing-Agency White-Label",
+                likelihood: "medium",
+                estimated_monthly_potential: "$2,000–$5,000/mo (3–5 agencies)",
+                rationale:
+                  "Independent billing firms can bundle authorization triage across 10+ client clinics at once.",
+                key_blocker:
+                  "Longer partner onboarding cycle than direct single-clinic checkout.",
+              },
+            ],
+          },
         },
         red_flags: [],
         data_gaps: [
@@ -1274,6 +1303,108 @@ const OFFLINE_DISCOVERY_BANK: OfflineIdeaTemplate[] = [
         "Lean self-serve subscription at $15/month (or $120/year) or $19 one-time 200-note credit pack.",
     },
   },
+  {
+    title: "Aging-in-Place Home Modification Specialist & Rebate Directory",
+    one_liner:
+      "Searchable state-and-city directory of CAPS-certified aging-in-place remodelers, wheelchair-ramp installers, and local senior home-modification grants.",
+    business_archetype: "marketplace_directory",
+    product_shape: "niche_directory",
+    single_wedge_focus:
+      "Strictly connects adult children and seniors with verified local accessibility remodelers, walk-in tub/ramp pros, and state grant lookups. Leaves out elder-care medical advice and contractor CRM software.",
+    why_it_fits_you:
+      "Fragmented local providers, high-LTV jobs ($3k–$25k), public CAPS certification registries for day-1 seeding, and zero daytime operational emergencies.",
+    inbound_distribution_hook:
+      "Programmatic city/state pages ('wheelchair ramp installer in [City]', 'senior home modification grants [State]') outranking generic Yelp listings that lack accessibility filters.",
+    first_14_day_test:
+      "Seed 300 certified providers across 2 states from public CAPS/NAHB rosters, add an inquiry form + affiliate links for stairlifts/grab bars, and verify search impressions and 5+ provider responses on featured listings.",
+    biggest_risk:
+      "Big lead aggregators (Angi, Thumbtack) bid on broad remodeling terms; must win long-tail accessibility, VA grant, and ADA-specific city queries.",
+    monetization_outlook:
+      "High (Lead-Gen + Affiliate) / Medium (Display Ads): High-ticket jobs ($5k+) support $35–$90/lead or $79/mo featured listings, while mobility-equipment affiliates and 20k+ monthly visitors can reliably reach $1,000–$2,000/mo.",
+    estimated_monthly_ceiling: "$1,000–$3,000/mo",
+    time_to_first_dollar: "2–5 months",
+    tags: ["directory", "seniors", "trades", "accessibility", "leadgen", "affiliate", "ads"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Adult children and older homeowners urgently searching for vetted local contractors who install grab bars, ramps, and stairlifts—plus local contractors wanting high-intent leads without Angi spam.",
+      core_problem_hypothesis:
+        "Families researching urgent post-hospital home modifications hit generic contractor directories that don't filter by ADA/CAPS certification, ramp rentals, or local grant eligibility.",
+      delivery_mechanism:
+        "Filterable programmatic directory of certified aging-in-place specialists, mobility rental providers, and state/county modification grant guides.",
+      monetization_model:
+        "Three-stream stack: display ads on grant/checklist pages ($20–$30 RPM), affiliate commissions on mobility gear/medical alerts, and $49–$99/mo featured listings or pay-per-lead referrals to local remodelers.",
+    },
+  },
+  {
+    title: "Rural Well, Septic & Off-Grid Land Inspector Directory",
+    one_liner:
+      "County-by-county lookup directory of state-licensed septic inspectors, well-flow testers, and perc-test engineers for rural home and raw-land buyers.",
+    business_archetype: "marketplace_directory",
+    product_shape: "niche_directory",
+    single_wedge_focus:
+      "Strictly helps rural buyers find county-licensed septic, well, and soil/perc inspectors with transparent cost guides. Leaves out general real estate listings and mortgage brokering.",
+    why_it_fits_you:
+      "State environmental agencies publish raw license spreadsheets ideal for automated seeding; weak local SEO competition with high commercial intent per visitor.",
+    inbound_distribution_hook:
+      "Programmatic county pages ('septic inspection cost [County] [State]', 'licensed well water tester near [City]') replacing clunky state PDF rosters.",
+    first_14_day_test:
+      "Compile 500 licensed inspectors across 3 high-growth rural states from public county/state PDFs, publish 50 county pages with water-test kit affiliates + featured-listing claim buttons, and track search clicks.",
+    biggest_risk:
+      "Smaller rural counties have lower monthly search volume per page, so reaching $500–$2,000/mo requires scaling across 10+ states programmatically.",
+    monetization_outlook:
+      "High (Lead-Gen + Affiliate) / Medium (Display Ads): Local inspectors pay $25–$60/lead or $49/mo for top county placement, complemented by high-margin water-testing lab affiliates (SimpleLab/Tap Score) and $18–$28 display ad RPMs.",
+    estimated_monthly_ceiling: "$800–$2,500/mo",
+    time_to_first_dollar: "3–6 months",
+    tags: ["directory", "rural", "land", "trades", "california", "leadgen", "affiliate", "ads"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Rural homebuyers, raw-land investors, and real estate agents racing through a 10-day inspection contingency to locate a county-licensed septic or well-yield inspector.",
+      core_problem_hypothesis:
+        "State health departments bury licensed septic and well inspectors inside unsearchable PDFs, forcing buyers to call disconnected numbers while contingency deadlines tick down.",
+      delivery_mechanism:
+        "Clean programmatic county directory built from public state licensing rosters with inspection checklists, average cost ranges, and direct provider contact.",
+      monetization_model:
+        "Display ads on county cost/regulation guides, affiliate commissions on certified mail-in well water test kits and home warranties, and paid featured listings / lead referrals for local inspectors.",
+    },
+  },
+  {
+    title: "Dog-Friendly Cabin, Ranch & Off-Leash Trail Travel Atlas",
+    one_liner:
+      "Filterable regional travel directory verifying true dog-friendly cabins, fenced yards, breed/weight rules, and nearby off-leash trails—eliminating hidden pet-fee surprises.",
+    business_archetype: "marketplace_directory",
+    product_shape: "niche_directory",
+    single_wedge_focus:
+      "Strictly verifies pet policies (weight limits, fenced yards, actual pet fees, off-leash access) for road-trip lodging. Leaves out generic hotel booking engines and pet-sitting marketplaces.",
+    why_it_fits_you:
+      "Pure evergreen travel & prosumer hobbyist demand with zero regulated compliance risk and clean affiliate integrations (VRBO, Booking.com, travel insurance, pet gear).",
+    inbound_distribution_hook:
+      "Long-tail trip pages ('fenced yard dog friendly cabins near [National Park / Region]', 'no weight limit pet cabins [State]') capturing frustrated pet owners ignored by generic booking filters.",
+    first_14_day_test:
+      "Launch a 2-region pilot (e.g., Northern California & Pacific Northwest) with 120 verified fenced-yard listings using VRBO/Booking affiliate links and measure outbound affiliate click-through rate.",
+    biggest_risk:
+      "BringFido dominates broad head terms, so traction requires hyper-specific filters (fully fenced yard, 2+ large dogs allowed, off-leash trails) that BringFido handles poorly.",
+    monetization_outlook:
+      "High (Affiliate + Display Ads) / Low (Lead-Gen): Travel lodging affiliates (2%–6% on $600+ stays) plus $20–$35 travel/pet Mediavine RPMs give a realistic path to $600–$2,000/mo at 25k–50k monthly visitors.",
+    estimated_monthly_ceiling: "$600–$2,200/mo",
+    time_to_first_dollar: "3–6 months",
+    tags: ["directory", "travel", "pets", "prosumer", "california", "affiliate", "ads"],
+    regulated: false,
+    liveUrgency: false,
+    draft_brief: {
+      target_customer:
+        "Large-breed and multi-dog owners planning weekend cabin road trips who waste hours reading fine print only to discover 25-lb weight caps or $250 hidden pet fees.",
+      core_problem_hypothesis:
+        "Mainstream booking sites mark properties 'pet-friendly' without disclosing fenced-yard status, breed/weight bans, or multi-dog limits.",
+      delivery_mechanism:
+        "Curated programmatic travel directory indexed by region, fenced-yard verification, dog count/weight limits, and nearby off-leash trails.",
+      monetization_model:
+        "Travel lodging affiliates (VRBO/Booking/Hipcamp), pet travel gear & pet insurance affiliates, and evergreen travel display ads (Mediavine/Raptive).",
+    },
+  },
 ];
 
 export function getOfflineDiscoveryResult(params: {
@@ -1334,6 +1465,12 @@ export function getOfflineDiscoveryResult(params: {
       score += 3;
     }
     if (
+      params.strategy === "niche_directory" &&
+      item.product_shape === "niche_directory"
+    ) {
+      score += 8;
+    }
+    if (
       prefs.geographic_scope === "california_edge" &&
       item.tags.includes("california")
     ) {
@@ -1367,6 +1504,7 @@ export function getOfflineDiscoveryResult(params: {
     inbound_distribution_hook: tpl.inbound_distribution_hook,
     first_14_day_test: tpl.first_14_day_test,
     biggest_risk: tpl.biggest_risk,
+    monetization_outlook: tpl.monetization_outlook,
     estimated_monthly_ceiling: tpl.estimated_monthly_ceiling,
     time_to_first_dollar: tpl.time_to_first_dollar,
     draft_brief: {

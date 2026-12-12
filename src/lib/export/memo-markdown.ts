@@ -151,6 +151,22 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
         lines.push("");
       }
 
+      if (p.pillarNumber === 5 && p.synthesis.monetization_likelihood) {
+        const ml = p.synthesis.monetization_likelihood;
+        lines.push(`#### Monetization Likelihood Advisory`);
+        lines.push(
+          `- **Overall Verdict:** ${ml.overall_label} (${ml.overall_likelihood.toUpperCase()})`
+        );
+        lines.push(`- **Recommended Primary Model:** ${ml.recommended_primary_model}`);
+        lines.push(`- **Summary:** ${ml.summary}`);
+        for (const ch of ml.channels ?? []) {
+          lines.push(
+            `- **${ch.label} (${ch.likelihood.toUpperCase()} · ${ch.estimated_monthly_potential}):** ${ch.rationale} *Watch:* ${ch.key_blocker}`
+          );
+        }
+        lines.push("");
+      }
+
       for (const section of p.synthesis.key_findings ?? []) {
         lines.push(`#### ${section.heading}`);
         for (const bullet of section.bullets ?? []) {

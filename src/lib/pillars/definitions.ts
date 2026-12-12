@@ -86,7 +86,7 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
     title: "Financial Viability & Build Approach",
     shortTitle: "Financials & Build",
     subtitle:
-      "Price anchors, who holds the budget, cost of doing nothing, and a lean Build-vs-Plug-In approach.",
+      "Price anchors, monetization likelihood (ads, affiliates, lead-gen, or direct checkout), cost of doing nothing, and a lean Build-vs-Plug-In approach.",
     usesExternalResearch: true,
     usesArcticShift: false,
     usesDataForSeo: true,
@@ -150,7 +150,7 @@ export const ADAPTIVE_PILLAR5_GUIDANCE: Record<BusinessArchetype, string> = {
   service_agency:
     "Evaluate efficiency using repeatable checklists, AI-assisted delivery, ready-made software tools, and vetted contractor capacity to protect profit margins without heavy full-time payroll.",
   marketplace_directory:
-    "Evaluate automated data collection, AI enrichment, self-serve listing checkouts (Stripe), and day-1 affiliate or ad revenue. Note when deep SEO directory benchmarking should be cross-checked in Directory Scout.",
+    "Evaluate automated data collection, AI enrichment, self-serve listing checkouts (Stripe), and day-1 monetization likelihood across all three directory streams: (1) Display Ads (monthly traffic needed at realistic niche RPMs + any sensitive-topic/YMYL ad-network restrictions), (2) Affiliate Programs (real partner categories, commission structures, and click-to-buy intent), and (3) Lead Generation / Featured Listings (local or vertical provider willingness to pay per inquiry or monthly placement). Note when deep SEO directory benchmarking should be cross-checked in Directory Scout.",
   info_community:
     "Evaluate existing course, payment, and community tools (Google Classroom, Circle, Stripe) plus content reuse rather than custom platform development.",
   other:

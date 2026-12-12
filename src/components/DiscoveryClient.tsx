@@ -931,6 +931,16 @@ export function DiscoveryClient({
                           </div>
                         </div>
 
+                        {/* Monetization Likelihood Callout (when present) */}
+                        {idea.monetization_outlook && (
+                          <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-950">
+                            <strong className="font-semibold">
+                              Monetization Likelihood:{" "}
+                            </strong>
+                            {idea.monetization_outlook}
+                          </div>
+                        )}
+
                         {/* Biggest Risk Callout */}
                         <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-950">
                           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />

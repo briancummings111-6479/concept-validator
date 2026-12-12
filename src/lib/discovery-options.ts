@@ -271,6 +271,12 @@ export const DISCOVERY_STRATEGY_OPTIONS: {
     desc: "Targets messy public datasets, compliance trackers, state rules, and app-store plugins suited to automation.",
   },
   {
+    value: "niche_directory",
+    label: "Underserved Niche Directories (Ads, Affiliate & Lead-Gen)",
+    shortLabel: "Niche Directories",
+    desc: "Scouts underserved vertical directories with $500–$2,000/mo potential via display ads, niche affiliate partners, and/or local provider lead generation.",
+  },
+  {
     value: "wildcard",
     label: "Wildcard & Outside-Your-Resume",
     shortLabel: "Wildcards",
