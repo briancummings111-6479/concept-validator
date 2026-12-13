@@ -487,8 +487,16 @@ export function ManualView({ markdown }: { markdown: string }) {
                     />
                   </div>
                   {(block.caption || block.alt) && (
-                    <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
-                      {block.caption || block.alt}
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
+                      <span>{block.caption || block.alt}</span>
+                      <a
+                        href={block.src}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                      >
+                        Open full size ↗
+                      </a>
                     </figcaption>
                   )}
                 </figure>

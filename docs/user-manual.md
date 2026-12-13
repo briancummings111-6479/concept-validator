@@ -57,6 +57,8 @@ Because external APIs cannot see your private conversations or domain edge, Conc
 #### The Carry-Forward Loop
 Once saved, your field notes, flag dispositions, takeaways, and score overrides **automatically carry forward** into the prompt context of subsequent pillars and Pillar 7. Downstream pillars respect settled points instead of re-litigating them—while Pillar 7 explicitly isolates your overrides and unverified assumptions for pre-build stress testing.
 
+![Dual-Layer Validation Architecture, Pillar Weights, and Verdict Rules](/images/manual/dual-layer-scorecard-overview.svg "Part 1 overview: The 5-step dual-layer carry-forward loop, default 100% pillar weights, AI Baseline vs. Founder-Adjusted scorecard, and GO / PIVOT / NO-GO verdict rules.")
+
 ---
 
 ### 3. Deterministic Scorecard, Weights & Verdict Math
@@ -128,9 +130,9 @@ If you want candidate ideas tailored to your Founder Profile before entering val
 If you are using Concept Validator to scout `$500–$2,000/mo` niche directories, tuning three places—**`/profile`**, **`/settings`**, and **`/discover`**—dramatically sharpens the ideas returned and keeps Pillar 1 and Pillar 6 scoring aligned when you promote a winner.
 
 #### 1. Save a Dedicated Directory Preset (`/profile`)
-Do not reuse a general B2B SaaS or consulting profile for directory scouting—recurring-subscription defaults and fast-cash payback windows will fight SEO-driven directory ideas. Create a separate preset (e.g., *Niche Directory Portfolio*) with these settings:
+Do not reuse a general B2B SaaS or consulting profile for directory scouting—recurring-subscription defaults and fast-cash payback windows will fight SEO-driven directory ideas. Create a separate preset (e.g., *Niche Directory Portfolio*) using the sticky left **Saved Profiles** sidebar, jump quickly between sections with the top **Section Jump Pills** (`Basics` through `6. Pain Radar`), click **`Apply Niche Directory Defaults`** inside Concept Discovery Preferences to pre-fill the recommended checkboxes and dropdowns in one click, and click the top **Save Changes** button:
 
-![Recommended Founder Profile fields and checkboxes for Niche Directory discovery](/images/manual/niche-directory-profile-preset.svg "Visual checklist: /profile — Sales Willingness toggles, Financial Target, Billing Models, Risk Tolerance, Product Shapes, and Buyer Types.")
+![Recommended Founder Profile fields and checkboxes for Niche Directory discovery](/images/manual/niche-directory-profile-preset.svg "Visual checklist (/profile): Sticky Saved Profiles sidebar, top Save Changes & Section Jump Pills, 2-column Sales Willingness grid, 1-click Apply Niche Directory Defaults button, and Sections 1-6 checkboxes.")
 
 | Profile Setting | Recommended Value for Niche Directories | Why It Matters |
 | :--- | :--- | :--- |
@@ -146,16 +148,18 @@ Do not reuse a general B2B SaaS or consulting profile for directory scouting—r
 | **Energized Domains & Exclusions** | List verticals you can write insider guides for in **Energized Domains**; fill **Retired / Avoid Domains**, **Day-Job Off-Limits**, and **Anti-Portfolio**. | Anchors digital-guide ideas in subjects you know while permanently blocking off-limits or saturated categories. |
 
 #### 2. Connect Your Knowledge Base & Guardrails (`/settings`)
+The Settings page uses a **2-column desktop layout**: use the sticky left **Settings Sections** rail to verify your live **API & Storage Readiness** indicators, jump directly to Sections 1–5, and click the persistent **Save All Settings** button from any scroll position.
 
-![Recommended Operator Settings for Niche Directory discovery, File Search Knowledge Base, and Builder Handoff](/images/manual/niche-directory-settings-guardrails.svg "Visual checklist: /settings — Keep Offline Demo Mode unchecked, connect your Directory Knowledge Base store, and set the Directory Builder URL.")
+![Recommended Operator Settings for Niche Directory discovery, File Search Knowledge Base, and Builder Handoff](/images/manual/niche-directory-settings-guardrails.svg "Visual checklist (/settings): Sticky left Settings rail with API readiness status and persistent Save button, Offline Demo Mode unchecked in Section 1, connected File Search Knowledge Base in Section 4, and Builder URL with Open Builder link in Section 5.")
 
 - **Section 4 — Directory Knowledge Base (`Gemini File Search`):** Create or select your File Search Store (e.g., *Niche Directory Playbook*), upload your directory frameworks or bulk-sync exported notebook sources via `npm run playbook:sync -- --dir "..."`, and check **Use in Niche Directory Discovery**. Optionally check **Use in Directory Pillar Runs & Challenger** so Pillars 1–7 also cite your playbook for `marketplace_directory` concepts.
 - **Section 1 — Offline Demo Mode & Spend Cap:** Keep **Offline Demo Mode** unchecked—both **Live Google Search grounding** and **Directory Knowledge Base** file search automatically turn off in Demo Mode. Discovery itself costs **`$0`** in DataForSEO credits; keep a modest **Monthly DataForSEO Spend Cap** (e.g., `$5.00+`) ready for Pillar 4 SERP and volume checks on the winners you promote.
-- **Section 5 — Niche Directory Builder Handoff URL:** Set this to your local (`http://localhost:5173`) or deployed `Niche-Directory-Builder` URL so validated directories can export cleanly from Pillar 7 or the Investor Memo.
+- **Section 5 — Niche Directory Builder Handoff URL:** Set this to your local (`http://localhost:5173`) or deployed `Niche-Directory-Builder` URL (and verify it anytime via the **`Open Builder ↗`** quick link) so validated directories export cleanly from the Workspace, Pillar 7, or the Investor Memo.
 
 #### 3. Tune Run-Time Controls (`/discover`)
+The Discovery screen pairs a sticky, independently scrollable left controls rail with the active session cards on the right. Whenever you pick the **Underserved Niche Directories** angle under `2. Discovery Angle`, a contextual **`Niche Directory Setup Guide →`** link appears right below the angle selector for fast reference.
 
-![Recommended Concept Discovery run controls for Niche Directories](/images/manual/niche-directory-discover-controls.svg "Visual checklist: /discover — Select your Niche Directory preset, the Niche Directories angle, 4 concepts per run, and all three grounding/dedup checkboxes.")
+![Recommended Concept Discovery run controls for Niche Directories](/images/manual/niche-directory-discover-controls.svg "Visual checklist (/discover): Sticky left Discovery rail with Profile Preset, stacked Discovery Angle cards + Setup Guide link, Focus Spark, 4 concepts, and all three grounding/dedup checkboxes beside the active session card.")
 
 1. **Pick your *Niche Directory* preset** under `1. Founder Profile Preset` and select **Underserved Niche Directories (Ads, Affiliate, Guides & Lead-Gen)** under `2. Discovery Angle`.
 2. **Use `3. Optional Focus or Spark` to target a specific play without editing your profile:**
@@ -168,7 +172,9 @@ Do not reuse a general B2B SaaS or consulting profile for directory scouting—r
 > **Tip:** Discovery is a `$0` scout—promote only your top 1–2 candidates per batch into the 7-pillar workspace, then run **Pillar 4** and **Pillar 5** first to verify real DataForSEO volume, Page 1 "Mom & Pop" (`DR <= 25`) proof, Google Maps intrusion, and monetization likelihood before investing build time.
 
 ### Step 0: Concept Intake & Framing (`/concepts/new`)
-Paste a rough brain dump, voice transcript, or bullet list. Step 0 strips out pitch fluff and asks 1–3 surgical follow-up questions only for genuinely missing pieces until five core fields are locked:
+Paste a rough brain dump, voice transcript, or bullet list into the left intake column. Step 0 strips out pitch fluff and asks 1–3 surgical follow-up questions only for genuinely missing pieces until five core fields are locked in the right **Concept Brief** editor:
+
+![Step 0 Concept Intake and 5-Field Brief Layout](/images/manual/step0-intake-framing.svg "Step 0 (/concepts/new): 2-column layout pairing the left Raw Brain Dump & Underwriter Clarification chat with the right 5-Field Concept Brief, Business Model Type archetype selector, and Lock Brief actions.")
 1. **Target Customer** (who specifically pays)
 2. **Core Problem Hypothesis** (what painful job or bottleneck hurts today)
 3. **Delivery Mechanism** (how value is delivered)
@@ -180,6 +186,10 @@ Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI /
 ---
 
 ## Part 3: Pillar-by-Pillar Theory & Operator Guide
+
+Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**: **Zone 1** (left sticky rail) tracks your **Validation Progress (`X/7`)**, Dual Score, non-blocking Step 0–Pillar 7 stepper, contextual **Pillar Manual** shortcut, and **Export to Directory Builder** action (for directory concepts); **Zone 2** (center canvas) houses your Pre-Run Context, editable Query Preview, structured evidence cards, Founder Judgment controls, and desktop **Previous / Next Pillar** navigation; and **Zone 3** (collapsible right drawer) runs the live **AI Challenger**.
+
+![3-Zone Concept Workspace for Pillars 1 through 3](/images/manual/workspace-3zone-pillars-1-3.svg "3-Zone Workspace (/concepts/[id]): Zone 1 stepper rail with Validation Progress and Pillar Manual shortcut, Zone 2 center canvas showing Query Preview, Pillar 1 Wedge Split, Pillar 3 Raw Evidence + Founder Field Notes, and desktop Prev/Next footer, plus Zone 3 AI Challenger drawer.")
 
 ### Pillar 1: Founder-Market Fit (`15%`)
 **Core Question:** *Are you the right operator to win this specific game—and are you trying to build one sharp business or three overlapping ones?*
@@ -231,6 +241,8 @@ Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI /
 ### Pillar 4: Competition & Standout Advantage (`15%`)
 **Core Question:** *When buyers search for help today, do they find a crowded wall of great tools, free AI answers, or frustrated forum threads and overpriced enterprise bloat?*
 
+![Pillar 4 Competition Market-Service Snapshot, 3-Intent SERP Table, Sweaty Data and Flag Dispositions](/images/manual/pillar4-serp-sweaty-data.svg "Pillar 4 workspace: MarketServiceCard diagnosis, AI Overviews / Maps Pack / Low-DR <=25 directory gates, 3-Intent Search Table with clickable Real Buyer Terms, 5-7 Sweaty Data attributes, and Active / Mitigated / Dismiss red-flag toggles.")
+
 - **Validation Theory:** "Zero competitors" is usually a warning sign that nobody spends money in the category. Conversely, lots of competitors can still hide a massive opening if big suites ignore small buyers. Pillar 4 separates **crowding** from **satisfaction** by inspecting what actually shows up on Google Page 1, what AI assistants tell buyers, and why current users leave 1–2 star reviews.
 - **Research Sources:** DataForSEO (3-Intent Organic SERP + Domain Authority + Estimated Traffic + Paid Ads + Google AI Overviews + Forums + People Also Ask + Related Searches + Keyword Volume/CPC) + Gemini Live Web Research (1–2 star reviews on G2, Capterra, Trustpilot, Reddit + AI assistant recommendations).
 - **The 3-Intent Search Test:** Pillar 4 tests three distinct buyer mindsets in order:
@@ -253,6 +265,8 @@ Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI /
 
 ### Pillar 5: Financial Viability & Build Approach (`20%`)
 **Core Question:** *Do the unit economics work after acquisition costs—and what is the leanest possible way to deliver value without building heavy infrastructure?*
+
+![Pillar 5 Monetization Likelihood Advisory, Pillar 6 Passivity Check, and Founder Judgment Panel](/images/manual/pillar5-6-monetization-judgment.svg "Pillars 5 & 6 workspace: MonetizationLikelihoodCard ($0.00 CPC & sub-10k rules across 4 directory revenue streams), Pillar 6 distribution & passivity check, and the violet Founder Judgment & Score Override panel shared across Pillars 1-6.")
 
 - **Validation Theory:** Even urgent pain fails when customer acquisition costs more than gross profit, when the user doesn't hold the budget, or when a founder spends six months building custom plumbing before proving anyone will pay. Pillar 5 carries **20% weight** to force financial and architectural realism early.
 - **Research Sources:** DataForSEO (Keyword Volume & commercial CPC) + Gemini Live Web Research (public competitor pricing pages) + Archetype-adaptive synthesis.
@@ -293,6 +307,8 @@ Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI /
 ### Pillar 7: Failure Audit, Scorecard & Final Call (`0%` Decision Gate)
 **Core Question:** *Assume it is 18 months from now and this business failed—what killed it, and how can we test our riskiest assumptions in 14 days before writing code?*
 
+![Pillar 7 Failure Audit, Dual Scorecard, 14-Day MVD Test and Directory Builder Handoff](/images/manual/pillar7-decision-handoff.svg "Pillar 7 decision gate: Dual Scorecard & Tune Weights table, 18-Month Failure Risk Audit flagging Founder Overrides, 14-Day 1-State MVD Test Plan, Official Founder Call, and Export to Niche Directory Builder card.")
+
 - **Validation Theory:** By Pillar 7, you have both external market data and your own overrides. Confirmation bias peaks right before building. Pillar 7 uses **inversion (pre-mortem analysis)** to counter optimism and converts abstract risks into a concrete, time-boxed real-world experiment.
 - **Research Sources:** Full carry-forward record of Pillars 1–6 (external evidence, founder context, field notes, flag dispositions, and score overrides; `$0` external API calls).
 - **What It Produces:**
@@ -318,6 +334,15 @@ Every concept compiles into a clean Investor Memo containing the Concept Brief, 
 - **Print / Save PDF** (dedicated light-mode `@media print` layout).
 - **Export to Google Docs** (one-click native Google Doc creation when Drive is connected in Settings).
 - **Toggle Public Share Link (`/share/[token]`)** for read-only advisor or partner review without requiring login.
+- **Export to Directory Builder** (for `Marketplace / Directory` concepts) to launch the handoff bridge straight into production.
+
+### Niche-Directory-Builder Tandem Handoff
+Concept Validator and **`Niche-Directory-Builder`** are designed to operate in tandem with matching workspace ergonomics (top status header, sticky left progress stepper, and Previous/Next stage footer):
+- **One-Click Manifest Compilation:** Click **Export to Directory Builder** from Zone 1 of the Workspace, Pillar 7, or the Investor Memo actions bar to open the **Directory Handoff Modal**. Concept Validator packages your Step 0 Concept Brief, Pillar 4 5–7 sweaty-data attributes and SERP openings, Pillar 5 monetization stack, and Pillar 7 1-State MVD plan into a versioned `ConceptValidatorManifest`.
+- **Direct URL Hash Auto-Import (`#cv_manifest=`):** Click **Open in Niche-Directory-Builder** to launch your configured Builder URL with the compressed manifest in the URL hash—`Niche-Directory-Builder`'s `IncomingHandoffModal` automatically detects it, pre-populates Stage 1 (Niche Blueprint & Sweaty Data), and carries your validated evidence straight into Stages 1–5.
+- **Offline JSON Fallback:** Click **Download `.json`** anytime to archive the manifest or import it manually into `Niche-Directory-Builder`.
+
+![Portfolio Compare, Investor Memo Export Bar, and Tandem Handoff to Niche-Directory-Builder](/images/manual/portfolio-compare-memo-handoff.svg "Part 4 & Tandem Workflow: Portfolio Dashboard & /compare matrix, Investor Memo Actions Bar, DirectoryHandoffModal compiling ConceptValidatorManifest, and automatic #cv_manifest= import into Niche-Directory-Builder.")
 
 ### Cost Protection & Offline Demo Mode
 - **30-Day Turso API Cache:** Identical DataForSEO and Arctic Shift queries reuse cached payloads for 30 days at `$0`.

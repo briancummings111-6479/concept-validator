@@ -51,12 +51,21 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
           <Link
             href="/"
-            className="flex min-w-0 shrink items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-slate-900"
+            className="flex min-w-0 shrink items-center gap-2.5 whitespace-nowrap font-semibold tracking-tight text-slate-900"
           >
-            <Compass className="h-5 w-5 shrink-0 text-blue-700" />
-            <span className={isMobile ? "truncate text-sm" : "text-base"}>
-              Concept Validator
-            </span>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-blue-400 shadow-xs">
+              <Compass className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <span className={isMobile ? "block truncate text-sm" : "block text-sm font-bold"}>
+                Concept Validator
+              </span>
+              {!isMobile && (
+                <span className="block text-[10px] font-medium text-slate-500">
+                  7-Pillar Evidence Underwriting
+                </span>
+              )}
+            </div>
           </Link>
 
           {!isMobile && (
@@ -64,61 +73,61 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               <Link
                 href="/"
                 title="Portfolio"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   pathname === "/"
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-50 font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <FolderKanban className="h-4 w-4 shrink-0" />
+                <FolderKanban className="h-3.5 w-3.5 shrink-0" />
                 <span>Portfolio</span>
               </Link>
               <Link
                 href="/discover"
                 title="Concept Discovery"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   pathname === "/discover"
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-50 font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <Sparkles className="h-4 w-4 shrink-0" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span>Discover</span>
               </Link>
               <Link
                 href="/profile"
                 title="Founder Profiles"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   pathname === "/profile"
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-50 font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <UserCircle2 className="h-4 w-4 shrink-0" />
+                <UserCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>Profile</span>
               </Link>
               <Link
                 href="/manual"
                 title="User Manual & Validation Theory"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   pathname === "/manual"
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-50 font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <BookOpen className="h-4 w-4 shrink-0" />
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 <span>Manual</span>
               </Link>
               <Link
                 href="/settings"
                 title="Settings"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   pathname === "/settings"
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-50 font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <Settings className="h-4 w-4 shrink-0" />
+                <Settings className="h-3.5 w-3.5 shrink-0" />
                 <span>Settings</span>
               </Link>
             </nav>

@@ -7,6 +7,7 @@ import {
   BookOpen,
   CheckCircle2,
   Database,
+  ExternalLink,
   FileText,
   FolderUp,
   Loader2,
@@ -358,7 +359,7 @@ export function SettingsClient({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
@@ -366,14 +367,14 @@ export function SettingsClient({
           </h1>
           <p className="text-xs text-slate-600 sm:text-sm">
             API readiness, DataForSEO spend guardrails, 30-day cache controls,
-            default scorecard weights, and Google Drive export.
+            default weights, Knowledge Base, and Directory Builder handoff.
           </p>
         </div>
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto lg:hidden"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save All Settings"}
@@ -398,76 +399,133 @@ export function SettingsClient({
         </div>
       )}
 
-      {/* Environment Status Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          {
-            label: "Gemini API",
-            ok: initialData.envStatus.geminiConfigured,
-          },
-          {
-            label: "DataForSEO",
-            ok: initialData.envStatus.dataforseoConfigured,
-          },
-          {
-            label: "Google OAuth Env",
-            ok: initialData.envStatus.googleOauthConfigured,
-          },
-          {
-            label: initialData.envStatus.tursoRemote
-              ? "Turso Cloud DB"
-              : "Local libSQL DB",
-            ok: true,
-          },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs"
+      {/* 2-Column Layout: Left Sticky Section Rail + Right Content Stack */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-3 lg:self-start">
+          {/* Quick Section Navigator */}
+          <nav
+            aria-label="Settings sections"
+            className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs"
           >
-            <span className="font-medium text-slate-700">{item.label}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 font-medium ${
-                item.ok
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "bg-slate-100 text-slate-500"
-              }`}
+            <div className="mb-2 px-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              Settings Sections
+            </div>
+            <div className="flex flex-nowrap gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+              {[
+                { href: "#spend-guardrails", label: "1. Spend & Offline Mode" },
+                { href: "#default-weights", label: "2. Default Weights" },
+                { href: "#google-drive", label: "3. Google Drive Export" },
+                { href: "#directory-kb", label: "4. Directory Knowledge Base" },
+                { href: "#directory-builder", label: "5. Directory Builder URL" },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-800 lg:whitespace-normal"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </nav>
+
+          {/* Compact System Readiness Card (matches Niche-Directory-Builder APIs status) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+            <div className="mb-2.5 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              API &amp; Storage Readiness
+            </div>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+              {[
+                {
+                  label: "Gemini API",
+                  ok: initialData.envStatus.geminiConfigured,
+                },
+                {
+                  label: "DataForSEO",
+                  ok: initialData.envStatus.dataforseoConfigured,
+                },
+                {
+                  label: "Google OAuth Env",
+                  ok: initialData.envStatus.googleOauthConfigured,
+                },
+                {
+                  label: initialData.envStatus.tursoRemote
+                    ? "Turso Cloud DB"
+                    : "Local libSQL DB",
+                  ok: true,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        item.ok ? "bg-emerald-500" : "bg-slate-300"
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <span
+                    className={`shrink-0 text-[10px] font-semibold ${
+                      item.ok ? "text-emerald-700" : "text-slate-400"
+                    }`}
+                  >
+                    {item.ok ? "Ready" : "Not Set"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Persistent Desktop Save CTA */}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="hidden w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 disabled:opacity-60 lg:inline-flex"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? "Saving..." : "Save All Settings"}
+          </button>
+        </aside>
+
+        {/* Right Content Stack */}
+        <div className="space-y-5 lg:col-span-9">
+          {/* Active Founder Profile Shortcut */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <UserCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-slate-900">
+                  Active Founder Profile: {initialData.activeProfileLabel}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {initialData.savedProfilesCount} saved{" "}
+                  {initialData.savedProfilesCount === 1 ? "profile" : "profiles"} ·{" "}
+                  {initialData.founderProfile.time_budget_hours_wk} hrs/wk · $
+                  {initialData.founderProfile.capital_budget_usd.toLocaleString()}{" "}
+                  test capital
+                </div>
+              </div>
+            </div>
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              {item.ok ? "Ready" : "Not Set"}
-            </span>
+              Manage Profiles
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        ))}
-      </div>
 
-      {/* Active Founder Profile Shortcut */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-            <UserCircle2 className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-slate-900">
-              Active Founder Profile: {initialData.activeProfileLabel}
-            </div>
-            <div className="text-xs text-slate-500">
-              {initialData.savedProfilesCount} saved{" "}
-              {initialData.savedProfilesCount === 1 ? "profile" : "profiles"} ·{" "}
-              {initialData.founderProfile.time_budget_hours_wk} hrs/wk · $
-              {initialData.founderProfile.capital_budget_usd.toLocaleString()}{" "}
-              test capital
-            </div>
-          </div>
-        </div>
-        <Link
-          href="/profile"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Manage Profiles
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
-
-      {/* Section 1: Research Spend Guardrails & Offline Mode */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+          {/* Section 1: Research Spend Guardrails & Offline Mode */}
+          <section
+            id="spend-guardrails"
+            className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+          >
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -552,7 +610,10 @@ export function SettingsClient({
       </section>
 
       {/* Section 2: Default Scorecard Weights */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <section
+        id="default-weights"
+        className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+      >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -605,7 +666,10 @@ export function SettingsClient({
       </section>
 
       {/* Section 3: Google Docs / Drive Export */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <section
+        id="google-drive"
+        className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
@@ -680,7 +744,7 @@ export function SettingsClient({
       {/* Section 4: Directory Knowledge Base (Gemini File Search) */}
       <section
         id="directory-kb"
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+        className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -978,7 +1042,10 @@ export function SettingsClient({
       </section>
 
       {/* Section 5: Niche Directory Builder Handoff */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <section
+        id="directory-builder"
+        className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
@@ -992,6 +1059,17 @@ export function SettingsClient({
               Vercel URL).
             </p>
           </div>
+          {directoryBuilderUrl.trim().startsWith("http") && (
+            <a
+              href={directoryBuilderUrl.trim()}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              Open Builder
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
         </div>
 
         <div className="mt-4">
@@ -1012,6 +1090,8 @@ export function SettingsClient({
           </p>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }

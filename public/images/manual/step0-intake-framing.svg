@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 670" width="1120" height="670" role="img" aria-labelledby="title desc">
+  <title id="title">Step 0 Concept Intake &amp; Framing Page Layout</title>
+  <desc id="desc">Accurate mockup of /concepts/new showing the 5-column left Brain Dump and AI Intake Clarification thread paired with the 7-column right Standardized 5-Field Concept Brief, Business Model Type archetype dropdown, and Lock Brief actions.</desc>
+  <defs>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect width="1120" height="670" rx="14" fill="#f8fafc"/>
+  <rect x="0.5" y="0.5" width="1119" height="669" rx="14" fill="none" stroke="#cbd5e1"/>
+
+  <!-- TopNav Chrome -->
+  <rect x="0" y="0" width="1120" height="50" rx="14" fill="#ffffff"/>
+  <rect x="0" y="36" width="1120" height="14" fill="#ffffff"/>
+  <line x1="0" y1="50" x2="1120" y2="50" stroke="#e2e8f0"/>
+  <rect x="20" y="11" width="28" height="28" rx="7" fill="#0f172a"/>
+  <path d="M34 17 L37 25 L34 33 L31 25 Z" fill="#60a5fa"/>
+  <text x="56" y="24" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="56" y="36" class="f" font-size="9" fill="#64748b">7-Pillar Evidence Underwriting</text>
+  <text x="234" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Portfolio</text>
+  <text x="304" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Discover</text>
+  <text x="374" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Profile</text>
+  <text x="434" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Manual</text>
+  <text x="498" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Settings</text>
+  <rect x="978" y="11" width="118" height="28" rx="6" fill="#1d4ed8"/>
+  <text x="1037" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <!-- Page Header -->
+  <text x="28" y="74" class="f" font-size="10.5" font-weight="600" fill="#64748b">← Back to Portfolio</text>
+  <text x="28" y="96" class="f" font-size="19" font-weight="700" fill="#0f172a">Step 0: Concept Intake &amp; Framing</text>
+  <text x="28" y="113" class="f" font-size="11" fill="#64748b">Paste a rough napkin sketch. Gemini parses your notes against your saved Founder Profile and probes only what is vague before locking the 5-field Concept Brief.</text>
+
+  <!-- 12-COLUMN SPLIT: Left 5-col (w=432) + Right 7-col (w=612) -->
+  <!-- LEFT COLUMN (x=28, y=130, w=432) -->
+  <!-- Card 1: Brain Dump -->
+  <rect x="28" y="130" width="432" height="314" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="46" y="155" class="f" font-size="13" font-weight="700" fill="#0f172a">1. Rough Idea / Brain Dump</text>
+  <text x="46" y="170" class="f" font-size="10" fill="#64748b">Include target customer, pain point, delivery, and monetization—rough bullets are fine.</text>
+
+  <rect x="46" y="180" width="396" height="92" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="198" class="f" font-size="10.5" fill="#0f172a">Highway-corridor RV dump station directory for 35–45ft</text>
+  <text x="56" y="214" class="f" font-size="10.5" fill="#0f172a">Class A/Fifth-Wheel rigs. Google Maps pins don't show</text>
+  <text x="56" y="230" class="f" font-size="10.5" fill="#0f172a">turning radius, potable water, winter closures, or fee.</text>
+  <text x="56" y="246" class="f" font-size="10.5" fill="#0f172a">Monetize via $19 corridor PDF guide + RV gear affiliates.</text>
+
+  <text x="46" y="290" class="f" font-size="10" font-weight="600" fill="#334155">Founder Profile Preset</text>
+  <text x="442" y="290" text-anchor="end" class="f" font-size="10" font-weight="600" fill="#1d4ed8">Manage Profiles</text>
+  <rect x="46" y="296" width="396" height="28" rx="7" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="56" y="314" class="f" font-size="10.5" font-weight="600" fill="#0f172a">Niche Directory Portfolio (Active Default) — 10h/wk, $1,000</text>
+  <text x="428" y="314" class="f" font-size="10" fill="#64748b">▾</text>
+
+  <text x="46" y="342" class="f" font-size="10" font-weight="600" fill="#334155">Optional Per-Concept Founder Override</text>
+  <rect x="46" y="348" width="396" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="366" class="f" font-size="10" fill="#64748b">Own a 38ft rig; have 3 years of Western US corridor field notes.</text>
+
+  <rect x="46" y="390" width="396" height="38" rx="8" fill="#1d4ed8"/>
+  <text x="244" y="413" text-anchor="middle" class="f" font-size="12" font-weight="700" fill="#ffffff">✦ Re-Parse Notes / Frame &amp; Probe Gaps</text>
+
+  <!-- Card 2: Intake Clarification Thread -->
+  <rect x="28" y="458" width="432" height="190" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="46" y="481" class="f" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.5">INTAKE CLARIFICATION</text>
+
+  <rect x="46" y="492" width="396" height="44" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="56" y="506" class="f" font-size="9" font-weight="700" fill="#64748b">UNDERWRITER</text>
+  <text x="56" y="522" class="f" font-size="10.5" fill="#1e293b">Mapped to Marketplace / Directory archetype. One sharp gap to confirm:</text>
+
+  <rect x="46" y="544" width="396" height="52" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="56" y="560" class="f" font-size="10" font-weight="700" fill="#92400e">Open Questions to Sharpen Brief:</text>
+  <text x="56" y="575" class="f" font-size="10" fill="#78350f">• Which single state or highway corridor is your 14-day MVD?</text>
+  <text x="56" y="589" class="f" font-size="10" fill="#78350f">• Will public rest stops be included (affects BaaS badges)?</text>
+
+  <rect x="46" y="606" width="318" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="624" class="f" font-size="10" fill="#94a3b8">Answer follow-up questions or refine...</text>
+  <rect x="372" y="606" width="70" height="28" rx="7" fill="#0f172a"/>
+  <text x="407" y="624" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#ffffff">➤ Refine</text>
+
+  <!-- RIGHT COLUMN (x=480, y=130, w=612) -->
+  <rect x="480" y="130" width="612" height="518" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="500" y="156" class="f" font-size="14" font-weight="700" fill="#0f172a">2. Standardized 5-Field Concept Brief</text>
+  <text x="500" y="172" class="f" font-size="10.5" fill="#64748b">Edit directly anytime—your wording becomes the canonical truth for Pillars 1–7.</text>
+  <rect x="1002" y="142" width="70" height="22" rx="11" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="1037" y="156" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#047857">✓ Drafted</text>
+
+  <!-- Row: Concept Title + Business Model Type -->
+  <text x="500" y="198" class="f" font-size="10.5" font-weight="700" fill="#334155">Concept Title *</text>
+  <rect x="500" y="204" width="276" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="510" y="224" class="f" font-size="11" font-weight="600" fill="#0f172a">Big-Rig RV Dump Station Directory</text>
+
+  <text x="790" y="198" class="f" font-size="10.5" font-weight="700" fill="#1e40af">Business Model Type (Shapes Pillar 5)</text>
+  <rect x="790" y="204" width="282" height="32" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="800" y="224" class="f" font-size="11" font-weight="700" fill="#1e3a8a">Marketplace / Directory</text>
+  <text x="1056" y="224" class="f" font-size="10" fill="#1e40af">▾</text>
+
+  <!-- Field 1 -->
+  <text x="500" y="256" class="f" font-size="10.5" font-weight="700" fill="#334155">1. Target Customer (Who buys &amp; uses it?)</text>
+  <rect x="500" y="262" width="572" height="44" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="510" y="279" class="f" font-size="10.5" fill="#1e293b">US Class A, Class C, and Fifth-Wheel RV travelers (35–45ft rigs) driving interstate corridors</text>
+  <text x="510" y="295" class="f" font-size="10.5" fill="#1e293b">who need verified dump &amp; potable-water stops before arrival.</text>
+
+  <!-- Field 2 -->
+  <text x="500" y="324" class="f" font-size="10.5" font-weight="700" fill="#334155">2. Core Problem Hypothesis (What pain or friction?)</text>
+  <rect x="500" y="330" width="572" height="54" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="510" y="347" class="f" font-size="10.5" fill="#1e293b">Google Maps &amp; generic RV apps show outdated pins without critical physical specs (rig clearance,</text>
+  <text x="510" y="363" class="f" font-size="10.5" fill="#1e293b">pull-through access, non-potable rinse hose, exact fee, or winter water shutoff dates), causing</text>
+  <text x="510" y="378" class="f" font-size="10.5" fill="#1e293b">stressful dead-end turnarounds.</text>
+
+  <!-- Field 3 -->
+  <text x="500" y="402" class="f" font-size="10.5" font-weight="700" fill="#334155">3. Delivery Mechanism (How is it delivered?)</text>
+  <rect x="500" y="408" width="572" height="42" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="510" y="425" class="f" font-size="10.5" fill="#1e293b">Static programmatic corridor &amp; state pillar pages starting with 1-state CA I-5/US-101 MVD</text>
+  <text x="510" y="440" class="f" font-size="10.5" fill="#1e293b">(180 verified stops enriched with 6 sweaty-data attributes) + downloadable offline PDF.</text>
+
+  <!-- Field 4 -->
+  <text x="500" y="468" class="f" font-size="10.5" font-weight="700" fill="#334155">4. Monetization Model (Pricing &amp; revenue model)</text>
+  <rect x="500" y="474" width="572" height="42" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="510" y="491" class="f" font-size="10.5" fill="#1e293b">Digital-Guide-Led: $19 Offline Highway Corridor Cheat Sheet PDF + contextual RV sanitation</text>
+  <text x="510" y="506" class="f" font-size="10.5" fill="#1e293b">gear affiliates (Day 1) + display ads (Journey/Mediavine) once past 10k sessions/mo.</text>
+
+  <!-- Field 5 -->
+  <text x="500" y="534" class="f" font-size="10.5" font-weight="700" fill="#334155">5. Founder Background (Pre-filled from selected Founder Profile)</text>
+  <rect x="500" y="540" width="572" height="38" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="510" y="563" class="f" font-size="10.5" fill="#334155">Niche Directory Portfolio · Full-stack automation + AI data enrichment + 38ft rig owner field notes.</text>
+
+  <!-- Bottom Action Buttons -->
+  <line x1="500" y1="592" x2="1072" y2="592" stroke="#f1f5f9"/>
+  <rect x="722" y="602" width="132" height="34" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="788" y="623" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#334155">Save to Backlog</text>
+
+  <rect x="864" y="602" width="208" height="34" rx="8" fill="#1d4ed8"/>
+  <text x="968" y="623" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#ffffff">Lock Brief &amp; Open Workspace →</text>
+</svg>

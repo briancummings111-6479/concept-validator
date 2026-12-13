@@ -398,7 +398,7 @@ export function DiscoveryClient({
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Column: Discovery Controls & Saved Runs */}
-        <aside className="space-y-4 lg:col-span-4">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
             {/* Profile Selector */}
             <div>
@@ -526,6 +526,18 @@ export function DiscoveryClient({
                   );
                 })}
               </div>
+              {strategy === "niche_directory" && (
+                <Link
+                  href="/manual#optimizing-settings-for-niche-directory-discovery"
+                  className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
+                    Niche Directory Setup Guide
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+              )}
             </div>
 
             {/* Optional Focus / Spark */}

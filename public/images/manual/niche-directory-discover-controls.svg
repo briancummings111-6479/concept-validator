@@ -1,139 +1,224 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" role="img" aria-label="Recommended Concept Discovery run controls for Niche Directories">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 790" width="1120" height="790" role="img" aria-labelledby="title desc">
+  <title id="title">Concept Discovery Page Layout — Niche Directories Run Controls &amp; Single-Wedge Feed</title>
+  <desc id="desc">Accurate mockup of the optimized 2-column /discover page showing the sticky left control sidebar (Profile Preset, all 5 stacked Discovery Angles with Underserved Niche Directories selected, Focus Spark prompt, 4 concepts, all 3 checkboxes checked) and right results feed with an active session summary and single-wedge directory concept card.</desc>
   <defs>
     <style>
-      .font-sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-      .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     </style>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0" y="0" width="960" height="610" rx="14" fill="#f8fafc" />
+  <!-- Outer Frame -->
+  <rect width="1120" height="790" rx="14" fill="#f8fafc"/>
+  <rect x="0.5" y="0.5" width="1119" height="789" rx="14" fill="none" stroke="#cbd5e1"/>
 
-  <!-- Top Bar -->
-  <rect x="0" y="0" width="960" height="46" rx="14" fill="#0f172a" />
-  <rect x="0" y="32" width="960" height="14" fill="#0f172a" />
-  <circle cx="24" cy="23" r="5.5" fill="#ef4444" />
-  <circle cx="42" cy="23" r="5.5" fill="#f59e0b" />
-  <circle cx="60" cy="23" r="5.5" fill="#10b981" />
-  <rect x="88" y="11" width="330" height="24" rx="6" fill="#1e293b" />
-  <text x="102" y="27" class="font-mono" font-size="12" fill="#e2e8f0">/discover — Concept Discovery Run Controls</text>
-  <rect x="750" y="11" width="190" height="24" rx="12" fill="#065f46" />
-  <text x="845" y="27" text-anchor="middle" class="font-sans" font-size="11" font-weight="600" fill="#d1fae5">High-Signal Directory Run</text>
+  <!-- TopNav Chrome -->
+  <rect x="0" y="0" width="1120" height="50" rx="14" fill="#ffffff"/>
+  <rect x="0" y="36" width="1120" height="14" fill="#ffffff"/>
+  <line x1="0" y1="50" x2="1120" y2="50" stroke="#e2e8f0"/>
+  <rect x="20" y="11" width="28" height="28" rx="7" fill="#0f172a"/>
+  <path d="M34 17 L37 25 L34 33 L31 25 Z" fill="#60a5fa"/>
+  <text x="56" y="24" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="56" y="36" class="f" font-size="9" fill="#64748b">7-Pillar Evidence Underwriting</text>
 
-  <!-- LEFT PANEL: DISCOVERY CONTROLS -->
-  <rect x="20" y="62" width="510" height="530" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="234" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Portfolio</text>
+  <rect x="294" y="12" width="76" height="26" rx="7" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="332" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#1e40af">Discover</text>
+  <text x="388" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Profile</text>
+  <text x="448" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Manual</text>
+  <text x="510" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Settings</text>
+
+  <rect x="978" y="11" width="118" height="28" rx="6" fill="#1d4ed8"/>
+  <text x="1037" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <!-- Page Header -->
+  <text x="28" y="82" class="f" font-size="19" font-weight="700" fill="#0f172a">Concept Discovery</text>
+  <text x="28" y="99" class="f" font-size="11" fill="#64748b">Single-wedge opportunity scout grounded in your Founder Profile, live Google Search, and Directory Knowledge Base ($0 DataForSEO).</text>
+  <rect x="920" y="66" width="172" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1006" y="86" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#334155">Tune Profile Preferences</text>
+
+  <!-- 12-COLUMN SPLIT: Left Sticky Controls (lg:col-span-4, w=346) + Right Results Feed (lg:col-span-8, w=700) -->
+  <!-- LEFT CONTROL PANEL (x=28, y=116, w=346, h=654) -->
+  <rect x="28" y="116" width="346" height="654" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
 
   <!-- 1. Founder Profile Preset -->
-  <text x="38" y="88" class="font-sans" font-size="12" font-weight="700" fill="#1e293b">1. Founder Profile Preset</text>
-  <text x="410" y="88" class="font-sans" font-size="11" font-weight="600" fill="#6d28d9">Discovery 6/6</text>
-  <rect x="38" y="96" width="474" height="34" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="52" y="117" class="font-sans" font-size="12.5" font-weight="600" fill="#0f172a">Niche Directory Portfolio (Active)</text>
-  <path d="M492 110 L497 116 L502 110" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" />
+  <text x="44" y="140" class="f" font-size="11" font-weight="700" fill="#0f172a">1. Founder Profile Preset</text>
+  <text x="358" y="140" text-anchor="end" class="f" font-size="10" font-weight="600" fill="#6d28d9">Discovery 6/6 · Manage</text>
+  <rect x="44" y="148" width="314" height="30" rx="7" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="54" y="167" class="f" font-size="11" font-weight="600" fill="#0f172a">Niche Directory Portfolio (Active)</text>
+  <text x="344" y="167" class="f" font-size="10" fill="#64748b">▾</text>
 
   <!-- Guardrail Pills -->
-  <rect x="38" y="138" width="128" height="20" rx="5" fill="#eff6ff" />
-  <text x="102" y="152" text-anchor="middle" class="font-sans" font-size="10.2" font-weight="600" fill="#1e40af">Side Cash-Flow Asset</text>
-  <rect x="172" y="138" width="96" height="20" rx="5" fill="#f1f5f9" />
-  <text x="220" y="152" text-anchor="middle" class="font-sans" font-size="10.2" fill="#475569">Asynchronous</text>
-  <rect x="274" y="138" width="144" height="20" rx="5" fill="#f1f5f9" />
-  <text x="346" y="152" text-anchor="middle" class="font-sans" font-size="10.2" fill="#475569">Public-Data / Light OK</text>
+  <rect x="44" y="186" width="58" height="18" rx="4" fill="#f1f5f9"/>
+  <text x="73" y="198" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#334155">10 hrs/wk</text>
+  <rect x="107" y="186" width="60" height="18" rx="4" fill="#f1f5f9"/>
+  <text x="137" y="198" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#334155">$1,000 cap</text>
+  <rect x="172" y="186" width="84" height="18" rx="4" fill="#eff6ff"/>
+  <text x="214" y="198" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#1e40af">Side Cash-Flow</text>
+  <rect x="261" y="186" width="42" height="18" rx="4" fill="#f1f5f9"/>
+  <text x="282" y="198" text-anchor="middle" class="f" font-size="9" fill="#475569">Async</text>
+  <rect x="308" y="186" width="50" height="18" rx="4" fill="#f1f5f9"/>
+  <text x="333" y="198" text-anchor="middle" class="f" font-size="9" fill="#475569">Public</text>
 
-  <line x1="38" y1="170" x2="512" y2="170" stroke="#f1f5f9" stroke-width="1.5" />
+  <!-- 2. Discovery Angle (ALL 5 STACKED CARDS!) -->
+  <line x1="44" y1="216" x2="358" y2="216" stroke="#f1f5f9"/>
+  <text x="44" y="234" class="f" font-size="11" font-weight="700" fill="#0f172a">2. Discovery Angle</text>
 
-  <!-- 2. Discovery Angle -->
-  <text x="38" y="190" class="font-sans" font-size="12" font-weight="700" fill="#1e293b">2. Discovery Angle</text>
+  <!-- Card 1 -->
+  <rect x="44" y="242" width="314" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="54" y="256" class="f" font-size="10.5" font-weight="600" fill="#334155">Profile-Matched Single Wedges</text>
+  <text x="54" y="268" class="f" font-size="9" fill="#64748b">80% grounded in energized domains, 20% cross-pollinations.</text>
 
-  <rect x="38" y="198" width="474" height="28" rx="6" fill="#ffffff" stroke="#e2e8f0" />
-  <text x="50" y="216" class="font-sans" font-size="11.5" fill="#64748b">Profile-Matched Single Wedges / Pain-First / Data &amp; Add-Ons</text>
+  <!-- Card 2 -->
+  <rect x="44" y="279" width="314" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="54" y="293" class="f" font-size="10.5" font-weight="600" fill="#334155">Pain-First Market Gaps</text>
+  <text x="54" y="305" class="f" font-size="9" fill="#64748b">Starts from acute recurring complaints &amp; underserved intent.</text>
 
-  <!-- Selected Angle Card -->
-  <rect x="38" y="232" width="474" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
-  <circle cx="56" cy="252" r="6" fill="#2563eb" />
-  <circle cx="56" cy="252" r="2.5" fill="#ffffff" />
-  <text x="70" y="256" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Underserved Niche Directories (Ads, Affiliate, Guides &amp; Lead-Gen)</text>
-  <text x="70" y="274" class="font-sans" font-size="10.5" fill="#334155">Tags Game 1 / Game 2 / Digital-Guide-Led / Hybrid + 5–7 sweaty-data filters.</text>
+  <!-- Card 3 -->
+  <rect x="44" y="316" width="314" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="54" y="330" class="f" font-size="10.5" font-weight="600" fill="#334155">Data, Registries &amp; Add-On Wedges</text>
+  <text x="54" y="342" class="f" font-size="9" fill="#64748b">Public datasets, deadline trackers, app-store utilities.</text>
 
-  <line x1="38" y1="302" x2="512" y2="302" stroke="#f1f5f9" stroke-width="1.5" />
+  <!-- Card 4: UNDERSERVED NICHE DIRECTORIES (SELECTED!) -->
+  <rect x="44" y="353" width="314" height="44" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="54" y="369" class="f" font-size="10.5" font-weight="700" fill="#1e3a8a">Underserved Niche Directories (Ads, Affiliate, Guides)</text>
+  <text x="54" y="382" class="f" font-size="9" fill="#1e40af">Game 1/2/Guide-Led plays + 5–7 Sweaty Data attributes.</text>
+  <text x="54" y="392" class="f" font-size="8.5" font-weight="700" fill="#2563eb">● SELECTED ANGLE</text>
+
+  <!-- Card 5 -->
+  <rect x="44" y="402" width="314" height="30" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="54" y="416" class="f" font-size="10.5" font-weight="600" fill="#334155">Wildcard &amp; Outside-Your-Resume</text>
+  <text x="54" y="427" class="f" font-size="9" fill="#64748b">Overlooked adjacent niches that still match your rules.</text>
+
+  <!-- Setup Guide Contextual Link -->
+  <rect x="44" y="438" width="314" height="26" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="56" y="455" class="f" font-size="10" font-weight="700" fill="#312e81">📖 Niche Directory Setup Guide</text>
+  <text x="346" y="455" text-anchor="end" class="f" font-size="11" font-weight="700" fill="#4338ca">→</text>
 
   <!-- 3. Optional Focus or Spark -->
-  <text x="38" y="322" class="font-sans" font-size="12" font-weight="700" fill="#1e293b">3. Optional Focus or Spark (This Run Only)</text>
-  <rect x="38" y="330" width="474" height="54" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4" />
-  <text x="50" y="350" class="font-sans" font-size="11.2" fill="#0f172a">Prioritize low-competition sub-10k US niches where visitors buy a</text>
-  <text x="50" y="368" class="font-sans" font-size="11.2" fill="#0f172a">$15–$29 pre-visit cheat sheet PDF; avoid YMYL ad-restricted topics.</text>
+  <line x1="44" y1="474" x2="358" y2="474" stroke="#f1f5f9"/>
+  <text x="44" y="491" class="f" font-size="11" font-weight="700" fill="#0f172a">3. Optional Focus or Spark (This Run Only)</text>
+  <rect x="44" y="498" width="314" height="48" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="52" y="514" class="f" font-size="9.5" fill="#334155">Prioritize low-competition sub-10k US niches where</text>
+  <text x="52" y="527" class="f" font-size="9.5" fill="#334155">visitors buy a $15–$29 pre-visit PDF cheat sheet;</text>
+  <text x="52" y="540" class="f" font-size="9.5" fill="#334155">avoid YMYL ad-restricted topics.</text>
 
-  <line x1="38" y1="396" x2="512" y2="396" stroke="#f1f5f9" stroke-width="1.5" />
+  <!-- Concepts per run + 3 Checkboxes -->
+  <line x1="44" y1="556" x2="358" y2="556" stroke="#f1f5f9"/>
+  <text x="44" y="575" class="f" font-size="11" font-weight="700" fill="#0f172a">Concepts per run</text>
+  <rect x="260" y="560" width="30" height="22" rx="5" fill="#0f172a"/>
+  <text x="275" y="575" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#ffffff">4</text>
+  <rect x="294" y="560" width="30" height="22" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="309" y="575" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#475569">6</text>
+  <rect x="328" y="560" width="30" height="22" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="343" y="575" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#475569">8</text>
 
-  <!-- Concepts per run -->
-  <text x="38" y="420" class="font-sans" font-size="12" font-weight="700" fill="#1e293b">Concepts per run</text>
-  <rect x="392" y="403" width="36" height="26" rx="6" fill="#0f172a" />
-  <text x="410" y="420" text-anchor="middle" class="font-sans" font-size="12" font-weight="700" fill="#ffffff">4</text>
-  <rect x="434" y="403" width="36" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1" />
-  <text x="452" y="420" text-anchor="middle" class="font-sans" font-size="12" font-weight="600" fill="#64748b">6</text>
-  <rect x="476" y="403" width="36" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1" />
-  <text x="494" y="420" text-anchor="middle" class="font-sans" font-size="12" font-weight="600" fill="#64748b">8</text>
+  <!-- Checkbox 1 -->
+  <rect x="44" y="592" width="14" height="14" rx="3" fill="#1d4ed8"/>
+  <path d="M47 599 L49.8 601.8 L55 595.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="66" y="603" class="f" font-size="10" fill="#334155">Avoid repeating portfolio (12) &amp; dismissed (9)</text>
 
-  <!-- Checkbox 1: Avoid repeating -->
-  <rect x="38" y="440" width="16" height="16" rx="3.5" fill="#1d4ed8" />
-  <path d="M42 448 L45 451 L50.5 444" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="62" y="452" class="font-sans" font-size="11.8" font-weight="600" fill="#1e293b">Avoid repeating portfolio &amp; dismissed ideas</text>
+  <!-- Checkbox 2 -->
+  <rect x="44" y="615" width="14" height="14" rx="3" fill="#1d4ed8"/>
+  <path d="M47 622 L49.8 624.8 L55 618.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="66" y="626" class="f" font-size="10" fill="#334155">Live Google Search grounding ($0 DataForSEO)</text>
 
-  <!-- Checkbox 2: Live Google Search grounding -->
-  <rect x="38" y="466" width="16" height="16" rx="3.5" fill="#1d4ed8" />
-  <path d="M42 474 L45 477 L50.5 470" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="62" y="478" class="font-sans" font-size="11.8" font-weight="600" fill="#1e293b">Live Google Search grounding ($0 DataForSEO spend)</text>
+  <!-- Checkbox 3 (Indigo Knowledge Base) -->
+  <rect x="44" y="638" width="314" height="36" rx="7" fill="#eef2ff" stroke="#a5b4fc"/>
+  <rect x="52" y="649" width="14" height="14" rx="3" fill="#4338ca"/>
+  <path d="M55 656 L57.8 658.8 L63 652.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="74" y="654" class="f" font-size="10" font-weight="600" fill="#312e81">Query Directory Knowledge Base</text>
+  <text x="74" y="667" class="f" font-size="9.5" font-weight="700" fill="#4338ca">(Niche Directory Playbook · 145 docs)</text>
 
-  <!-- Checkbox 3: Directory Knowledge Base (Indigo Card) -->
-  <rect x="38" y="492" width="474" height="38" rx="8" fill="#eef2ff" stroke="#818cf8" stroke-width="1.5" />
-  <rect x="50" y="503" width="16" height="16" rx="3.5" fill="#4338ca" />
-  <path d="M54 511 L57 514 L62.5 507" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="74" y="515" class="font-sans" font-size="11.8" font-weight="700" fill="#1e1b4b">Query Directory Knowledge Base (Niche Directory Playbook)</text>
+  <!-- Discover 4 Concepts CTA -->
+  <rect x="44" y="688" width="314" height="38" rx="8" fill="#1d4ed8"/>
+  <text x="201" y="711" text-anchor="middle" class="f" font-size="12.5" font-weight="700" fill="#ffffff">✦ Discover 4 Concepts</text>
+  <text x="201" y="752" text-anchor="middle" class="f" font-size="9.5" fill="#64748b">Recent Runs &amp; Dismissed Taste Memory appear below ↓</text>
 
-  <!-- Primary CTA Button -->
-  <rect x="38" y="542" width="474" height="36" rx="8" fill="#1d4ed8" />
-  <text x="275" y="565" text-anchor="middle" class="font-sans" font-size="13" font-weight="700" fill="#ffffff">Discover 4 Niche Directory Concepts</text>
+  <!-- RIGHT COLUMN: RESULTS FEED (x=394, w=698) -->
+  <!-- Active Session Summary Card -->
+  <rect x="394" y="116" width="698" height="114" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="412" y="132" width="184" height="20" rx="10" fill="#0f172a"/>
+  <text x="504" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#ffffff">Underserved Niche Directories</text>
+  <rect x="602" y="132" width="154" height="20" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="679" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">Profile: Niche Directory Portfolio</text>
+  <rect x="762" y="132" width="114" height="20" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="819" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#047857">🌐 Live Web Grounded</text>
+  <rect x="882" y="132" width="136" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="950" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#3730a3">📖 Directory Knowledge Base</text>
 
-  <!-- RIGHT PANEL: OPERATOR CALLOUTS -->
-  <rect x="550" y="62" width="390" height="530" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-  <text x="572" y="90" class="font-sans" font-size="13.5" font-weight="700" fill="#0f172a">Why These Exact Controls Work</text>
+  <text x="412" y="173" class="f" font-size="11" fill="#334155">Scouted 4 single-wedge US directories targeting sub-10k low-competition clusters with pre-visit PDF guides</text>
+  <text x="412" y="188" class="f" font-size="11" fill="#334155">and adjacent travel/gear affiliates—strictly excluding YMYL ad-restricted topics and cold outbound sales.</text>
+  <rect x="412" y="198" width="662" height="22" rx="6" fill="#f8fafc"/>
+  <text x="422" y="213" class="f" font-size="10" fill="#475569"><tspan font-weight="700" fill="#0f172a">Session focus:</tspan> Prioritize low-competition sub-10k US niches with $15–$29 pre-visit PDF cheat sheets…</text>
 
-  <!-- Callout 1 -->
-  <rect x="570" y="106" width="350" height="80" rx="9" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="582" y="116" width="22" height="22" rx="11" fill="#1d4ed8" />
-  <text x="593" y="131" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#ffffff">1</text>
-  <text x="614" y="131" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Dedicated Preset Prevents SaaS Drift</text>
-  <text x="582" y="152" class="font-sans" font-size="11" fill="#475569">Loading your Niche Directory preset enforces passive</text>
-  <text x="582" y="168" class="font-sans" font-size="11" fill="#475569">sales rules and 6/6 preferences from the first prompt.</text>
+  <!-- Generated Single-Wedge Concept Card 1 -->
+  <rect x="394" y="246" width="698" height="414" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
 
-  <!-- Callout 2 -->
-  <rect x="570" y="200" width="350" height="88" rx="9" fill="#eff6ff" stroke="#93c5fd" />
-  <rect x="582" y="210" width="22" height="22" rx="11" fill="#2563eb" />
-  <text x="593" y="225" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#ffffff">2</text>
-  <text x="614" y="225" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Angle Unlocks Directory Scoring &amp; KB</text>
-  <text x="582" y="246" class="font-sans" font-size="11" fill="#1e3a8a">Selecting Niche Directories applies the Conditional</text>
-  <text x="582" y="262" class="font-sans" font-size="11" fill="#1e3a8a">Sub-10k Volume Rule, $0 CPC check, and unlocks the</text>
-  <text x="582" y="278" class="font-sans" font-size="11" fill="#1e3a8a">indigo Directory Knowledge Base checkbox below.</text>
+  <!-- Top Badges + Metrics -->
+  <rect x="412" y="262" width="104" height="20" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="464" y="275" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#1e40af">Niche Directory</text>
+  <rect x="522" y="262" width="128" height="20" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="586" y="275" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">Marketplace / Directory</text>
 
-  <!-- Callout 3 -->
-  <rect x="570" y="302" width="350" height="84" rx="9" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="582" y="312" width="22" height="22" rx="11" fill="#0f172a" />
-  <text x="593" y="327" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#ffffff">3</text>
-  <text x="614" y="327" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Start With 4 Concepts When Grounded</text>
-  <text x="582" y="348" class="font-sans" font-size="11" fill="#475569">Running both Live Google Search + File Search on</text>
-  <text x="582" y="364" class="font-sans" font-size="11" fill="#475569">4 concepts finishes faster with deeper sweaty-data</text>
-  <text x="582" y="380" class="font-sans" font-size="11" fill="#475569">attributes than 8-idea batches.</text>
+  <rect x="854" y="262" width="124" height="20" rx="5" fill="#f1f5f9"/>
+  <text x="916" y="275" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">Ceiling: $1,200–$1,800/mo</text>
+  <rect x="984" y="262" width="90" height="20" rx="5" fill="#f1f5f9"/>
+  <text x="1029" y="275" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">First $: 30–60d</text>
 
-  <!-- Callout 4 -->
-  <rect x="570" y="400" width="350" height="84" rx="9" fill="#ecfdf5" stroke="#6ee7b7" />
-  <rect x="582" y="410" width="22" height="22" rx="11" fill="#047857" />
-  <text x="593" y="425" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#ffffff">4</text>
-  <text x="614" y="425" class="font-sans" font-size="12" font-weight="700" fill="#064e3b">Check All 3 Boxes for Maximum Signal</text>
-  <text x="582" y="446" class="font-sans" font-size="11" fill="#065f46">1) Deduplicates portfolio &amp; dismissed reasons.</text>
-  <text x="582" y="462" class="font-sans" font-size="11" fill="#065f46">2) Spot-checks weak Page 1 incumbents live ($0).</text>
-  <text x="582" y="478" class="font-sans" font-size="11" fill="#065f46">3) Cites your playbook rules inside grounding notes.</text>
+  <!-- Title & One-liner -->
+  <text x="412" y="308" class="f" font-size="15.5" font-weight="700" fill="#0f172a">Big-Rig RV Dump Station &amp; Water-Fill Directory (US Highways)</text>
+  <text x="412" y="326" class="f" font-size="11" fill="#475569">Searchable highway-corridor directory with 6 physical-world specs Google Maps omits (turning radius, rinse hose, fee, seasonal close).</text>
 
-  <!-- Bottom Workflow Pill -->
-  <rect x="570" y="502" width="350" height="72" rx="9" fill="#0f172a" />
-  <text x="586" y="524" class="font-sans" font-size="11" font-weight="700" fill="#34d399">NEXT STEP AFTER DISCOVERY</text>
-  <text x="586" y="544" class="font-sans" font-size="11.2" fill="#e2e8f0">Promote only your top 1–2 winners, then run</text>
-  <text x="586" y="561" class="font-sans" font-size="11.2" fill="#e2e8f0">Pillar 4 + Pillar 5 first to confirm real SERP gates.</text>
+  <!-- 2x2 Plain-English Fit Breakdown -->
+  <rect x="412" y="340" width="324" height="78" rx="8" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="424" y="357" class="f" font-size="9.5" font-weight="700" fill="#4c1d95">◎ SINGLE-FOCUS SCOPE (IN &amp; OUT)</text>
+  <text x="424" y="373" class="f" font-size="10" fill="#334155">In: Verified 40ft+ clearance, potable water, fee &amp; winter</text>
+  <text x="424" y="387" class="f" font-size="10" fill="#334155">dates by interstate exit. Out: No campground bookings,</text>
+  <text x="424" y="401" class="f" font-size="10" fill="#334155">social feeds, or live reservation sync.</text>
+
+  <rect x="748" y="340" width="326" height="78" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="760" y="357" class="f" font-size="9.5" font-weight="700" fill="#334155">WHY IT FITS YOUR PROFILE</text>
+  <text x="760" y="373" class="f" font-size="10" fill="#334155">100% async &amp; passive inbound; matches RV travel energy</text>
+  <text x="760" y="387" class="f" font-size="10" fill="#334155">and public-data enrichment with zero cold outreach or</text>
+  <text x="760" y="401" class="f" font-size="10" fill="#334155">sensitive PII/HIPAA exposure.</text>
+
+  <rect x="412" y="428" width="324" height="66" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="424" y="445" class="f" font-size="9.5" font-weight="700" fill="#334155">HOW CUSTOMERS FIND IT (INBOUND)</text>
+  <text x="424" y="461" class="f" font-size="10" fill="#334155">Long-tail corridor queries ("free RV dump station I-5</text>
+  <text x="424" y="475" class="f" font-size="10" fill="#334155">Redding CA") + r/GoRVing &amp; FB RV groups.</text>
+
+  <rect x="748" y="428" width="326" height="66" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="760" y="445" class="f" font-size="9.5" font-weight="700" fill="#334155">FIRST 14-DAY PROOF TEST</text>
+  <text x="760" y="461" class="f" font-size="10" fill="#334155">Launch 1-state California I-5/US-101 MVD (180 stops) +</text>
+  <text x="760" y="475" class="f" font-size="10" fill="#334155">$19 Offline Corridor Cheat Sheet PDF + Amazon RV gear.</text>
+
+  <!-- Monetization & Risk Strips -->
+  <rect x="412" y="504" width="662" height="32" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="424" y="524" class="f" font-size="10.5" fill="#064e3b"><tspan font-weight="700">Monetization Likelihood [Digital-Guide-Led]:</tspan> $19 Corridor PDF ($450–$900/mo) + RV sanitation affiliates + Mediavine Journey.</text>
+
+  <rect x="412" y="544" width="662" height="32" rx="7" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="424" y="564" class="f" font-size="10.5" fill="#78350f"><tspan font-weight="700">⚠ Biggest Risk to Check Early:</tspan> Verify Google Maps Local Pack intrusion &amp; low-DR Page 1 proof in Pillar 4 before scaling.</text>
+
+  <!-- Card Action Bar -->
+  <line x1="412" y1="594" x2="1074" y2="594" stroke="#f1f5f9"/>
+  <rect x="412" y="608" width="136" height="34" rx="7" fill="#1d4ed8"/>
+  <text x="480" y="629" text-anchor="middle" class="f" font-size="11" font-weight="700" fill="#ffffff">Start Validating →</text>
+
+  <rect x="556" y="608" width="128" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="620" y="629" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#334155">Save to Backlog</text>
+
+  <rect x="692" y="608" width="124" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="754" y="629" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#334155">Refine in Step 0</text>
+
+  <text x="1070" y="629" text-anchor="end" class="f" font-size="11" font-weight="600" fill="#64748b">✕ Not for me (logs reason)</text>
+
+  <!-- Peek of Concept Card 2 below -->
+  <rect x="394" y="676" width="698" height="94" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="412" y="692" width="104" height="19" rx="9" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="464" y="705" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#1e40af">Niche Directory</text>
+  <rect x="522" y="692" width="144" height="19" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="594" y="705" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#3730a3">Game 1 · Traffic &amp; Affiliates</text>
+  <text x="412" y="735" class="f" font-size="14" font-weight="700" fill="#0f172a">ADA-Accessible Natural Hot Springs Directory (Western US)</text>
+  <text x="412" y="753" class="f" font-size="10.5" fill="#64748b">Filters by paved ramp grade, chair lift, temp range, clothing policy &amp; closest VRBO/Booking lodging…</text>
 </svg>

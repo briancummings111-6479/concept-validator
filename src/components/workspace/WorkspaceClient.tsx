@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Circle,
   CircleDot,
@@ -17,7 +18,9 @@ import {
   Save,
   ShieldAlert,
   Split,
+  Workflow,
 } from "lucide-react";
+import { DirectoryHandoffModal } from "@/components/DirectoryHandoffModal";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept, HydratedPillar } from "@/lib/concepts";
 import {
@@ -71,6 +74,17 @@ const ORIGIN_BADGE: Record<
   },
 };
 
+const STEP_MANUAL_ANCHORS: Record<number, string> = {
+  0: "step-0-concept-intake-framing-concepts-new",
+  1: "pillar-1-founder-market-fit-15",
+  2: "pillar-2-market-timing-why-now-10",
+  3: "pillar-3-real-customer-pain-forum-research-core-needs-25",
+  4: "pillar-4-competition-standout-advantage-15",
+  5: "pillar-5-financial-viability-build-approach-20",
+  6: "pillar-6-customer-growth-retention-platform-risk-15",
+  7: "pillar-7-failure-audit-scorecard-final-call-0-decision-gate",
+};
+
 function statusLabel(status: ConceptStatus): string {
   const map: Record<ConceptStatus, string> = {
     backlog: "Backlog",
@@ -109,6 +123,7 @@ export function WorkspaceClient({
     initialPillar >= 0 && initialPillar <= 7 ? initialPillar : 1
   );
   const [challengerOpen, setChallengerOpen] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [toastMsg, setToastMsg] = useState("");
   const [forkedLink, setForkedLink] = useState<{
@@ -151,6 +166,15 @@ export function WorkspaceClient({
     activeStep >= 1
       ? concept.pillars.find((p) => p.pillarNumber === activeStep) ?? null
       : null;
+
+  const completedPillarsCount = concept.pillars.filter(
+    (p) => p.status === "reviewed" || p.status === "draft"
+  ).length;
+  const reviewedPillarsCount = concept.pillars.filter(
+    (p) => p.status === "reviewed"
+  ).length;
+  const progressPct = Math.round((completedPillarsCount / 7) * 100);
+  const activeManualHref = `/manual#${STEP_MANUAL_ANCHORS[activeStep] ?? "part-3-pillar-by-pillar-theory-operator-guide"}`;
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -545,6 +569,27 @@ export function WorkspaceClient({
                 {ARCHETYPE_LABELS[concept.businessArchetype]}
               </div>
 
+              {/* Validation Progress Bar (mirrors Niche-Directory-Builder Playbook Progress) */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-700">
+                    Validation Progress
+                  </span>
+                  <span className="font-bold text-blue-700">
+                    {completedPillarsCount}/7
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <div className="mt-1 text-[10px] text-slate-500">
+                  {reviewedPillarsCount} reviewed · {completedPillarsCount} run
+                </div>
+              </div>
+
               {/* Dual Score Mini-Bar */}
               <div className="grid grid-cols-2 gap-1.5 pt-1 text-center">
                 <div className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
@@ -670,8 +715,32 @@ export function WorkspaceClient({
               })}
             </nav>
 
+            {/* Contextual Manual Quick Access (mirrors Niche-Directory-Builder Sidebar) */}
+            <Link
+              href={activeManualHref}
+              className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-2 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <BookOpen className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
+                <span className="truncate">
+                  {activeStep === 0 ? "Step 0 Guide" : `Pillar ${activeStep} Manual`}
+                </span>
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+            </Link>
+
             {/* Secondary Actions */}
             <div className="space-y-2 border-t border-slate-100 pt-3">
+              {concept.businessArchetype === "marketplace_directory" && (
+                <button
+                  type="button"
+                  onClick={() => setHandoffOpen(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-emerald-800"
+                >
+                  <Workflow className="h-3.5 w-3.5" />
+                  Export to Directory Builder
+                </button>
+              )}
               <Link
                 href={`/concepts/${concept.id}/memo`}
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -714,20 +783,31 @@ export function WorkspaceClient({
               )}
             </div>
 
-            {activeStep >= 1 && (
-              <button
-                type="button"
-                onClick={() => setChallengerOpen((v) => !v)}
-                className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition sm:min-h-0 sm:w-auto ${
-                  challengerOpen
-                    ? "border-amber-300 bg-amber-50 text-amber-900"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={activeManualHref}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 sm:min-h-0"
               >
-                <MessageSquareWarning className="h-4 w-4 text-amber-700" />
-                {challengerOpen ? "Hide Devil's Advocate" : "Open Devil's Advocate"}
-              </button>
-            )}
+                <BookOpen className="h-3.5 w-3.5" />
+                {activeStep === 0 ? "Step 0 Guide" : `Pillar ${activeStep} Manual`}
+              </Link>
+              {activeStep >= 1 && (
+                <button
+                  type="button"
+                  onClick={() => setChallengerOpen((v) => !v)}
+                  className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition sm:min-h-0 sm:flex-none ${
+                    challengerOpen
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <MessageSquareWarning className="h-4 w-4 text-amber-700" />
+                  {challengerOpen
+                    ? "Hide Devil's Advocate"
+                    : "Open Devil's Advocate"}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Alerts / Toasts */}
@@ -1330,43 +1410,53 @@ export function WorkspaceClient({
                 }}
               />
 
-              {/* Mobile Prev / Next Pillar Footer */}
-              {isMobile && (
-                <div className="flex items-center justify-between gap-3 pt-1">
+              {/* Desktop & Mobile Prev / Next Pillar Footer (matches Niche-Directory-Builder StageWorkspace) */}
+              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStep(Math.max(0, activeStep - 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:flex-none"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {activeStep === 1 ? "Step 0: Brief" : `Pillar ${activeStep - 1}`}
+                </button>
+                {activeStep < 7 ? (
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveStep(Math.max(0, activeStep - 1));
+                      setActiveStep(activeStep + 1);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 sm:min-h-0 sm:flex-none"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    {activeStep === 1 ? "Step 0 Brief" : `Pillar ${activeStep - 1}`}
+                    Next: Pillar {activeStep + 1}
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                  {activeStep < 7 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveStep(activeStep + 1);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
-                    >
-                      Pillar {activeStep + 1}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  ) : (
+                ) : (
+                  <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+                    {concept.businessArchetype === "marketplace_directory" && (
+                      <button
+                        type="button"
+                        onClick={() => setHandoffOpen(true)}
+                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:min-h-0"
+                      >
+                        <Workflow className="h-3.5 w-3.5" />
+                        Directory Builder
+                      </button>
+                    )}
                     <Link
                       href={`/concepts/${concept.id}/memo`}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white hover:bg-blue-800"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 sm:min-h-0"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       Investor Memo
                     </Link>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -1378,6 +1468,13 @@ export function WorkspaceClient({
         pillarNumber={activeStep >= 1 ? activeStep : 1}
         open={challengerOpen && activeStep >= 1}
         onClose={() => setChallengerOpen(false)}
+      />
+
+      <DirectoryHandoffModal
+        isOpen={handoffOpen}
+        onClose={() => setHandoffOpen(false)}
+        conceptId={concept.id}
+        conceptTitle={concept.title}
       />
     </div>
   );

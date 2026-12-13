@@ -1,83 +1,180 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 510" width="960" height="510" role="img" aria-label="Recommended Operator Settings for Niche Directory discovery and handoff">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 770" width="1120" height="770" role="img" aria-labelledby="title desc">
+  <title id="title">Operator Settings Page Layout — Guardrails, Directory Knowledge Base &amp; Builder Handoff</title>
+  <desc id="desc">Accurate mockup of the optimized 2-column /settings page featuring the sticky left Settings Sections nav, API readiness status dots, and persistent Save All Settings button alongside right-column Section 1 (Offline Demo Mode unchecked), Section 4 (Directory Knowledge Base File Search connected), and Section 5 (Niche Directory Builder Handoff URL with Open Builder button).</desc>
   <defs>
     <style>
-      .font-sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-      .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     </style>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0" y="0" width="960" height="510" rx="14" fill="#f8fafc" />
+  <!-- Outer Frame -->
+  <rect width="1120" height="770" rx="14" fill="#f8fafc"/>
+  <rect x="0.5" y="0.5" width="1119" height="769" rx="14" fill="none" stroke="#cbd5e1"/>
 
-  <!-- Top Bar -->
-  <rect x="0" y="0" width="960" height="46" rx="14" fill="#0f172a" />
-  <rect x="0" y="32" width="960" height="14" fill="#0f172a" />
-  <circle cx="24" cy="23" r="5.5" fill="#ef4444" />
-  <circle cx="42" cy="23" r="5.5" fill="#f59e0b" />
-  <circle cx="60" cy="23" r="5.5" fill="#10b981" />
-  <rect x="88" y="11" width="330" height="24" rx="6" fill="#1e293b" />
-  <text x="102" y="27" class="font-mono" font-size="12" fill="#e2e8f0">/settings — Operator Settings &amp; Knowledge Base</text>
-  <rect x="756" y="11" width="184" height="24" rx="12" fill="#3730a3" />
-  <text x="848" y="27" text-anchor="middle" class="font-sans" font-size="11" font-weight="600" fill="#e0e7ff">Guardrails &amp; Playbook KB</text>
+  <!-- TopNav Chrome -->
+  <rect x="0" y="0" width="1120" height="50" rx="14" fill="#ffffff"/>
+  <rect x="0" y="36" width="1120" height="14" fill="#ffffff"/>
+  <line x1="0" y1="50" x2="1120" y2="50" stroke="#e2e8f0"/>
+  <rect x="20" y="11" width="28" height="28" rx="7" fill="#0f172a"/>
+  <path d="M34 17 L37 25 L34 33 L31 25 Z" fill="#60a5fa"/>
+  <text x="56" y="24" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="56" y="36" class="f" font-size="9" fill="#64748b">7-Pillar Evidence Underwriting</text>
 
-  <!-- SECTION 1: SPEND CAP & OFFLINE MODE -->
-  <rect x="20" y="62" width="920" height="132" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-  <text x="42" y="88" class="font-sans" font-size="14" font-weight="700" fill="#0f172a">1. API Spend Guardrails, Cache &amp; Offline Demo Mode</text>
-  <text x="42" y="105" class="font-sans" font-size="11" fill="#64748b">Discovery costs $0 in DataForSEO credits; keep a cap ready for Pillar 4 SERP &amp; volume checks on promoted winners.</text>
+  <text x="234" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Portfolio</text>
+  <text x="304" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Discover</text>
+  <text x="374" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Profile</text>
+  <text x="434" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Manual</text>
+  <rect x="492" y="12" width="76" height="26" rx="7" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="530" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#1e40af">Settings</text>
+
+  <rect x="978" y="11" width="118" height="28" rx="6" fill="#1d4ed8"/>
+  <text x="1037" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <!-- Page Header -->
+  <text x="28" y="82" class="f" font-size="19" font-weight="700" fill="#0f172a">Operator Settings</text>
+  <text x="28" y="99" class="f" font-size="11" fill="#64748b">API readiness, DataForSEO spend guardrails, 30-day cache controls, default weights, Knowledge Base, and Directory Builder handoff.</text>
+
+  <!-- 2-COLUMN LAYOUT (lg:col-span-3 Left Sticky Rail + lg:col-span-9 Right Stack) -->
+  <!-- LEFT STICKY RAIL (x=28, w=244) -->
+  <!-- Nav Card -->
+  <rect x="28" y="116" width="244" height="176" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="44" y="138" class="f" font-size="10" font-weight="700" fill="#64748b" letter-spacing="0.5">SETTINGS SECTIONS</text>
+  <rect x="38" y="148" width="224" height="24" rx="6" fill="#eff6ff"/>
+  <text x="48" y="164" class="f" font-size="11" font-weight="700" fill="#1e40af">1. Spend &amp; Offline Mode</text>
+  <text x="48" y="190" class="f" font-size="11" font-weight="500" fill="#475569">2. Default Weights</text>
+  <text x="48" y="216" class="f" font-size="11" font-weight="500" fill="#475569">3. Google Drive Export</text>
+  <rect x="38" y="226" width="224" height="24" rx="6" fill="#eef2ff"/>
+  <text x="48" y="242" class="f" font-size="11" font-weight="700" fill="#3730a3">4. Directory Knowledge Base</text>
+  <rect x="38" y="254" width="224" height="24" rx="6" fill="#ecfdf5"/>
+  <text x="48" y="270" class="f" font-size="11" font-weight="700" fill="#065f46">5. Directory Builder URL</text>
+
+  <!-- API & Storage Readiness Card -->
+  <rect x="28" y="306" width="244" height="156" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="44" y="328" class="f" font-size="10" font-weight="700" fill="#64748b" letter-spacing="0.5">API &amp; STORAGE READINESS</text>
+
+  <rect x="40" y="338" width="220" height="24" rx="6" fill="#f8fafc"/>
+  <circle cx="52" cy="350" r="3.5" fill="#10b981"/>
+  <text x="64" y="354" class="f" font-size="10.5" font-weight="600" fill="#334155">Gemini API</text>
+  <text x="250" y="354" text-anchor="end" class="f" font-size="9.5" font-weight="700" fill="#047857">Ready</text>
+
+  <rect x="40" y="367" width="220" height="24" rx="6" fill="#f8fafc"/>
+  <circle cx="52" cy="379" r="3.5" fill="#10b981"/>
+  <text x="64" y="383" class="f" font-size="10.5" font-weight="600" fill="#334155">DataForSEO</text>
+  <text x="250" y="383" text-anchor="end" class="f" font-size="9.5" font-weight="700" fill="#047857">Ready</text>
+
+  <rect x="40" y="396" width="220" height="24" rx="6" fill="#f8fafc"/>
+  <circle cx="52" cy="408" r="3.5" fill="#10b981"/>
+  <text x="64" y="412" class="f" font-size="10.5" font-weight="600" fill="#334155">Google OAuth Env</text>
+  <text x="250" y="412" text-anchor="end" class="f" font-size="9.5" font-weight="700" fill="#047857">Ready</text>
+
+  <rect x="40" y="425" width="220" height="24" rx="6" fill="#f8fafc"/>
+  <circle cx="52" cy="437" r="3.5" fill="#10b981"/>
+  <text x="64" y="441" class="f" font-size="10.5" font-weight="600" fill="#334155">Turso Cloud DB</text>
+  <text x="250" y="441" text-anchor="end" class="f" font-size="9.5" font-weight="700" fill="#047857">Ready</text>
+
+  <!-- Persistent Save CTA in Left Rail -->
+  <rect x="28" y="476" width="244" height="38" rx="9" fill="#1d4ed8"/>
+  <text x="150" y="499" text-anchor="middle" class="f" font-size="12.5" font-weight="700" fill="#ffffff">Save All Settings</text>
+
+  <!-- RIGHT CONTENT STACK (x=292, w=800) -->
+  <!-- Active Profile Shortcut Banner -->
+  <rect x="292" y="116" width="800" height="52" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="308" y="128" width="28" height="28" rx="7" fill="#eff6ff"/>
+  <circle cx="322" cy="142" r="6" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="346" y="139" class="f" font-size="12" font-weight="700" fill="#0f172a">Active Founder Profile: Niche Directory Portfolio</text>
+  <text x="346" y="154" class="f" font-size="10" fill="#64748b">2 saved profiles · 10 hrs/wk · $1,000 test capital</text>
+  <rect x="954" y="128" width="122" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1015" y="146" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#334155">Manage Profiles →</text>
+
+  <!-- SECTION 1: SPEND GUARDRAILS & OFFLINE DEMO MODE -->
+  <rect x="292" y="182" width="800" height="176" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="312" y="207" class="f" font-size="13.5" font-weight="700" fill="#0f172a">1. API Spend Guardrails, Cache &amp; Offline Demo Mode</text>
+  <text x="312" y="222" class="f" font-size="10.5" fill="#64748b">Arctic Shift is free; DataForSEO responses cache for 30 days in Turso so repeat runs cost $0.00.</text>
+
+  <!-- MTD Spend Badge -->
+  <rect x="908" y="193" width="166" height="36" rx="7" fill="#f1f5f9"/>
+  <text x="1062" y="207" text-anchor="end" class="f" font-size="9.5" fill="#64748b">Month-to-Date DataForSEO</text>
+  <text x="1062" y="222" text-anchor="end" class="f" font-size="11.5" font-weight="700" fill="#0f172a">$0.1420 / $5.00</text>
 
   <!-- Spend Cap Input -->
-  <text x="42" y="130" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Monthly DataForSEO Spend Cap (USD)</text>
-  <rect x="42" y="138" width="410" height="38" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-  <text x="56" y="162" class="font-sans" font-size="13.5" font-weight="600" fill="#0f172a">5.00</text>
-  <rect x="308" y="147" width="134" height="20" rx="10" fill="#f1f5f9" />
-  <text x="375" y="161" text-anchor="middle" class="font-sans" font-size="10" font-weight="600" fill="#475569">$0 for Discovery runs</text>
+  <text x="312" y="248" class="f" font-size="10.5" font-weight="600" fill="#334155">Monthly DataForSEO Spend Cap (USD)</text>
+  <rect x="312" y="254" width="366" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="324" y="275" class="f" font-size="12.5" font-weight="600" fill="#0f172a">5.00</text>
 
-  <!-- Offline Demo Mode (UNCHECKED — IMPORTANT) -->
-  <rect x="472" y="122" width="446" height="56" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5" />
-  <rect x="488" y="140" width="18" height="18" rx="4" fill="#ffffff" stroke="#dc2626" stroke-width="2" />
-  <text x="516" y="146" class="font-sans" font-size="12.5" font-weight="700" fill="#7f1d1d">Offline Demo Mode ($0 API Calls)</text>
-  <text x="516" y="164" class="font-sans" font-size="10.8" fill="#991b1b">Leave UNCHECKED — live grounding &amp; File Search disable if checked.</text>
-  <rect x="802" y="130" width="104" height="19" rx="9.5" fill="#dc2626" />
-  <text x="854" y="143" text-anchor="middle" class="font-sans" font-size="9.8" font-weight="700" fill="#ffffff">LEAVE OFF</text>
+  <!-- Offline Demo Mode Box (UNCHECKED!) -->
+  <rect x="694" y="241" width="380" height="58" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="708" y="256" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+  <text x="734" y="264" class="f" font-size="11.5" font-weight="700" fill="#78350f">Offline Demo Mode ($0 API Calls)</text>
+  <rect x="942" y="249" width="122" height="18" rx="9" fill="#fee2e2" stroke="#fca5a5"/>
+  <text x="1003" y="261" text-anchor="middle" class="f" font-size="9" font-weight="800" fill="#991b1b">LEAVE UNCHECKED</text>
+  <text x="734" y="280" class="f" font-size="10" fill="#92400e">Demo Mode disables Live Google Search &amp; Knowledge Base.</text>
 
-  <!-- SECTION 4: DIRECTORY KNOWLEDGE BASE (GEMINI FILE SEARCH) -->
-  <rect x="20" y="208" width="920" height="174" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5" />
-  <text x="42" y="234" class="font-sans" font-size="14" font-weight="700" fill="#0f172a">4. Directory Knowledge Base (Gemini File Search)</text>
-  <rect x="772" y="218" width="146" height="22" rx="11" fill="#ecfdf5" stroke="#a7f3d0" />
-  <text x="845" y="233" text-anchor="middle" class="font-sans" font-size="10.5" font-weight="700" fill="#047857">Store Connected</text>
+  <!-- Cache Bar -->
+  <rect x="312" y="310" width="762" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="326" y="331" class="f" font-size="10.5" fill="#334155"><tspan font-weight="700">42</tspan> active cached responses (28 DataForSEO · 14 Arctic Shift)</text>
+  <rect x="866" y="316" width="92" height="22" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="912" y="331" text-anchor="middle" class="f" font-size="10" font-weight="600" fill="#334155">Purge Expired</text>
+  <rect x="966" y="316" width="98" height="22" rx="5" fill="#ffffff" stroke="#fecaca"/>
+  <text x="1015" y="331" text-anchor="middle" class="f" font-size="10" font-weight="600" fill="#b91c1c">Clear All Cache</text>
 
-  <!-- Active File Search Store Dropdown -->
-  <text x="42" y="258" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Active File Search Store</text>
-  <rect x="42" y="266" width="548" height="36" rx="7" fill="#ffffff" stroke="#6366f1" stroke-width="1.5" />
-  <text x="56" y="288" class="font-sans" font-size="12.5" font-weight="600" fill="#0f172a">Niche Directory Playbook (145 docs)</text>
-  <path d="M570 281 L575 287 L580 281" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" />
+  <!-- SECTION 4: DIRECTORY KNOWLEDGE BASE -->
+  <rect x="292" y="372" width="800" height="252" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="312" y="397" class="f" font-size="13.5" font-weight="700" fill="#0f172a">4. Directory Knowledge Base (Gemini File Search)</text>
+  <text x="312" y="412" class="f" font-size="10.5" fill="#64748b">Connect your Gemini File Search Store so Niche Directory Discovery &amp; Pillars cite your playbook.</text>
+  <rect x="974" y="384" width="100" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1024" y="401" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#334155">↻ Refresh Store</text>
 
-  <rect x="606" y="266" width="312" height="36" rx="7" fill="#eef2ff" stroke="#c7d2fe" />
-  <text x="620" y="288" class="font-mono" font-size="10.5" fill="#3730a3">npm run playbook:sync -- --dir "..."</text>
+  <!-- 2-col Store Selector + Create -->
+  <text x="312" y="434" class="f" font-size="10" font-weight="600" fill="#334155">Active File Search Store</text>
+  <rect x="312" y="439" width="372" height="30" rx="7" fill="#ffffff" stroke="#6366f1"/>
+  <text x="322" y="458" class="f" font-size="11" font-weight="600" fill="#0f172a">Niche Directory Playbook (145 docs)</text>
+  <text x="670" y="458" class="f" font-size="10" fill="#64748b">▾</text>
 
-  <!-- Checkboxes Row -->
-  <rect x="42" y="314" width="430" height="52" rx="8" fill="#eef2ff" stroke="#818cf8" stroke-width="1.5" />
-  <rect x="56" y="330" width="18" height="18" rx="4" fill="#4338ca" />
-  <path d="M60.5 339.5 L63.8 342.8 L69.8 335" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="84" y="337" class="font-sans" font-size="12" font-weight="700" fill="#1e1b4b">Use in Niche Directory Discovery</text>
-  <text x="84" y="353" class="font-sans" font-size="10.8" fill="#4338ca">Auto-attaches playbook store on Niche Directories runs.</text>
-  <rect x="400" y="324" width="60" height="19" rx="9.5" fill="#4338ca" />
-  <text x="430" y="337" text-anchor="middle" class="font-sans" font-size="10" font-weight="700" fill="#ffffff">CHECK</text>
+  <text x="700" y="434" class="f" font-size="10" font-weight="600" fill="#334155">Or Create New Store</text>
+  <rect x="700" y="439" width="298" height="30" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="710" y="458" class="f" font-size="11" fill="#64748b">Niche Directory Playbook</text>
+  <rect x="1004" y="439" width="70" height="30" rx="7" fill="#4338ca"/>
+  <text x="1039" y="458" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#ffffff">+ Create</text>
 
-  <rect x="488" y="314" width="430" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
-  <rect x="502" y="330" width="18" height="18" rx="4" fill="#4338ca" />
-  <path d="M506.5 339.5 L509.8 342.8 L515.8 335" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="530" y="337" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Use in Directory Pillar Runs &amp; Challenger</text>
-  <text x="530" y="353" class="font-sans" font-size="10.8" fill="#475569">Optional — cites playbook during Pillars 1–7 for directories.</text>
-  <rect x="832" y="324" width="74" height="19" rx="9.5" fill="#fef3c7" />
-  <text x="869" y="337" text-anchor="middle" class="font-sans" font-size="9.8" font-weight="700" fill="#92400e">OPTIONAL</text>
+  <!-- Active Store Summary Strip -->
+  <rect x="312" y="479" width="762" height="40" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="326" y="497" class="f" font-size="11" font-weight="700" fill="#312e81">Niche Directory Playbook</text>
+  <text x="326" y="511" class="mono" font-size="9.5" fill="#4338ca">fileSearchStores/niche-directory-playbook-8x92</text>
+  <rect x="794" y="489" width="74" height="20" rx="10" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="831" y="502" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#047857">145 active</text>
+  <rect x="876" y="489" width="66" height="20" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="909" y="502" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">12.4 MB</text>
+  <rect x="952" y="486" width="110" height="26" rx="6" fill="#ffffff" stroke="#a5b4fc"/>
+  <text x="1007" y="503" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#3730a3">↑ Upload Files</text>
 
-  <!-- SECTION 5: BUILDER HANDOFF URL -->
-  <rect x="20" y="396" width="920" height="96" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5" />
-  <text x="42" y="422" class="font-sans" font-size="14" font-weight="700" fill="#0f172a">5. Niche Directory Builder Handoff URL</text>
-  <text x="42" y="439" class="font-sans" font-size="11" fill="#64748b">Used by Pillar 7 and Investor Memo to export your validated ConceptValidatorManifest JSON straight to Niche-Directory-Builder.</text>
-  <rect x="42" y="447" width="664" height="32" rx="7" fill="#ffffff" stroke="#10b981" stroke-width="1.4" />
-  <text x="56" y="467" class="font-mono" font-size="12" fill="#0f172a">http://localhost:5173</text>
-  <rect x="720" y="447" width="198" height="32" rx="7" fill="#1d4ed8" />
-  <text x="819" y="467" text-anchor="middle" class="font-sans" font-size="12" font-weight="700" fill="#ffffff">Save All Settings</text>
+  <!-- 2 Usage Checkboxes -->
+  <rect x="312" y="529" width="372" height="44" rx="8" fill="#eef2ff" stroke="#818cf8" stroke-width="1.3"/>
+  <rect x="324" y="540" width="15" height="15" rx="3.5" fill="#4338ca"/>
+  <path d="M327.5 547.5 L330.5 550.5 L335.5 544" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="348" y="547" class="f" font-size="11" font-weight="700" fill="#0f172a">Use in Niche Directory Discovery</text>
+  <text x="348" y="562" class="f" font-size="9.5" fill="#4338ca">Auto-attaches File Search on /discover Niche Directory angle.</text>
+
+  <rect x="700" y="529" width="374" height="44" rx="8" fill="#f8fafc" stroke="#c7d2fe"/>
+  <rect x="712" y="540" width="15" height="15" rx="3.5" fill="#4338ca"/>
+  <path d="M715.5 547.5 L718.5 550.5 L723.5 544" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="736" y="547" class="f" font-size="11" font-weight="700" fill="#0f172a">Use in Directory Pillar Runs &amp; Challenger</text>
+  <text x="736" y="562" class="f" font-size="9.5" fill="#475569">Recommended: also cite playbook in Pillars 1–7 for directories.</text>
+
+  <!-- Bulk CLI Strip -->
+  <rect x="312" y="582" width="762" height="32" rx="7" fill="#0f172a"/>
+  <text x="326" y="602" class="mono" font-size="10.5" fill="#6ee7b7">&gt;_  npm run playbook:sync -- --dir "C:\path\to\notebook-sources"</text>
+  <text x="1060" y="602" text-anchor="end" class="f" font-size="9.5" fill="#94a3b8">Bulk sync 145+ files</text>
+
+  <!-- SECTION 5: NICHE DIRECTORY BUILDER HANDOFF URL -->
+  <rect x="292" y="638" width="800" height="114" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+  <text x="312" y="663" class="f" font-size="13.5" font-weight="700" fill="#0f172a">5. Niche Directory Builder Handoff URL</text>
+  <text x="312" y="678" class="f" font-size="10.5" fill="#64748b">Target URL for Niche-Directory-Builder when launching validated directory blueprints from Pillar 7 or Memo.</text>
+  <rect x="962" y="649" width="112" height="28" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="1018" y="667" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#065f46">Open Builder ↗</text>
+
+  <text x="312" y="702" class="f" font-size="10" font-weight="600" fill="#334155">Directory Builder App URL</text>
+  <rect x="312" y="708" width="762" height="32" rx="7" fill="#ffffff" stroke="#10b981"/>
+  <text x="324" y="728" class="mono" font-size="11.5" font-weight="600" fill="#0f172a">http://localhost:5173</text>
+  <text x="1062" y="728" text-anchor="end" class="f" font-size="10" fill="#64748b">or deployed https://… URL</text>
 </svg>

@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Save,
+  Sparkles,
   Star,
   Trash2,
   UserCircle2,
@@ -457,7 +458,7 @@ export function ProfileClient({
 
       <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Left Sidebar / Mobile Horizontal Strip: Saved Profiles Switcher */}
-        <aside className="space-y-2.5 lg:col-span-4 lg:space-y-3">
+        <aside className="space-y-2.5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start lg:space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
               Saved Profiles ({store.profiles.length})
@@ -639,9 +640,9 @@ export function ProfileClient({
 
         {/* Right Panel: Selected Profile Editor */}
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-8">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-slate-900">
                   {isNewDraft
                     ? "Create New Founder Profile"
@@ -655,25 +656,69 @@ export function ProfileClient({
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 {isNewDraft
-                  ? "Give this setup a descriptive profile name (e.g., Directory Websites) so you can reuse it in Discovery and Step 0."
-                  : "Edit the profile name or settings and click Save Changes, or use Save as New Profile to save a named variant."}
+                  ? "Give this setup a descriptive profile name (e.g., Niche Directory Portfolio) so you can reuse it in Discovery and Step 0."
+                  : "Jump to any section below, make edits, and save from either the top or bottom bar."}
               </p>
             </div>
 
-            {!isNewDraft && !isSelectedActive && selectedId && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!isNewDraft && !isSelectedActive && selectedId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSetActive(selectedId)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  <Star className="h-3.5 w-3.5" />
+                  Set Active
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleSetActive(selectedId)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                onClick={
+                  isNewDraft
+                    ? () => handleSaveAsNew(label, makeActiveOnCreate)
+                    : handleSaveExisting
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
               >
-                <Star className="h-3.5 w-3.5" />
-                Set as Active Default
+                <Save className="h-3.5 w-3.5" />
+                {busy
+                  ? "Saving..."
+                  : isNewDraft
+                    ? "Create Profile"
+                    : "Save Changes"}
               </button>
-            )}
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Quick Section Jump Pills */}
+          <nav
+            aria-label="Profile editor sections"
+            className="no-scrollbar mb-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/80 p-1.5 sm:flex-wrap"
+          >
+            {[
+              { href: "#profile-basics", label: "Basics" },
+              { href: "#profile-sales", label: "Sales Willingness" },
+              { href: "#disc-1", label: "1. Financial" },
+              { href: "#disc-2", label: "2. Domains" },
+              { href: "#disc-3", label: "3. Risk" },
+              { href: "#disc-4", label: "4. Shapes" },
+              { href: "#disc-5", label: "5. Buyers & Geo" },
+              { href: "#disc-6", label: "6. Pain Radar" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="shrink-0 whitespace-nowrap rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-blue-50 hover:text-blue-800 hover:ring-blue-200"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div id="profile-basics" className="grid scroll-mt-20 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Saved Profile Name *
@@ -782,7 +827,7 @@ export function ProfileClient({
             </div>
           </div>
 
-          <div className="mt-5 border-t border-slate-100 pt-4">
+          <div id="profile-sales" className="mt-5 scroll-mt-20 border-t border-slate-100 pt-4">
             <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
               Sales &amp; Operating Willingness Profile
             </h3>
@@ -843,10 +888,53 @@ export function ProfileClient({
                   resume keywords.
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    sales_willingness: {
+                      ...prev.sales_willingness,
+                      passive_affiliate_ads: true,
+                      inbound_self_serve: true,
+                      cold_outbound_sales: false,
+                      high_touch_enterprise: false,
+                    },
+                    discovery_preferences: {
+                      ...prev.discovery_preferences,
+                      income_goal: "side_cashflow",
+                      payback_horizon: "balanced",
+                      preferred_billing_models: [
+                        "ads_affiliate_listings",
+                        "one_time_purchase",
+                      ],
+                      urgency_tolerance: "async_only",
+                      compliance_tolerance: "light_compliance_ok",
+                      preferred_product_shapes: [
+                        "niche_directory",
+                        "digital_toolkit",
+                      ],
+                      preferred_buyer_types: [
+                        "prosumer_hobbyist",
+                        "smb_trades_ops",
+                      ],
+                      geographic_scope: "any",
+                    },
+                  }));
+                  setMessage(
+                    "Applied recommended Niche Directory defaults to this draft (your name & domains were kept). Review and click Save Changes or Save as New Profile."
+                  );
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                title="Pre-checks the recommended Sales Willingness, Financial, Risk, Product Shape, and Buyer settings for Niche Directory Discovery without overwriting your domains."
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Apply Niche Directory Defaults
+              </button>
             </div>
 
             {/* 1. Financial Target & Payback Horizon */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-1" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 1. Financial Target &amp; Payback Horizon
               </h4>
@@ -949,7 +1037,7 @@ export function ProfileClient({
             </div>
 
             {/* 2. Domain Energy, Retired Domains & Day-Job Boundaries */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-2" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 2. Domain Energy, Retired Domains &amp; Day-Job Boundaries
               </h4>
@@ -1003,7 +1091,7 @@ export function ProfileClient({
             </div>
 
             {/* 3. Daytime Interruption & Compliance Risk Tolerance */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-3" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 3. Daytime Interruption &amp; Compliance Risk Tolerance
               </h4>
@@ -1073,7 +1161,7 @@ export function ProfileClient({
             </div>
 
             {/* 4. Preferred Product Shapes & Distribution */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-4" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 4. Preferred Product Shapes &amp; Network Usage
               </h4>
@@ -1162,7 +1250,7 @@ export function ProfileClient({
             </div>
 
             {/* 5. Buyer Type & Geographic Leverage */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-5" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 5. Buyer Type &amp; Geographic Leverage
               </h4>
@@ -1250,7 +1338,7 @@ export function ProfileClient({
             </div>
 
             {/* 6. Personal Pain Radar & Anti-Portfolio */}
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div id="disc-6" className="scroll-mt-20 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 6. Personal Pain Radar &amp; Anti-Portfolio
               </h4>

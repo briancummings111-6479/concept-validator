@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" width="1120" height="740" role="img" aria-labelledby="title desc">
+  <title id="title">3-Zone Concept Workspace Layout — Pillars 1 through 3 &amp; Devil's Advocate Drawer</title>
+  <desc id="desc">Accurate mockup of the optimized 3-Zone Concept Workspace (/concepts/[id]) showing Zone 1 Left Stepper Rail with Validation Progress bar, Dual Score mini-bar, Pillars 0 to 7, Pillar Manual link, and Export to Directory Builder button; Zone 2 Center Evidence Canvas with Pre-Run Context, Editable Query Preview, Pillar 1 Wedge Split callout, Pillar 3 Raw Evidence &amp; Founder Field Notes, and Desktop Prev/Next Footer; and Zone 3 Right AI Devil's Advocate Drawer.</desc>
+  <defs>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect width="1120" height="740" rx="14" fill="#f8fafc"/>
+  <rect x="0.5" y="0.5" width="1119" height="739" rx="14" fill="none" stroke="#cbd5e1"/>
+
+  <!-- TopNav Chrome -->
+  <rect x="0" y="0" width="1120" height="48" rx="14" fill="#ffffff"/>
+  <rect x="0" y="34" width="1120" height="14" fill="#ffffff"/>
+  <line x1="0" y1="48" x2="1120" y2="48" stroke="#e2e8f0"/>
+  <rect x="18" y="10" width="28" height="28" rx="7" fill="#0f172a"/>
+  <path d="M32 16 L35 24 L32 32 L29 24 Z" fill="#60a5fa"/>
+  <text x="54" y="23" class="f" font-size="12" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="54" y="35" class="f" font-size="8.5" fill="#64748b">7-Pillar Evidence Underwriting</text>
+  <text x="228" y="28" class="f" font-size="11" font-weight="500" fill="#475569">Portfolio</text>
+  <text x="292" y="28" class="f" font-size="11" font-weight="500" fill="#475569">Discover</text>
+  <text x="356" y="28" class="f" font-size="11" font-weight="500" fill="#475569">Profile</text>
+  <text x="412" y="28" class="f" font-size="11" font-weight="500" fill="#475569">Manual</text>
+  <text x="470" y="28" class="f" font-size="11" font-weight="500" fill="#475569">Settings</text>
+  <rect x="984" y="10" width="116" height="28" rx="6" fill="#1d4ed8"/>
+  <text x="1042" y="28" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <!-- ZONE 1: LEFT STEPPER RAIL (x=0, y=48, w=232, h=692) -->
+  <rect x="0" y="48" width="232" height="692" fill="#ffffff"/>
+  <line x1="232" y1="48" x2="232" y2="740" stroke="#e2e8f0"/>
+
+  <!-- Zone 1 Tag -->
+  <rect x="14" y="58" width="138" height="16" rx="4" fill="#f1f5f9"/>
+  <text x="20" y="69" class="f" font-size="8.5" font-weight="700" fill="#475569">ZONE 1 · LEFT STEPPER RAIL</text>
+
+  <!-- Concept Identity -->
+  <text x="14" y="92" class="f" font-size="11.5" font-weight="700" fill="#0f172a">Big-Rig RV Dump Station</text>
+  <text x="14" y="106" class="f" font-size="11.5" font-weight="700" fill="#0f172a">Directory</text>
+  <rect x="154" y="80" width="64" height="17" rx="8.5" fill="#dbeafe"/>
+  <text x="186" y="92" text-anchor="middle" class="f" font-size="8.5" font-weight="700" fill="#1e40af">In Progress</text>
+  <text x="14" y="121" class="f" font-size="9.5" fill="#64748b">Marketplace / Directory</text>
+
+  <!-- NEW Validation Progress Bar (Tandem mirror of Niche-Directory-Builder) -->
+  <rect x="14" y="130" width="204" height="44" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="22" y="145" class="f" font-size="9.5" font-weight="700" fill="#334155">Validation Progress</text>
+  <text x="210" y="145" text-anchor="end" class="f" font-size="10" font-weight="800" fill="#1d4ed8">3/7</text>
+  <rect x="22" y="152" width="188" height="6" rx="3" fill="#e2e8f0"/>
+  <rect x="22" y="152" width="84" height="6" rx="3" fill="#10b981"/>
+  <text x="22" y="168" class="f" font-size="8.5" fill="#64748b">2 reviewed · 3 run</text>
+
+  <!-- Dual Score Mini-Bar -->
+  <rect x="14" y="182" width="99" height="42" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="63" y="197" text-anchor="middle" class="f" font-size="8.5" font-weight="600" fill="#64748b">AI Baseline</text>
+  <text x="63" y="216" text-anchor="middle" class="f" font-size="14" font-weight="800" fill="#0f172a">78</text>
+
+  <rect x="119" y="182" width="99" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="168" y="197" text-anchor="middle" class="f" font-size="8.5" font-weight="600" fill="#6d28d9">Founder Adj.</text>
+  <text x="168" y="216" text-anchor="middle" class="f" font-size="14" font-weight="800" fill="#4c1d95">83</text>
+
+  <!-- Stepper Nav Items 0-7 -->
+  <text x="14" y="246" class="f" font-size="10" fill="#334155">✓  0. Concept Brief</text>
+  <text x="214" y="246" text-anchor="end" class="f" font-size="9" fill="#94a3b8">Edit</text>
+
+  <text x="14" y="272" class="f" font-size="10" fill="#334155">✓  1. Founder Fit</text>
+  <rect x="190" y="260" width="24" height="16" rx="4" fill="#f1f5f9"/>
+  <text x="202" y="271" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#334155">82</text>
+
+  <text x="14" y="298" class="f" font-size="10" fill="#334155">✓  2. Market Timing</text>
+  <rect x="190" y="286" width="24" height="16" rx="4" fill="#f1f5f9"/>
+  <text x="202" y="297" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#334155">74</text>
+
+  <!-- Active Step 3 -->
+  <rect x="10" y="310" width="212" height="28" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="18" y="328" class="f" font-size="10.5" font-weight="700" fill="#1e3a8a">●  3. Customer Pain</text>
+  <rect x="190" y="316" width="24" height="16" rx="4" fill="#ede9fe"/>
+  <text x="202" y="327" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#5b21b6">86</text>
+
+  <text x="14" y="356" class="f" font-size="10" fill="#64748b">○  4. Competition</text>
+  <text x="14" y="382" class="f" font-size="10" fill="#64748b">○  5. Financials &amp; Build</text>
+  <text x="14" y="408" class="f" font-size="10" fill="#64748b">○  6. Growth &amp; Risk</text>
+  <text x="14" y="434" class="f" font-size="10" fill="#64748b">○  7. Failure Audit</text>
+
+  <!-- NEW Contextual Pillar Manual Card -->
+  <rect x="14" y="454" width="204" height="32" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="24" y="474" class="f" font-size="10.5" font-weight="700" fill="#312e81">📖 Pillar 3 Manual</text>
+  <text x="208" y="474" text-anchor="end" class="f" font-size="11" font-weight="700" fill="#4338ca">→</text>
+
+  <!-- Secondary Actions (with new Export to Directory Builder!) -->
+  <line x1="14" y1="500" x2="218" y2="500" stroke="#f1f5f9"/>
+  <rect x="14" y="512" width="204" height="32" rx="7" fill="#047857"/>
+  <text x="116" y="532" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#ffffff">⇄ Export to Directory Builder</text>
+
+  <rect x="14" y="552" width="204" height="30" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="116" y="571" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#334155">Investor Memo &amp; Exports</text>
+
+  <rect x="14" y="590" width="204" height="30" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="116" y="609" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#475569">Create Pivot Copy (v2)</text>
+
+  <!-- ZONE 2: CENTER EVIDENCE & JUDGMENT CANVAS (x=248, y=58, w=588) -->
+  <rect x="248" y="58" width="200" height="16" rx="4" fill="#e2e8f0"/>
+  <text x="254" y="69" class="f" font-size="8.5" font-weight="700" fill="#334155">ZONE 2 · CENTER EVIDENCE &amp; JUDGMENT CANVAS</text>
+
+  <!-- Active Step Header -->
+  <text x="248" y="92" class="f" font-size="9.5" font-weight="700" fill="#1d4ed8">PILLAR 3 OF 7  (WEIGHT: 25% — HIGHEST)</text>
+  <text x="248" y="112" class="f" font-size="16" font-weight="700" fill="#0f172a">Real Customer Pain — Forum Research</text>
+  <text x="248" y="126" class="f" font-size="10" fill="#64748b">Verify unprompted complaints, ugly DIY workarounds, and real buyer vocabulary.</text>
+
+  <!-- Header Action Buttons -->
+  <rect x="598" y="84" width="102" height="28" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="649" y="102" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#3730a3">📖 Pillar 3 Manual</text>
+  <rect x="706" y="84" width="130" height="28" rx="7" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="771" y="102" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#92400e">Hide Devil's Advocate</text>
+
+  <!-- Card 1: QueryPreviewPanel -->
+  <rect x="248" y="140" width="588" height="202" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="264" y="160" class="f" font-size="10" font-weight="700" fill="#4c1d95">Your Hypothesis &amp; Private Context for Pillar 3 <tspan font-weight="400" fill="#64748b">(Injected into query planning &amp; synthesis)</tspan></text>
+  <rect x="264" y="168" width="556" height="34" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="274" y="189" class="f" font-size="10" fill="#3b0764">Focus on 35ft+ big-rig dump clearance, broken hoses, and unexpected winter closures on I-5.</text>
+
+  <!-- Editable Research Query Preview Sub-box -->
+  <rect x="264" y="210" width="556" height="86" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="276" y="228" class="f" font-size="10.5" font-weight="700" fill="#1e293b">🔍 Editable Research Query Preview</text>
+  <rect x="464" y="216" width="96" height="17" rx="4" fill="#ecfdf5"/>
+  <text x="512" y="228" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#047857">Arctic Shift ($0)</text>
+  <rect x="688" y="215" width="122" height="22" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="749" y="230" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">✦ Regenerate Queries</text>
+
+  <text x="276" y="251" class="f" font-size="9.5" font-weight="600" fill="#475569">Subreddits (comma-separated)</text>
+  <rect x="276" y="256" width="248" height="26" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="284" y="273" class="mono" font-size="9.5" fill="#0f172a">GoRVing, rvliving, fulltimeRV</text>
+
+  <text x="536" y="251" class="f" font-size="9.5" font-weight="600" fill="#475569">Complaint Phrases · Lookback: 2y</text>
+  <rect x="536" y="256" width="274" height="26" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="544" y="273" class="f" font-size="9.5" fill="#0f172a">dump station closed, big rig tight turn</text>
+
+  <rect x="706" y="304" width="114" height="28" rx="7" fill="#1d4ed8"/>
+  <text x="763" y="322" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#ffffff">▶ Run Pillar 3</text>
+  <text x="264" y="322" class="f" font-size="9.5" fill="#64748b">Buyer vocabulary discovered here auto-grounds Pillar 4 Google queries</text>
+
+  <!-- Card 2: Pillar 1 Wedge Split Note (compact banner showing P1 special control) -->
+  <rect x="248" y="354" width="588" height="62" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="264" y="373" class="f" font-size="10.5" font-weight="700" fill="#92400e">⑂ Pillar 1 Special Control — Wedge Split Detection (when brief bundles 2+ businesses)</text>
+  <text x="264" y="390" class="f" font-size="10" fill="#78350f">Click <tspan font-weight="700">Adopt Primary Wedge</tspan> to narrow scope, and <tspan font-weight="700">Save to Backlog</tspan> to fork extra wedges cleanly.</text>
+  <rect x="264" y="398" width="118" height="12" rx="3" fill="#fef3c7"/>
+  <text x="268" y="407" class="f" font-size="8.5" font-weight="700" fill="#b45309">KEEPS EACH BET SINGLE-FOCUS</text>
+
+  <!-- Card 3: Raw Evidence & Founder Field Notes Panel -->
+  <rect x="248" y="428" width="588" height="240" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="264" y="451" class="f" font-size="12" font-weight="700" fill="#0f172a">Raw Evidence &amp; Founder Field Notes (14)</text>
+  <rect x="664" y="435" width="156" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="742" y="452" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#5b21b6">+ Add Founder Field Note</text>
+
+  <!-- Filter Tabs -->
+  <rect x="264" y="466" width="54" height="20" rx="10" fill="#0f172a"/>
+  <text x="291" y="479" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#ffffff">All (14)</text>
+  <rect x="324" y="466" width="96" height="20" rx="10" fill="#f1f5f9"/>
+  <text x="372" y="479" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#475569">Founder Notes (2)</text>
+  <rect x="426" y="466" width="76" height="20" rx="10" fill="#f1f5f9"/>
+  <text x="464" y="479" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#475569">Reddit (12)</text>
+
+  <!-- Evidence Item 1: Founder Field Note -->
+  <rect x="264" y="496" width="556" height="72" rx="8" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <rect x="274" y="505" width="98" height="16" rx="4" fill="#ede9fe" stroke="#c4b5fd"/>
+  <text x="323" y="516" text-anchor="middle" class="f" font-size="8.5" font-weight="700" fill="#4c1d95">Founder Field Note</text>
+  <text x="380" y="516" class="f" font-size="9.5" font-weight="600" fill="#475569">RV Rally Conversation · Survives Re-Runs</text>
+  <text x="274" y="536" class="f" font-size="10" fill="#1e293b">"Spoke with 4 full-timers in Redding—all 4 hit closed rest-area dumps on I-5 this winter</text>
+  <text x="274" y="551" class="f" font-size="10" fill="#1e293b">and said they'd pay $19 for a verified highway PDF with turning radius &amp; water status."</text>
+
+  <!-- Evidence Item 2: Reddit Verbatim -->
+  <rect x="264" y="578" width="556" height="74" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect x="274" y="587" width="106" height="16" rx="4" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="327" y="598" text-anchor="middle" class="f" font-size="8.5" font-weight="700" fill="#9a3412">Reddit (Arctic Shift)</text>
+  <text x="388" y="598" class="f" font-size="9.5" font-weight="600" fill="#475569">r/GoRVing · 84 upvotes</text>
+  <text x="808" y="598" text-anchor="end" class="f" font-size="9.5" font-weight="600" fill="#1d4ed8">Source ↗</text>
+  <text x="274" y="618" class="f" font-size="10" fill="#1e293b">"Sanidumps hasn't been updated since 2019—pulled my 42ft fifth wheel into a gas station</text>
+  <text x="274" y="633" class="f" font-size="10" fill="#1e293b">marked open on Google Maps only to find a concrete bollard blocking the lane."</text>
+
+  <!-- Desktop Prev / Next Pillar Footer (New Optimized Feature!) -->
+  <line x1="248" y1="684" x2="836" y2="684" stroke="#e2e8f0"/>
+  <rect x="248" y="694" width="110" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="303" y="714" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#334155">← Pillar 2</text>
+  <rect x="708" y="694" width="128" height="32" rx="7" fill="#0f172a"/>
+  <text x="772" y="714" text-anchor="middle" class="f" font-size="10.5" font-weight="700" fill="#ffffff">Next: Pillar 4 →</text>
+
+  <!-- ZONE 3: RIGHT COLLAPSIBLE AI DEVIL'S ADVOCATE DRAWER (x=852, y=48, w=268, h=692) -->
+  <rect x="852" y="48" width="268" height="692" fill="#ffffff"/>
+  <line x1="852" y1="48" x2="852" y2="740" stroke="#e2e8f0"/>
+
+  <rect x="866" y="58" width="168" height="16" rx="4" fill="#fef3c7"/>
+  <text x="872" y="69" class="f" font-size="8.5" font-weight="700" fill="#92400e">ZONE 3 · DEVIL'S ADVOCATE DRAWER</text>
+
+  <text x="866" y="94" class="f" font-size="12" font-weight="700" fill="#0f172a">⚠ AI Devil's Advocate</text>
+  <text x="866" y="109" class="f" font-size="9.5" fill="#64748b">Pillar 3: Real Customer Pain</text>
+  <text x="1102" y="96" text-anchor="end" class="f" font-size="12" fill="#64748b">✕</text>
+  <line x1="852" y1="120" x2="1120" y2="120" stroke="#e2e8f0"/>
+
+  <!-- Quick Prompts -->
+  <rect x="866" y="134" width="240" height="32" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="876" y="154" class="f" font-size="9.5" fill="#334155">Attack my biggest blind spot on P3.</text>
+
+  <!-- User Message -->
+  <rect x="896" y="182" width="210" height="58" rx="8" fill="#1d4ed8"/>
+  <text x="906" y="200" class="f" font-size="9.5" fill="#ffffff">Are RV owners really willing to pay</text>
+  <text x="906" y="214" class="f" font-size="9.5" fill="#ffffff">$19 when iOverlander is free?</text>
+  <text x="906" y="229" class="f" font-size="9" fill="#bfdbfe">Founder</text>
+
+  <!-- Challenger Response -->
+  <rect x="866" y="252" width="228" height="156" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="876" y="270" class="f" font-size="9.5" font-weight="700" fill="#92400e">Challenger Stress Test:</text>
+  <text x="876" y="286" class="f" font-size="9.5" fill="#1e293b">iOverlander covers dispersed boondock</text>
+  <text x="876" y="300" class="f" font-size="9.5" fill="#1e293b">spots well, NOT 40ft turning clearance</text>
+  <text x="876" y="314" class="f" font-size="9.5" fill="#1e293b">at interstate fuel stops. However, your</text>
+  <text x="876" y="328" class="f" font-size="9.5" fill="#1e293b">4-person rally note is small—prove it</text>
+  <text x="876" y="342" class="f" font-size="9.5" fill="#1e293b">in Pillar 4 SERP + Pillar 7 by getting</text>
+  <text x="876" y="356" class="f" font-size="9.5" fill="#1e293b">10 pre-orders before covering 50 states.</text>
+  <text x="876" y="378" class="f" font-size="9" font-weight="600" fill="#64748b">Reads raw Reddit + Founder Notes</text>
+  <text x="876" y="392" class="f" font-size="9" font-weight="600" fill="#64748b">automatically on every pillar.</text>
+
+  <!-- Drawer Input Footer -->
+  <line x1="852" y1="674" x2="1120" y2="674" stroke="#e2e8f0"/>
+  <rect x="864" y="686" width="204" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="874" y="704" class="f" font-size="9.5" fill="#94a3b8">Push back on a finding or</text>
+  <text x="874" y="717" class="f" font-size="9.5" fill="#94a3b8">ask a tough question...</text>
+  <rect x="1074" y="692" width="34" height="34" rx="7" fill="#0f172a"/>
+  <text x="1091" y="713" text-anchor="middle" class="f" font-size="12" fill="#ffffff">➤</text>
+</svg>
