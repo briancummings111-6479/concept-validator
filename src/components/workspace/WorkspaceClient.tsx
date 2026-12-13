@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Ban,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -18,11 +19,16 @@ import {
   Save,
   ShieldAlert,
   Split,
+  Star,
   Workflow,
 } from "lucide-react";
 import { DirectoryHandoffModal } from "@/components/DirectoryHandoffModal";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept, HydratedPillar } from "@/lib/concepts";
+import {
+  FOUNDER_DESIGNATIONS,
+  getDesignationMeta,
+} from "@/lib/designations";
 import {
   ARCHETYPE_LABELS,
   PILLAR_DEFINITIONS,
@@ -36,6 +42,7 @@ import type {
   DataGapItem,
   FlagDisposition,
   FounderConviction,
+  FounderDesignation,
   Pillar7Synthesis,
   RedFlagItem,
   ScorecardWeights,
@@ -111,6 +118,23 @@ function statusPillCls(status: ConceptStatus): string {
   }
 }
 
+function DesignationIcon({
+  designation,
+  className = "h-3 w-3",
+}: {
+  designation: FounderDesignation;
+  className?: string;
+}) {
+  switch (designation) {
+    case "promising":
+      return <Star className={className} />;
+    case "approved":
+      return <CheckCircle2 className={className} />;
+    case "rejected":
+      return <Ban className={className} />;
+  }
+}
+
 export function WorkspaceClient({
   initialConcept,
   offlineDemoMode,
@@ -136,6 +160,8 @@ export function WorkspaceClient({
   const [editStatus, setEditStatus] = useState<ConceptStatus>(
     initialConcept.status
   );
+  const [editDesignation, setEditDesignation] =
+    useState<FounderDesignation | null>(initialConcept.founderDesignation);
   const [editArchetype, setEditArchetype] = useState<BusinessArchetype>(
     initialConcept.businessArchetype
   );
@@ -186,6 +212,7 @@ export function WorkspaceClient({
   function syncStep0FromConcept(next: HydratedConcept) {
     setEditTitle(next.title);
     setEditStatus(next.status);
+    setEditDesignation(next.founderDesignation);
     setEditArchetype(next.businessArchetype);
     setEditBrief(
       next.brief ?? {
@@ -248,6 +275,7 @@ export function WorkspaceClient({
       await patchConcept({
         title: editTitle,
         status: editStatus,
+        founderDesignation: editDesignation,
         businessArchetype: editArchetype,
         brief: editBrief,
         founderOverrideText: editOverrideText || null,
@@ -255,6 +283,19 @@ export function WorkspaceClient({
       showToast("Concept brief saved.");
     } finally {
       setSavingBrief(false);
+    }
+  }
+
+  async function handleQuickDesignation(next: FounderDesignation | null) {
+    setBusyAction(true);
+    try {
+      await patchConcept({ founderDesignation: next });
+      const meta = getDesignationMeta(next);
+      showToast(
+        meta ? `Marked as ${meta.label}.` : "Cleared concept designation."
+      );
+    } finally {
+      setBusyAction(false);
     }
   }
 
@@ -402,13 +443,54 @@ export function WorkspaceClient({
                   {ARCHETYPE_LABELS[concept.businessArchetype]}
                 </div>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
-                  concept.status
-                )}`}
-              >
-                {statusLabel(concept.status)}
-              </span>
+              <div className="flex flex-col items-end gap-1">
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
+                    concept.status
+                  )}`}
+                >
+                  {statusLabel(concept.status)}
+                </span>
+                {concept.founderDesignation &&
+                  (() => {
+                    const meta = getDesignationMeta(concept.founderDesignation);
+                    if (!meta) return null;
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                      >
+                        <DesignationIcon
+                          designation={concept.founderDesignation}
+                          className="h-2.5 w-2.5"
+                        />
+                        {meta.label}
+                      </span>
+                    );
+                  })()}
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Founder designation">
+              {FOUNDER_DESIGNATIONS.map((item) => {
+                const active = concept.founderDesignation === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    disabled={busyAction}
+                    aria-pressed={active}
+                    onClick={() =>
+                      handleQuickDesignation(active ? null : item.value)
+                    }
+                    className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] transition disabled:opacity-60 ${
+                      active ? item.activeButtonClass : item.idleButtonClass
+                    }`}
+                  >
+                    <DesignationIcon designation={item.value} className="h-3 w-3" />
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -567,6 +649,42 @@ export function WorkspaceClient({
               </div>
               <div className="text-[11px] text-slate-500">
                 {ARCHETYPE_LABELS[concept.businessArchetype]}
+              </div>
+
+              {/* Quick Founder Designation */}
+              <div
+                className="flex items-center gap-1 pt-1"
+                role="group"
+                aria-label="Founder designation"
+              >
+                {FOUNDER_DESIGNATIONS.map((item) => {
+                  const active = concept.founderDesignation === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      disabled={busyAction}
+                      aria-pressed={active}
+                      title={
+                        active
+                          ? `Clear ${item.label} designation`
+                          : item.shortDescription
+                      }
+                      onClick={() =>
+                        handleQuickDesignation(active ? null : item.value)
+                      }
+                      className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] transition disabled:opacity-60 ${
+                        active ? item.activeButtonClass : item.idleButtonClass
+                      }`}
+                    >
+                      <DesignationIcon
+                        designation={item.value}
+                        className="h-2.5 w-2.5 shrink-0"
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Validation Progress Bar (mirrors Niche-Directory-Builder Playbook Progress) */}
@@ -887,6 +1005,28 @@ export function WorkspaceClient({
                     <option value="go">GO</option>
                     <option value="pivot">PIVOT</option>
                     <option value="no_go">NO-GO</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Founder Designation (Optional Triage)
+                  </label>
+                  <select
+                    value={editDesignation ?? ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditDesignation(
+                        val ? (val as FounderDesignation) : null
+                      );
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    <option value="">Unreviewed (No designation)</option>
+                    {FOUNDER_DESIGNATIONS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label} — {item.shortDescription}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

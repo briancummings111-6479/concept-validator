@@ -18,6 +18,7 @@ import {
   type EvidenceItem,
   type ForkReason,
   type FounderConviction,
+  type FounderDesignation,
   type Pillar7Synthesis,
   type PillarQueryPlan,
   type PillarStatus,
@@ -29,6 +30,7 @@ import {
 } from "./types";
 import { computeWeightedScorecard } from "./scoring";
 import { PILLAR_TITLES } from "./pillars/definitions";
+import { normalizeFounderDesignation } from "./designations";
 import { getDefaultWeights } from "./settings";
 import type { MemoConceptData } from "./export/memo-markdown";
 
@@ -57,6 +59,7 @@ export interface HydratedConcept {
   slug: string;
   title: string;
   status: ConceptStatus;
+  founderDesignation: FounderDesignation | null;
   businessArchetype: BusinessArchetype;
   parentConceptId: string | null;
   forkReason: ForkReason;
@@ -156,6 +159,7 @@ export function hydrateConcept(
     slug: row.slug,
     title: row.title,
     status: (row.status as ConceptStatus) || "in_progress",
+    founderDesignation: normalizeFounderDesignation(row.founderDesignation),
     businessArchetype: (row.businessArchetype as BusinessArchetype) || "other",
     parentConceptId: row.parentConceptId ?? null,
     forkReason: (row.forkReason as ForkReason) ?? null,
@@ -182,6 +186,7 @@ export async function createConceptRecord(params: {
   title: string;
   rawIntakeText?: string;
   status?: ConceptStatus;
+  founderDesignation?: FounderDesignation | null;
   businessArchetype?: BusinessArchetype;
   brief?: ConceptBrief | null;
   founderOverrideText?: string | null;
@@ -199,6 +204,7 @@ export async function createConceptRecord(params: {
     slug: slugifyTitle(params.title),
     title: params.title.trim() || "Untitled Concept",
     status: params.status ?? "in_progress",
+    founderDesignation: normalizeFounderDesignation(params.founderDesignation),
     businessArchetype: params.businessArchetype ?? "other",
     parentConceptId: params.parentConceptId ?? null,
     forkReason: params.forkReason ?? null,
@@ -377,6 +383,7 @@ export function toMemoConceptData(concept: HydratedConcept): MemoConceptData {
     id: concept.id,
     title: concept.title,
     status: concept.status,
+    founderDesignation: concept.founderDesignation,
     businessArchetype: concept.businessArchetype,
     brief: concept.brief,
     founderOverrideText: concept.founderOverrideText,

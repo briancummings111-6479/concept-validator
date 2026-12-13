@@ -444,6 +444,7 @@ export async function importIdeaBrowserReport(
       slug: "dry-run-preview",
       title,
       status,
+      founderDesignation: null,
       businessArchetype,
       parentConceptId: null,
       forkReason: null,

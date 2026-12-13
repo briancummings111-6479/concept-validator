@@ -1,4 +1,5 @@
 export type ConceptStatus = "backlog" | "in_progress" | "go" | "pivot" | "no_go";
+export type FounderDesignation = "promising" | "approved" | "rejected";
 export type VerdictValue = "GO" | "PIVOT" | "NO-GO";
 export type ForkReason = "wedge_split" | "pivot_v2" | null;
 export type PillarStatus = "ready" | "draft" | "reviewed";

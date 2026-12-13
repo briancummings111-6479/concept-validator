@@ -7,6 +7,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { HydratedConcept } from "@/lib/concepts";
+import { getDesignationMeta } from "@/lib/designations";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type {
   MonetizationPlayMode,
@@ -74,6 +75,17 @@ export function MemoDocument({
               Official Founder Call: {concept.founderVerdict}
             </span>
           )}
+          {(() => {
+            const meta = getDesignationMeta(concept.founderDesignation);
+            if (!meta) return null;
+            return (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-semibold ${meta.badgeClass}`}
+              >
+                Designation: {meta.label}
+              </span>
+            );
+          })()}
         </div>
       </header>
 

@@ -1,13 +1,19 @@
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
+import { getDesignationMeta } from "@/lib/designations";
 import type { HydratedConcept } from "@/lib/concepts";
-import type { ConceptStatus } from "@/lib/types";
+import type { ConceptStatus, FounderDesignation } from "@/lib/types";
+
+export type DesignationFilter = "all" | "undesignated" | FounderDesignation;
 
 export function buildConceptSearchText(concept: HydratedConcept): string {
+  const designationMeta = getDesignationMeta(concept.founderDesignation);
   const parts: Array<string | null | undefined> = [
     concept.title,
     concept.slug,
     concept.status,
     concept.status.replace("_", " "),
+    concept.founderDesignation,
+    designationMeta?.label,
     concept.businessArchetype,
     ARCHETYPE_LABELS[concept.businessArchetype],
     concept.rawIntakeText,
@@ -35,7 +41,8 @@ export function buildConceptSearchText(concept: HydratedConcept): string {
 export function filterPortfolioConcepts(
   concepts: HydratedConcept[],
   statusFilter: "all" | ConceptStatus,
-  searchQuery: string
+  searchQuery: string,
+  designationFilter: DesignationFilter = "all"
 ): HydratedConcept[] {
   const tokens = searchQuery
     .trim()
@@ -46,6 +53,11 @@ export function filterPortfolioConcepts(
   return concepts.filter((concept) => {
     if (statusFilter !== "all" && concept.status !== statusFilter) {
       return false;
+    }
+    if (designationFilter === "undesignated") {
+      if (concept.founderDesignation !== null) return false;
+    } else if (designationFilter !== "all") {
+      if (concept.founderDesignation !== designationFilter) return false;
     }
     if (tokens.length === 0) {
       return true;

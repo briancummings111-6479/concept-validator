@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ExternalLink, Scale } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
+import { getDesignationMeta } from "@/lib/designations";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type { VerdictValue } from "@/lib/types";
 
@@ -86,6 +87,17 @@ export function CompareClient({ items }: CompareClientProps) {
                         {c.founderVerdict}
                       </span>
                     )}
+                    {(() => {
+                      const meta = getDesignationMeta(c.founderDesignation);
+                      if (!meta) return null;
+                      return (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
                 <Link
@@ -287,6 +299,17 @@ export function CompareClient({ items }: CompareClientProps) {
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                         {ARCHETYPE_LABELS[c.businessArchetype]}
                       </span>
+                      {(() => {
+                        const meta = getDesignationMeta(c.founderDesignation);
+                        if (!meta) return null;
+                        return (
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                          >
+                            {meta.label}
+                          </span>
+                        );
+                      })()}
                       <Link
                         href={`/concepts/${c.id}/memo`}
                         className="inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 hover:underline"

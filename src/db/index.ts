@@ -39,6 +39,7 @@ const BOOTSTRAP_STATEMENTS: string[] = [
     slug TEXT NOT NULL,
     title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'in_progress',
+    founder_designation TEXT,
     business_archetype TEXT NOT NULL DEFAULT 'other',
     parent_concept_id TEXT,
     fork_reason TEXT,
@@ -118,6 +119,19 @@ export async function ensureDbReady(): Promise<LibSQLDatabase<typeof schema>> {
       for (const stmt of BOOTSTRAP_STATEMENTS) {
         await client.execute(stmt);
       }
+      // Idempotent column migration for existing databases created before founder_designation existed
+      const tableInfo = await client.execute("PRAGMA table_info(concepts)");
+      const hasFounderDesignation = tableInfo.rows.some(
+        (row) => row.name === "founder_designation"
+      );
+      if (!hasFounderDesignation) {
+        await client.execute(
+          "ALTER TABLE concepts ADD COLUMN founder_designation TEXT"
+        );
+      }
+      await client.execute(
+        "CREATE INDEX IF NOT EXISTS concepts_designation_idx ON concepts (founder_designation)"
+      );
       _initialized = true;
     })().catch((err) => {
       _initPromise = null;

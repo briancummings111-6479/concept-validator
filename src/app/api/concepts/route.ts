@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { createConceptRecord, listAllConcepts } from "@/lib/concepts";
 import { getCacheStats } from "@/lib/cache";
 import { getMonthlySpendCapUsd, getOfflineDemoMode } from "@/lib/settings";
-import type { BusinessArchetype, ConceptBrief, ConceptStatus } from "@/lib/types";
+import { isFounderDesignation } from "@/lib/designations";
+import type {
+  BusinessArchetype,
+  ConceptBrief,
+  ConceptStatus,
+  FounderDesignation,
+} from "@/lib/types";
 
 export async function GET() {
   try {
@@ -34,6 +40,7 @@ export async function POST(request: Request) {
       title?: string;
       rawIntakeText?: string;
       status?: ConceptStatus;
+      founderDesignation?: FounderDesignation | null;
       businessArchetype?: BusinessArchetype;
       brief?: ConceptBrief | null;
       founderOverrideText?: string | null;
@@ -46,6 +53,9 @@ export async function POST(request: Request) {
       title,
       rawIntakeText: body.rawIntakeText ?? "",
       status: body.status ?? "in_progress",
+      founderDesignation: isFounderDesignation(body.founderDesignation)
+        ? body.founderDesignation
+        : null,
       businessArchetype: body.businessArchetype ?? "other",
       brief: body.brief ?? null,
       founderOverrideText: body.founderOverrideText ?? null,

@@ -9,6 +9,7 @@ function makeConcept(overrides: Partial<HydratedConcept>): HydratedConcept {
     slug: "sample-concept",
     title: "Sample Concept",
     status: "in_progress",
+    founderDesignation: null,
     businessArchetype: "ai_saas",
     parentConceptId: null,
     forkReason: null,
@@ -51,6 +52,7 @@ describe("filterPortfolioConcepts", () => {
     id: "1",
     title: "PT Clinic Prior-Auth Guard",
     status: "in_progress",
+    founderDesignation: "promising",
     businessArchetype: "b2b_ops_mso",
   });
 
@@ -58,6 +60,7 @@ describe("filterPortfolioConcepts", () => {
     id: "2",
     title: "California HVAC Permit Directory",
     status: "backlog",
+    founderDesignation: "rejected",
     businessArchetype: "marketplace_directory",
     rawIntakeText: "Regional contractors need fast municipal permit lookups.",
     brief: {
@@ -73,6 +76,7 @@ describe("filterPortfolioConcepts", () => {
     id: "3",
     title: "Dental Recall AI",
     status: "go",
+    founderDesignation: "approved",
     businessArchetype: "ai_saas",
     rawIntakeText: "Automated hygiene recall SMS for DSOs.",
     brief: {
@@ -111,6 +115,32 @@ describe("filterPortfolioConcepts", () => {
   it("combines status tab filter and keyword query", () => {
     expect(filterPortfolioConcepts(all, "in_progress", "permit")).toEqual([]);
     expect(filterPortfolioConcepts(all, "backlog", "permit")).toEqual([
+      complianceDir,
+    ]);
+  });
+
+  it("filters by founder designation and undesignated state", () => {
+    const unreviewed = makeConcept({
+      id: "4",
+      title: "Unreviewed Concept",
+      status: "backlog",
+      founderDesignation: null,
+    });
+    const list = [...all, unreviewed];
+
+    expect(filterPortfolioConcepts(list, "all", "", "promising")).toEqual([
+      ptClinic,
+    ]);
+    expect(filterPortfolioConcepts(list, "all", "", "approved")).toEqual([
+      dentalSaas,
+    ]);
+    expect(filterPortfolioConcepts(list, "all", "", "rejected")).toEqual([
+      complianceDir,
+    ]);
+    expect(filterPortfolioConcepts(list, "all", "", "undesignated")).toEqual([
+      unreviewed,
+    ]);
+    expect(filterPortfolioConcepts(list, "all", "rejected")).toEqual([
       complianceDir,
     ]);
   });

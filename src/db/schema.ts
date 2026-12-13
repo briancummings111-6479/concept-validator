@@ -14,6 +14,7 @@ export const concepts = sqliteTable(
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     status: text("status").notNull().default("in_progress"), // backlog | in_progress | go | pivot | no_go
+    founderDesignation: text("founder_designation"), // promising | approved | rejected | null
     businessArchetype: text("business_archetype").notNull().default("other"),
     parentConceptId: text("parent_concept_id"),
     forkReason: text("fork_reason"), // wedge_split | pivot_v2 | null

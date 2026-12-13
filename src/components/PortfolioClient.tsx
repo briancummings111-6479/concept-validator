@@ -6,20 +6,30 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  Ban,
+  CheckCircle2,
   Columns3,
   FileText,
   GitBranch,
   Plus,
   Search,
   Sparkles,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
+import {
+  FOUNDER_DESIGNATIONS,
+  getDesignationMeta,
+} from "@/lib/designations";
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
-import { filterPortfolioConcepts } from "@/lib/portfolio-search";
-import type { ConceptStatus } from "@/lib/types";
+import {
+  filterPortfolioConcepts,
+  type DesignationFilter,
+} from "@/lib/portfolio-search";
+import type { ConceptStatus, FounderDesignation } from "@/lib/types";
 import { DEMO_CONCEPT_BRIEF } from "@/lib/clients/fixtures";
 
 interface PortfolioClientProps {
@@ -53,6 +63,23 @@ function statusBadge(status: ConceptStatus) {
   }
 }
 
+function DesignationIcon({
+  designation,
+  className = "h-3.5 w-3.5",
+}: {
+  designation: FounderDesignation;
+  className?: string;
+}) {
+  switch (designation) {
+    case "promising":
+      return <Star className={className} />;
+    case "approved":
+      return <CheckCircle2 className={className} />;
+    case "rejected":
+      return <Ban className={className} />;
+  }
+}
+
 export function PortfolioClient({
   initialConcepts,
   monthlySpendUsd,
@@ -63,14 +90,26 @@ export function PortfolioClient({
   const { isMobile } = useDevice();
   const [items, setItems] = useState<HydratedConcept[]>(initialConcepts);
   const [filter, setFilter] = useState<"all" | ConceptStatus>("all");
+  const [designationFilter, setDesignationFilter] =
+    useState<DesignationFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [creatingDemo, setCreatingDemo] = useState(false);
+  const [savingDesignations, setSavingDesignations] = useState<
+    Record<string, boolean>
+  >({});
+  const [designationError, setDesignationError] = useState<string | null>(null);
 
   const trimmedQuery = searchQuery.trim();
+  const statusScopedItems = useMemo(
+    () =>
+      filter === "all" ? items : items.filter((c) => c.status === filter),
+    [items, filter]
+  );
   const filtered = useMemo(
-    () => filterPortfolioConcepts(items, filter, searchQuery),
-    [items, filter, searchQuery]
+    () =>
+      filterPortfolioConcepts(items, filter, searchQuery, designationFilter),
+    [items, filter, searchQuery, designationFilter]
   );
 
   function toggleCompare(id: string) {
@@ -87,6 +126,57 @@ export function PortfolioClient({
     if (res.ok) {
       setItems((prev) => prev.filter((c) => c.id !== id));
       setSelectedIds((prev) => prev.filter((x) => x !== id));
+    }
+  }
+
+  async function handleSetDesignation(
+    id: string,
+    nextDesignation: FounderDesignation | null
+  ) {
+    setDesignationError(null);
+    const previous =
+      items.find((c) => c.id === id)?.founderDesignation ?? null;
+    if (previous === nextDesignation) return;
+
+    setItems((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, founderDesignation: nextDesignation } : c
+      )
+    );
+    setSavingDesignations((prev) => ({ ...prev, [id]: true }));
+    try {
+      const res = await fetch(`/api/concepts/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ founderDesignation: nextDesignation }),
+      });
+      const json = (await res.json()) as {
+        concept?: HydratedConcept;
+        error?: string;
+      };
+      if (!res.ok || !json.concept) {
+        throw new Error(json.error || "Failed to update concept designation.");
+      }
+      setItems((prev) =>
+        prev.map((c) => (c.id === id ? json.concept! : c))
+      );
+    } catch (err) {
+      setItems((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, founderDesignation: previous } : c
+        )
+      );
+      setDesignationError(
+        err instanceof Error
+          ? err.message
+          : "Failed to update concept designation."
+      );
+    } finally {
+      setSavingDesignations((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
     }
   }
 
@@ -255,8 +345,89 @@ export function PortfolioClient({
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 sm:text-xs">
-          <div>
+        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div
+            className={
+              isMobile
+                ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-3.5 pb-1"
+                : "flex flex-wrap items-center gap-1.5"
+            }
+          >
+            <span className="mr-1 shrink-0 text-[11px] font-medium text-slate-500">
+              Designation:
+            </span>
+            <button
+              type="button"
+              onClick={() => setDesignationFilter("all")}
+              className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                designationFilter === "all"
+                  ? "bg-slate-900 text-white"
+                  : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              All{" "}
+              <span
+                className={
+                  designationFilter === "all"
+                    ? "text-slate-300"
+                    : "text-slate-400"
+                }
+              >
+                ({statusScopedItems.length})
+              </span>
+            </button>
+            {FOUNDER_DESIGNATIONS.map((item) => {
+              const count = statusScopedItems.filter(
+                (c) => c.founderDesignation === item.value
+              ).length;
+              const active = designationFilter === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setDesignationFilter(item.value)}
+                  title={item.shortDescription}
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active ? item.activeButtonClass : item.idleButtonClass
+                  }`}
+                >
+                  <DesignationIcon
+                    designation={item.value}
+                    className="h-3 w-3 shrink-0"
+                  />
+                  {item.label}
+                  <span className="opacity-70">({count})</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setDesignationFilter("undesignated")}
+              className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                designationFilter === "undesignated"
+                  ? "bg-slate-900 text-white"
+                  : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              Unreviewed{" "}
+              <span
+                className={
+                  designationFilter === "undesignated"
+                    ? "text-slate-300"
+                    : "text-slate-400"
+                }
+              >
+                (
+                {
+                  statusScopedItems.filter((c) => c.founderDesignation === null)
+                    .length
+                }
+                )
+              </span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 sm:text-xs">
             {trimmedQuery && (
               <span>
                 Showing{" "}
@@ -267,10 +438,24 @@ export function PortfolioClient({
                 &ldquo;{trimmedQuery}&rdquo;
               </span>
             )}
+            <p>Select 2–4 concepts to compare side-by-side.</p>
           </div>
-          <p>Select 2–4 concepts to compare side-by-side.</p>
         </div>
       </div>
+
+      {designationError && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+          <span>{designationError}</span>
+          <button
+            type="button"
+            onClick={() => setDesignationError(null)}
+            className="rounded p-0.5 hover:bg-red-100"
+            aria-label="Dismiss error"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Concept Cards / Empty State */}
       {filtered.length === 0 ? (
@@ -280,13 +465,15 @@ export function PortfolioClient({
               ? "No business concepts yet"
               : trimmedQuery
                 ? `No concepts match "${trimmedQuery}"`
-                : "No concepts match this status filter"}
+                : designationFilter !== "all"
+                  ? "No concepts match the active status and designation filters"
+                  : "No concepts match this status filter"}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            {trimmedQuery ? (
+            {trimmedQuery || designationFilter !== "all" ? (
               <>
-                Try another keyword or clear your search
-                {filter !== "all" ? " or switch back to All Concepts" : ""}.
+                Adjust your keyword search or filter pills to view other saved
+                portfolio concepts.
               </>
             ) : (
               <>
@@ -307,10 +494,13 @@ export function PortfolioClient({
                 Clear Search
               </button>
             )}
-            {trimmedQuery && filter !== "all" && (
+            {(designationFilter !== "all" || filter !== "all") && (
               <button
                 type="button"
-                onClick={() => setFilter("all")}
+                onClick={() => {
+                  setFilter("all");
+                  setDesignationFilter("all");
+                }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Show All Concepts ({items.length})
@@ -361,33 +551,53 @@ export function PortfolioClient({
               (p) => p.founderScoreOverride !== null
             );
             const checked = selectedIds.includes(concept.id);
+            const designationMeta = getDesignationMeta(
+              concept.founderDesignation
+            );
+            const isRejected = concept.founderDesignation === "rejected";
 
             return (
               <div
                 key={concept.id}
-                className={`flex flex-col justify-between rounded-xl border bg-white p-5 shadow-2xs transition ${
+                className={`flex flex-col justify-between rounded-xl border p-5 shadow-2xs transition ${
                   checked
-                    ? "border-violet-400 ring-2 ring-violet-100"
-                    : "border-slate-200 hover:border-slate-300"
+                    ? "border-violet-400 bg-white ring-2 ring-violet-100"
+                    : isRejected
+                      ? "border-slate-200 bg-slate-50/70 opacity-80 hover:border-slate-300 hover:opacity-100"
+                      : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <label className="flex cursor-pointer items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCompare(concept.id)}
-                        className="h-4 w-4 rounded border-slate-300 text-violet-700"
-                      />
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase ${statusBadge(
-                          concept.status
-                        )}`}
-                      >
-                        {concept.status.replace("_", " ")}
-                      </span>
-                    </label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCompare(concept.id)}
+                          className="h-4 w-4 rounded border-slate-300 text-violet-700"
+                        />
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase ${statusBadge(
+                            concept.status
+                          )}`}
+                        >
+                          {concept.status.replace("_", " ")}
+                        </span>
+                      </label>
+                      {designationMeta && concept.founderDesignation && (
+                        <span
+                          title={designationMeta.shortDescription}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${designationMeta.badgeClass}`}
+                        >
+                          <DesignationIcon
+                            designation={concept.founderDesignation}
+                            className="h-3 w-3 shrink-0"
+                          />
+                          {designationMeta.label}
+                        </span>
+                      )}
+                    </div>
 
                     <button
                       type="button"
@@ -455,9 +665,50 @@ export function PortfolioClient({
                       </div>
                     </div>
                   </div>
+                  {/* Quick Founder Designation */}
+                  <div
+                    className="mt-3 flex items-center gap-1.5"
+                    role="group"
+                    aria-label={`Designate ${concept.title}`}
+                  >
+                    {FOUNDER_DESIGNATIONS.map((item) => {
+                      const active =
+                        concept.founderDesignation === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          disabled={Boolean(savingDesignations[concept.id])}
+                          aria-pressed={active}
+                          title={
+                            active
+                              ? `Clear ${item.label} designation`
+                              : item.shortDescription
+                          }
+                          onClick={() =>
+                            handleSetDesignation(
+                              concept.id,
+                              active ? null : item.value
+                            )
+                          }
+                          className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] transition disabled:opacity-60 ${
+                            active
+                              ? item.activeButtonClass
+                              : item.idleButtonClass
+                          }`}
+                        >
+                          <DesignationIcon
+                            designation={item.value}
+                            className="h-3 w-3 shrink-0"
+                          />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3">
                   <div className="flex items-center gap-2 text-xs">
                     {activeFlags > 0 ? (
                       <span className="inline-flex items-center gap-1 font-medium text-amber-700">

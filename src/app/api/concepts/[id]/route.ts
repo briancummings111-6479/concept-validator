@@ -8,10 +8,12 @@ import {
   syncConceptScores,
 } from "@/lib/concepts";
 import { normalizeWeights } from "@/lib/scoring";
+import { isFounderDesignation } from "@/lib/designations";
 import type {
   BusinessArchetype,
   ConceptBrief,
   ConceptStatus,
+  FounderDesignation,
   ScorecardWeights,
   VerdictValue,
 } from "@/lib/types";
@@ -50,6 +52,7 @@ export async function PATCH(
     const body = (await request.json()) as {
       title?: string;
       status?: ConceptStatus;
+      founderDesignation?: FounderDesignation | null;
       businessArchetype?: BusinessArchetype;
       rawIntakeText?: string;
       brief?: ConceptBrief;
@@ -69,6 +72,18 @@ export async function PATCH(
       updates.slug = slugifyTitle(body.title.trim());
     }
     if (body.status) updates.status = body.status;
+    if (body.founderDesignation !== undefined) {
+      if (
+        body.founderDesignation !== null &&
+        !isFounderDesignation(body.founderDesignation)
+      ) {
+        return NextResponse.json(
+          { error: "Invalid founderDesignation value." },
+          { status: 400 }
+        );
+      }
+      updates.founderDesignation = body.founderDesignation;
+    }
     if (body.businessArchetype) updates.businessArchetype = body.businessArchetype;
     if (typeof body.rawIntakeText === "string") {
       updates.rawIntakeText = body.rawIntakeText;

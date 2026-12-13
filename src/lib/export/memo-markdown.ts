@@ -9,7 +9,8 @@ import type {
   RedFlagItem,
 } from "@/lib/types";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
-import type { BusinessArchetype } from "@/lib/types";
+import { getDesignationMeta } from "@/lib/designations";
+import type { BusinessArchetype, FounderDesignation } from "@/lib/types";
 
 const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
   game_1_traffic: "Game 1 — Traffic & Ads",
@@ -23,6 +24,7 @@ export interface MemoConceptData {
   id: string;
   title: string;
   status: string;
+  founderDesignation?: FounderDesignation | null;
   businessArchetype: BusinessArchetype;
   brief: ConceptBrief | null;
   founderOverrideText: string | null;
@@ -64,6 +66,10 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
   );
   if (data.founderVerdict) {
     lines.push(`**Founder Final Call:** **${data.founderVerdict}**`);
+  }
+  const designationMeta = getDesignationMeta(data.founderDesignation);
+  if (designationMeta) {
+    lines.push(`**Founder Designation:** ${designationMeta.label}  `);
   }
   lines.push("");
 
