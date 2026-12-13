@@ -124,6 +124,41 @@ If you want candidate ideas tailored to your Founder Profile before entering val
 4. **Set batch & safety toggles:** Choose `4`, `6`, or `8` concepts per run, keep **Avoid repeating portfolio & dismissed ideas** checked, and enable **Live Google Search grounding** (`$0` DataForSEO spend) to spot-check real incumbents and recent rules (automatically off in Offline Demo Mode; switch to `4` concepts if a larger grounded batch runs slow).
 5. **Triage results:** Promote winners straight into the 7-pillar workspace (`in_progress`) or save them to **Backlog**. Dismiss weak fits with a reason (`Wrong industry`, `Too complex`, `Already crowded`, etc.) so future Discovery runs learn and avoid repeating those patterns.
 
+### Optimizing Settings for Niche-Directory Discovery
+If you are using Concept Validator to scout `$500–$2,000/mo` niche directories, tuning three places—**`/profile`**, **`/settings`**, and **`/discover`**—dramatically sharpens the ideas returned and keeps Pillar 1 and Pillar 6 scoring aligned when you promote a winner.
+
+#### 1. Save a Dedicated Directory Preset (`/profile`)
+Do not reuse a general B2B SaaS or consulting profile for directory scouting—recurring-subscription defaults and fast-cash payback windows will fight SEO-driven directory ideas. Create a separate preset (e.g., *Niche Directory Portfolio*) with these settings:
+
+| Profile Setting | Recommended Value for Niche Directories | Why It Matters |
+| :--- | :--- | :--- |
+| **Sales Willingness** | Enable **Passive Affiliate & Display Ads** and **Inbound Self-Serve Checkout**. Disable **Cold Outbound Sales** and **High-Touch Enterprise Sales** *(keep **Warm Network & B2B Partnerships** optional)*. | Enforces 90%+ passive distribution for Game 1 ads, affiliates, `$9–$39` digital guides, and self-serve listings—only enable outbound if you specifically want Game 2 sales-led directories. |
+| **Income Goal** | **Side Cash-Flow Asset (`$500–$2,000/mo`)** *(or **Build-to-Sell Asset** for 18–36 mo Flippa/Microns exits)* | Calibrates niche ceiling and competition targets to realistic solo-operator directory economics instead of venture-scale platforms. |
+| **Payback Horizon** | **Compounding Organic (`6–12+ months`)** for pure Game 1 traffic plays, or **Balanced (`2–6 months`)** if leading with Day-1 affiliates and `$9–$39` digital guides. | Prevents the scout from penalizing organic search ramps while still surfacing fast-cash guide and affiliate wedges. |
+| **Preferred Billing Models** | Check **Free-to-User + Ads / Affiliates / Listings** and **One-Time Purchase (`$19–$299`)** *(add **Recurring Subscription** only if you want paid featured-listing memberships)*. | Signals comfort with free searchable directories monetized by RPM/affiliates plus low-friction digital guides/cheat sheets. |
+| **Preferred Product Shapes** | Check **Programmatic SEO / Niche Directory** *(plus **Digital Toolkit / Templates / Micro-Course** if you want guide-led directories)*. | The Niche Directories angle enforces directory output automatically, but aligning your profile prevents Pillar 1/6 mismatch flags after promotion. |
+| **Urgency Tolerance** | **Asynchronous / Non-Urgent Only** | Filters out directories requiring live scheduling, real-time inventory sync, or daytime support emergencies. |
+| **Compliance Tolerance** | **Public-Data / Light Compliance Okay** *(or **Strictly Avoid Regulated Data** to steer clear of YMYL/medical ad restrictions)*. | Unlocks messy public registries, state licenses, parks, and permit datasets that make strong "sweaty data" moats without storing sensitive PHI/PII. |
+| **Preferred Buyer Types** | Check **Prosumers & Dedicated Hobbyists** *(Game 1 travel, history, outdoor, pet, hobby)* and/or **Boring Small Businesses & Trades** *(Game 2 local lead-gen & featured listings)*. | Steers the scout toward either high-intent consumer research traffic or local providers who pay for qualified leads. |
+| **Geographic Focus** | **Mix of National & Regional/State** or **National / Global English Only** | Protects Tier-1 US/CA/UK display-ad RPMs (`$15–$45+`) and ensures a 1-state MVD can later scale nationwide. |
+| **Energized Domains & Exclusions** | List verticals you can write insider guides for in **Energized Domains**; fill **Retired / Avoid Domains**, **Day-Job Off-Limits**, and **Anti-Portfolio**. | Anchors digital-guide ideas in subjects you know while permanently blocking off-limits or saturated categories. |
+
+#### 2. Connect Your Knowledge Base & Guardrails (`/settings`)
+- **Section 4 — Directory Knowledge Base (`Gemini File Search`):** Create or select your File Search Store (e.g., *Niche Directory Playbook*), upload your directory frameworks or bulk-sync exported notebook sources via `npm run playbook:sync -- --dir "..."`, and check **Use in Niche Directory Discovery**. Optionally check **Use in Directory Pillar Runs & Challenger** so Pillars 1–7 also cite your playbook for `marketplace_directory` concepts.
+- **Section 1 — Offline Demo Mode & Spend Cap:** Keep **Offline Demo Mode** unchecked—both **Live Google Search grounding** and **Directory Knowledge Base** file search automatically turn off in Demo Mode. Discovery itself costs **`$0`** in DataForSEO credits; keep a modest **Monthly DataForSEO Spend Cap** (e.g., `$5.00+`) ready for Pillar 4 SERP and volume checks on the winners you promote.
+- **Section 5 — Niche Directory Builder Handoff URL:** Set this to your local (`http://localhost:5173`) or deployed `Niche-Directory-Builder` URL so validated directories can export cleanly from Pillar 7 or the Investor Memo.
+
+#### 3. Tune Run-Time Controls (`/discover`)
+1. **Pick your *Niche Directory* preset** under `1. Founder Profile Preset` and select **Underserved Niche Directories (Ads, Affiliate, Guides & Lead-Gen)** under `2. Discovery Angle`.
+2. **Use `3. Optional Focus or Spark` to target a specific play without editing your profile:**
+   - *Digital-Guide-Led / Sub-10k Sweet Spot:* `"Prioritize low-competition sub-10k US niches where visitors buy a $15–$29 pre-visit cheat sheet or checklist PDF; avoid YMYL ad-restricted topics."`
+   - *Pure Game 1 (Display Ads + Adjacent Affiliates):* `"Focus on US hobby, heritage-travel, or outdoor directories with 15k+ monthly search clusters and strong Booking/VRBO/Viator affiliate fit; zero outreach."`
+   - *Hybrid / Game 2 (Local Lead-Gen + Guides):* `"Target urgent local-provider directories with opaque pricing where providers pay for featured leads and families buy a prep guide."`
+3. **Set batch size & grounding toggles:** Start with **`4` concepts per run** when both **Live Google Search grounding** and **Query Directory Knowledge Base** are checked—smaller grounded runs finish faster and produce sharper 5–7 sweaty-data specs than `8`-concept batches.
+4. **Keep learning active:** Leave **Avoid repeating portfolio & dismissed ideas** checked, and always tag dismissed ideas with an accurate reason (`Already crowded`, `Wrong industry`, `Low buyer intent`, etc.) so subsequent directory batches steer away from dead ends.
+
+> **Tip:** Discovery is a `$0` scout—promote only your top 1–2 candidates per batch into the 7-pillar workspace, then run **Pillar 4** and **Pillar 5** first to verify real DataForSEO volume, Page 1 "Mom & Pop" (`DR <= 25`) proof, Google Maps intrusion, and monetization likelihood before investing build time.
+
 ### Step 0: Concept Intake & Framing (`/concepts/new`)
 Paste a rough brain dump, voice transcript, or bullet list. Step 0 strips out pitch fluff and asks 1–3 surgical follow-up questions only for genuinely missing pieces until five core fields are locked:
 1. **Target Customer** (who specifically pays)
