@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 820" width="960" height="820" role="img" aria-label="Recommended Founder Profile settings for Niche Directory discovery">
+  <defs>
+    <style>
+      .font-sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="820" rx="14" fill="#f8fafc" />
+
+  <!-- Top Browser Bar -->
+  <rect x="0" y="0" width="960" height="46" rx="14" fill="#0f172a" />
+  <rect x="0" y="32" width="960" height="14" fill="#0f172a" />
+  <circle cx="24" cy="23" r="5.5" fill="#ef4444" />
+  <circle cx="42" cy="23" r="5.5" fill="#f59e0b" />
+  <circle cx="60" cy="23" r="5.5" fill="#10b981" />
+  <rect x="88" y="11" width="330" height="24" rx="6" fill="#1e293b" />
+  <text x="102" y="27" class="font-mono" font-size="12" fill="#e2e8f0">/profile — Niche Directory Portfolio (Preset)</text>
+  <rect x="742" y="11" width="198" height="24" rx="12" fill="#065f46" />
+  <text x="841" y="27" text-anchor="middle" class="font-sans" font-size="11" font-weight="600" fill="#d1fae5">Recommended Directory Setup</text>
+
+  <!-- Main Card -->
+  <rect x="20" y="62" width="920" height="740" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+
+  <!-- Legend Strip -->
+  <text x="42" y="92" class="font-sans" font-size="15" font-weight="700" fill="#0f172a">Editing: Niche Directory Portfolio</text>
+  <rect x="298" y="75" width="96" height="22" rx="11" fill="#ecfdf5" stroke="#a7f3d0" />
+  <text x="346" y="90" text-anchor="middle" class="font-sans" font-size="11" font-weight="600" fill="#047857">Active Default</text>
+
+  <!-- Key Legend -->
+  <rect x="572" y="75" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M576 83.5 L579 86.5 L584.5 79.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="594" y="87" class="font-sans" font-size="11" font-weight="600" fill="#1e3a8a">Check ON</text>
+
+  <rect x="668" y="75" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="690" y="87" class="font-sans" font-size="11" font-weight="600" fill="#64748b">Leave Unchecked</text>
+
+  <rect x="802" y="75" width="116" height="18" rx="9" fill="#fef3c7" stroke="#fde68a" />
+  <text x="860" y="88" text-anchor="middle" class="font-sans" font-size="10.5" font-weight="600" fill="#92400e">Optional / Depends</text>
+
+  <line x1="40" y1="108" x2="920" y2="108" stroke="#f1f5f9" stroke-width="1.5" />
+
+  <!-- SECTION A: SALES & OPERATING WILLINGNESS -->
+  <text x="42" y="132" class="font-sans" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#475569">SALES &amp; OPERATING WILLINGNESS PROFILE</text>
+
+  <!-- Row 1 Left: Passive Affiliate & Display Ads (CHECKED) -->
+  <rect x="42" y="144" width="430" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="56" y="160" width="18" height="18" rx="4" fill="#1d4ed8" />
+  <path d="M60.5 169.5 L63.8 172.8 L69.8 165" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="84" y="168" class="font-sans" font-size="12.5" font-weight="700" fill="#0f172a">Passive Affiliate &amp; Display Ads</text>
+  <text x="84" y="185" class="font-sans" font-size="11" fill="#475569">Zero outbound sales calls; traffic &amp; content monetization.</text>
+  <rect x="400" y="154" width="60" height="19" rx="9.5" fill="#1d4ed8" />
+  <text x="430" y="167" text-anchor="middle" class="font-sans" font-size="10" font-weight="700" fill="#ffffff">CHECK</text>
+
+  <!-- Row 1 Right: Inbound Self-Serve Checkout (CHECKED) -->
+  <rect x="488" y="144" width="430" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="502" y="160" width="18" height="18" rx="4" fill="#1d4ed8" />
+  <path d="M506.5 169.5 L509.8 172.8 L515.8 165" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="530" y="168" class="font-sans" font-size="12.5" font-weight="700" fill="#0f172a">Inbound Self-Serve Checkout</text>
+  <text x="530" y="185" class="font-sans" font-size="11" fill="#475569">Stripe checkout for $9–$39 digital guides or featured listings.</text>
+  <rect x="846" y="154" width="60" height="19" rx="9.5" fill="#1d4ed8" />
+  <text x="876" y="167" text-anchor="middle" class="font-sans" font-size="10" font-weight="700" fill="#ffffff">CHECK</text>
+
+  <!-- Row 2 Left: Warm Network (OPTIONAL) -->
+  <rect x="42" y="206" width="280" height="50" rx="8" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2" />
+  <rect x="56" y="221" width="18" height="18" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1.5" />
+  <text x="84" y="228" class="font-sans" font-size="11.8" font-weight="600" fill="#0f172a">Warm Network &amp; Partnerships</text>
+  <text x="84" y="244" class="font-sans" font-size="10.5" fill="#92400e">Optional — off for 100% passive SEO</text>
+
+  <!-- Row 2 Middle: Cold Outbound (UNCHECKED) -->
+  <rect x="334" y="206" width="286" height="50" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="348" y="221" width="18" height="18" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="376" y="228" class="font-sans" font-size="11.8" font-weight="600" fill="#64748b">Cold Outbound Sales</text>
+  <text x="376" y="244" class="font-sans" font-size="10.5" fill="#94a3b8">Leave unchecked (unless Game 2)</text>
+
+  <!-- Row 2 Right: Enterprise (UNCHECKED) -->
+  <rect x="632" y="206" width="286" height="50" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="646" y="221" width="18" height="18" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="674" y="228" class="font-sans" font-size="11.8" font-weight="600" fill="#64748b">High-Touch Enterprise Sales</text>
+  <text x="674" y="244" class="font-sans" font-size="10.5" fill="#94a3b8">Leave unchecked</text>
+
+  <!-- SECTION B: 1. FINANCIAL TARGET & PAYBACK HORIZON -->
+  <rect x="42" y="274" width="876" height="222" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2" />
+  <text x="58" y="298" class="font-sans" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#334155">1. FINANCIAL TARGET &amp; PAYBACK HORIZON</text>
+
+  <!-- Dropdown 1 -->
+  <text x="58" y="320" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Target Outcome / Income Goal</text>
+  <rect x="58" y="328" width="414" height="36" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="72" y="350" class="font-sans" font-size="12.5" font-weight="600" fill="#0f172a">Side Cash-Flow Asset ($500–$2,000/mo)</text>
+  <path d="M452 343 L457 349 L462 343" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" />
+
+  <!-- Dropdown 2 -->
+  <text x="488" y="320" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Time-to-First-Dollar Horizon</text>
+  <rect x="488" y="328" width="414" height="36" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="502" y="350" class="font-sans" font-size="12.5" font-weight="600" fill="#0f172a">Compounding Organic (6–12+ mo)  /  Balanced</text>
+  <path d="M882 343 L887 349 L892 343" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" />
+
+  <!-- Preferred Billing Models -->
+  <text x="58" y="384" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Preferred Billing Models</text>
+
+  <!-- Billing 1: Recurring (UNCHECKED / OPTIONAL) -->
+  <rect x="58" y="392" width="414" height="42" rx="7" fill="#ffffff" stroke="#e2e8f0" />
+  <rect x="70" y="404" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="94" y="416" class="font-sans" font-size="12" font-weight="500" fill="#64748b">Recurring Subscription ($15–$149/mo)</text>
+  <rect x="372" y="403" width="88" height="18" rx="9" fill="#fef3c7" />
+  <text x="416" y="415" text-anchor="middle" class="font-sans" font-size="9.5" font-weight="600" fill="#92400e">Optional (G2)</text>
+
+  <!-- Billing 2: One-Time Purchase (CHECKED) -->
+  <rect x="488" y="392" width="414" height="42" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="500" y="404" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M504 412 L507 415 L512.5 408" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="524" y="416" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">One-Time Purchase ($19–$299)</text>
+  <rect x="780" y="403" width="112" height="18" rx="9" fill="#dbeafe" />
+  <text x="836" y="415" text-anchor="middle" class="font-sans" font-size="9.5" font-weight="700" fill="#1e40af">For Digital Guides</text>
+
+  <!-- Billing 3: Usage Credits (UNCHECKED) -->
+  <rect x="58" y="442" width="414" height="42" rx="7" fill="#ffffff" stroke="#e2e8f0" />
+  <rect x="70" y="454" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="94" y="466" class="font-sans" font-size="12" font-weight="500" fill="#64748b">Pay-As-You-Go / Usage Credits</text>
+
+  <!-- Billing 4: Ads / Affiliates / Listings (CHECKED) -->
+  <rect x="488" y="442" width="414" height="42" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="500" y="454" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M504 462 L507 465 L512.5 458" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="524" y="466" class="font-sans" font-size="12" font-weight="700" fill="#0f172a">Free-to-User + Ads / Affiliates / Listings</text>
+  <rect x="822" y="453" width="70" height="18" rx="9" fill="#1d4ed8" />
+  <text x="857" y="465" text-anchor="middle" class="font-sans" font-size="9.5" font-weight="700" fill="#ffffff">PRIMARY</text>
+
+  <!-- SECTION C: RISK TOLERANCE, SHAPES, BUYERS & GEOGRAPHY -->
+  <rect x="42" y="512" width="876" height="272" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2" />
+  <text x="58" y="536" class="font-sans" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#334155">3–5. RISK TOLERANCE, PRODUCT SHAPES, BUYER TYPES &amp; GEOGRAPHY</text>
+
+  <!-- 3 Dropdowns Row -->
+  <text x="58" y="558" class="font-sans" font-size="11" font-weight="600" fill="#334155">Urgency Tolerance</text>
+  <rect x="58" y="565" width="272" height="34" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" />
+  <text x="70" y="586" class="font-sans" font-size="11.5" font-weight="600" fill="#0f172a">Asynchronous / Non-Urgent Only</text>
+
+  <text x="344" y="558" class="font-sans" font-size="11" font-weight="600" fill="#334155">Compliance Tolerance</text>
+  <rect x="344" y="565" width="272" height="34" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" />
+  <text x="356" y="586" class="font-sans" font-size="11.5" font-weight="600" fill="#0f172a">Public-Data / Light Compliance Okay</text>
+
+  <text x="630" y="558" class="font-sans" font-size="11" font-weight="600" fill="#334155">Geographic Focus</text>
+  <rect x="630" y="565" width="272" height="34" rx="7" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" />
+  <text x="642" y="586" class="font-sans" font-size="11.5" font-weight="600" fill="#0f172a">Mix of National &amp; Regional/State</text>
+
+  <!-- Product Shapes Checkboxes -->
+  <text x="58" y="622" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Preferred Product Shapes</text>
+
+  <rect x="58" y="630" width="272" height="34" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="68" y="639" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M72 647 L75 650 L80.5 643" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="92" y="651" class="font-sans" font-size="11.5" font-weight="700" fill="#0f172a">Programmatic SEO / Niche Directory</text>
+
+  <rect x="344" y="630" width="272" height="34" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="354" y="639" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M358 647 L361 650 L366.5 643" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="378" y="651" class="font-sans" font-size="11.5" font-weight="700" fill="#0f172a">Digital Toolkit / Templates / Course</text>
+
+  <rect x="630" y="630" width="272" height="34" rx="7" fill="#ffffff" stroke="#e2e8f0" />
+  <rect x="640" y="639" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="664" y="651" class="font-sans" font-size="11.5" fill="#64748b">Micro-SaaS / Plugins / Communities</text>
+
+  <!-- Preferred Buyer Types Checkboxes -->
+  <text x="58" y="688" class="font-sans" font-size="11.5" font-weight="600" fill="#334155">Preferred Buyer Types</text>
+
+  <rect x="58" y="696" width="414" height="34" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="68" y="705" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M72 713 L75 716 L80.5 709" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="92" y="717" class="font-sans" font-size="11.5" font-weight="700" fill="#0f172a">Prosumers &amp; Dedicated Hobbyists</text>
+  <text x="328" y="717" class="font-sans" font-size="10.5" font-weight="600" fill="#1d4ed8">Game 1 + Guides</text>
+
+  <rect x="488" y="696" width="414" height="34" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <rect x="498" y="705" width="16" height="16" rx="3.5" fill="#1d4ed8" />
+  <path d="M502 713 L505 716 L510.5 709" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="522" y="717" class="font-sans" font-size="11.5" font-weight="700" fill="#0f172a">Boring Small Businesses &amp; Trades</text>
+  <text x="748" y="717" class="font-sans" font-size="10.5" font-weight="600" fill="#1d4ed8">Game 2 Lead-Gen</text>
+
+  <rect x="58" y="738" width="414" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0" />
+  <rect x="68" y="746" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="92" y="758" class="font-sans" font-size="11.5" fill="#64748b">Solo Practitioners &amp; Freelancers (leave unchecked unless desired)</text>
+
+  <rect x="488" y="738" width="414" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0" />
+  <rect x="498" y="746" width="16" height="16" rx="3.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="522" y="758" class="font-sans" font-size="11.5" fill="#64748b">Educators, Trainers &amp; Nonprofits (leave unchecked unless desired)</text>
+</svg>

@@ -17,6 +17,7 @@ type ManualBlock =
   | { type: "heading"; level: 1 | 2 | 3 | 4; id: string; text: string }
   | { type: "hr" }
   | { type: "code"; lang: string; content: string }
+  | { type: "image"; alt: string; src: string; caption?: string }
   | { type: "blockquote"; lines: string[] }
   | {
       type: "table";
@@ -129,6 +130,22 @@ export function parseManualMarkdown(markdown: string): {
       continue;
     }
 
+    // Standalone image: ![alt](src) or ![alt](src "Optional caption")
+    const imageMatch = trimmed.match(
+      /^!\[([^\]]*)\]\((\S+?)(?:\s+"([^"]+)")?\)$/
+    );
+    if (imageMatch) {
+      const [, alt, src, caption] = imageMatch;
+      blocks.push({
+        type: "image",
+        alt: alt.trim(),
+        src: src.trim(),
+        caption: caption?.trim() || undefined,
+      });
+      i++;
+      continue;
+    }
+
     // Blockquote
     if (trimmed.startsWith(">")) {
       const quoteLines: string[] = [];
@@ -203,6 +220,7 @@ export function parseManualMarkdown(markdown: string): {
         next.startsWith("#") ||
         next.startsWith("```") ||
         next.startsWith(">") ||
+        /^!\[[^\]]*\]\(\S+?(?:\s+"[^"]+")?\)$/.test(next) ||
         /^---+$/.test(next) ||
         (next.startsWith("|") &&
           i + 1 < lines.length &&
@@ -450,6 +468,30 @@ export function ManualView({ markdown }: { markdown: string }) {
                 >
                   <code>{block.content}</code>
                 </pre>
+              );
+            }
+
+            if (block.type === "image") {
+              return (
+                <figure
+                  key={idx}
+                  className="my-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 shadow-2xs"
+                >
+                  <div className="bg-white p-2 sm:p-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={block.src}
+                      alt={block.alt}
+                      loading="lazy"
+                      className="block h-auto w-full rounded-lg border border-slate-100"
+                    />
+                  </div>
+                  {(block.caption || block.alt) && (
+                    <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
+                      {block.caption || block.alt}
+                    </figcaption>
+                  )}
+                </figure>
               );
             }
 

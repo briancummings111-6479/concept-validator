@@ -12,6 +12,11 @@ describe("User Manual parser", () => {
     const { blocks, toc } = parseManualMarkdown(md);
 
     expect(toc.some((item) => item.text.includes("Part 1"))).toBe(true);
+    expect(
+      toc.some((item) =>
+        item.text.includes("Optimizing Settings for Niche-Directory Discovery")
+      )
+    ).toBe(true);
     expect(toc.some((item) => item.text.includes("Pillar 5"))).toBe(true);
     expect(toc.some((item) => item.text.includes("Pillar 7"))).toBe(true);
 
@@ -19,5 +24,13 @@ describe("User Manual parser", () => {
     expect(blocks.some((b) => b.type === "code")).toBe(true);
     expect(blocks.some((b) => b.type === "blockquote")).toBe(true);
     expect(blocks.some((b) => b.type === "list")).toBe(true);
+
+    const imageBlocks = blocks.filter((b) => b.type === "image");
+    expect(imageBlocks.length).toBeGreaterThanOrEqual(3);
+    for (const img of imageBlocks) {
+      expect(img.src.startsWith("/images/")).toBe(true);
+      const diskPath = path.join(process.cwd(), "public", img.src.slice(1));
+      expect(fs.existsSync(diskPath)).toBe(true);
+    }
   });
 });

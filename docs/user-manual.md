@@ -130,6 +130,8 @@ If you are using Concept Validator to scout `$500–$2,000/mo` niche directories
 #### 1. Save a Dedicated Directory Preset (`/profile`)
 Do not reuse a general B2B SaaS or consulting profile for directory scouting—recurring-subscription defaults and fast-cash payback windows will fight SEO-driven directory ideas. Create a separate preset (e.g., *Niche Directory Portfolio*) with these settings:
 
+![Recommended Founder Profile fields and checkboxes for Niche Directory discovery](/images/manual/niche-directory-profile-preset.svg "Visual checklist: /profile — Sales Willingness toggles, Financial Target, Billing Models, Risk Tolerance, Product Shapes, and Buyer Types.")
+
 | Profile Setting | Recommended Value for Niche Directories | Why It Matters |
 | :--- | :--- | :--- |
 | **Sales Willingness** | Enable **Passive Affiliate & Display Ads** and **Inbound Self-Serve Checkout**. Disable **Cold Outbound Sales** and **High-Touch Enterprise Sales** *(keep **Warm Network & B2B Partnerships** optional)*. | Enforces 90%+ passive distribution for Game 1 ads, affiliates, `$9–$39` digital guides, and self-serve listings—only enable outbound if you specifically want Game 2 sales-led directories. |
@@ -144,11 +146,17 @@ Do not reuse a general B2B SaaS or consulting profile for directory scouting—r
 | **Energized Domains & Exclusions** | List verticals you can write insider guides for in **Energized Domains**; fill **Retired / Avoid Domains**, **Day-Job Off-Limits**, and **Anti-Portfolio**. | Anchors digital-guide ideas in subjects you know while permanently blocking off-limits or saturated categories. |
 
 #### 2. Connect Your Knowledge Base & Guardrails (`/settings`)
+
+![Recommended Operator Settings for Niche Directory discovery, File Search Knowledge Base, and Builder Handoff](/images/manual/niche-directory-settings-guardrails.svg "Visual checklist: /settings — Keep Offline Demo Mode unchecked, connect your Directory Knowledge Base store, and set the Directory Builder URL.")
+
 - **Section 4 — Directory Knowledge Base (`Gemini File Search`):** Create or select your File Search Store (e.g., *Niche Directory Playbook*), upload your directory frameworks or bulk-sync exported notebook sources via `npm run playbook:sync -- --dir "..."`, and check **Use in Niche Directory Discovery**. Optionally check **Use in Directory Pillar Runs & Challenger** so Pillars 1–7 also cite your playbook for `marketplace_directory` concepts.
 - **Section 1 — Offline Demo Mode & Spend Cap:** Keep **Offline Demo Mode** unchecked—both **Live Google Search grounding** and **Directory Knowledge Base** file search automatically turn off in Demo Mode. Discovery itself costs **`$0`** in DataForSEO credits; keep a modest **Monthly DataForSEO Spend Cap** (e.g., `$5.00+`) ready for Pillar 4 SERP and volume checks on the winners you promote.
 - **Section 5 — Niche Directory Builder Handoff URL:** Set this to your local (`http://localhost:5173`) or deployed `Niche-Directory-Builder` URL so validated directories can export cleanly from Pillar 7 or the Investor Memo.
 
 #### 3. Tune Run-Time Controls (`/discover`)
+
+![Recommended Concept Discovery run controls for Niche Directories](/images/manual/niche-directory-discover-controls.svg "Visual checklist: /discover — Select your Niche Directory preset, the Niche Directories angle, 4 concepts per run, and all three grounding/dedup checkboxes.")
+
 1. **Pick your *Niche Directory* preset** under `1. Founder Profile Preset` and select **Underserved Niche Directories (Ads, Affiliate, Guides & Lead-Gen)** under `2. Discovery Angle`.
 2. **Use `3. Optional Focus or Spark` to target a specific play without editing your profile:**
    - *Digital-Guide-Led / Sub-10k Sweet Spot:* `"Prioritize low-competition sub-10k US niches where visitors buy a $15–$29 pre-visit cheat sheet or checklist PDF; avoid YMYL ad-restricted topics."`
