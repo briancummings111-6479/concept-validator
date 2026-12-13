@@ -18,6 +18,7 @@ import {
   Trash2,
   Unplug,
   UserCircle2,
+  Workflow,
 } from "lucide-react";
 import { PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type {
@@ -36,6 +37,7 @@ interface SettingsPayload {
   googleDriveConnected: boolean;
   googleDriveFolderId: string;
   fileSearchConfig: FileSearchConfig;
+  directoryBuilderUrl: string;
   envStatus: {
     geminiConfigured: boolean;
     dataforseoConfigured: boolean;
@@ -106,6 +108,9 @@ export function SettingsClient({
   const [fileSearchConfig, setFileSearchConfig] = useState<FileSearchConfig>(
     initialData.fileSearchConfig
   );
+  const [directoryBuilderUrl, setDirectoryBuilderUrl] = useState<string>(
+    initialData.directoryBuilderUrl || "http://localhost:5173"
+  );
   const [fsStores, setFsStores] = useState<FileSearchStoreItem[]>([]);
   const [fsActiveStore, setFsActiveStore] =
     useState<FileSearchStoreItem | null>(null);
@@ -164,6 +169,7 @@ export function SettingsClient({
           defaultWeights: weights,
           googleDriveFolderId: folderId,
           fileSearchConfig,
+          directoryBuilderUrl,
         }),
       });
       const json = await res.json();
@@ -172,6 +178,9 @@ export function SettingsClient({
       setCacheStats(json.cacheStats);
       if (json.fileSearchConfig) {
         setFileSearchConfig(json.fileSearchConfig);
+      }
+      if (json.directoryBuilderUrl) {
+        setDirectoryBuilderUrl(json.directoryBuilderUrl);
       }
       setMessage("Settings saved.");
     } catch (err) {
@@ -966,6 +975,42 @@ export function SettingsClient({
             </div>
           </div>
         )}
+      </section>
+
+      {/* Section 5: Niche Directory Builder Handoff */}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Workflow className="h-4 w-4 text-emerald-700" />
+              5. Niche Directory Builder Handoff URL
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Target URL for <strong>Niche-Directory-Builder</strong> when
+              launching validated directory blueprints from Pillar 7 or the
+              Investor Memo (default local Vite dev server or your deployed
+              Vercel URL).
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="mb-1 block text-xs font-medium text-slate-700">
+            Directory Builder App URL
+          </label>
+          <input
+            type="url"
+            value={directoryBuilderUrl}
+            onChange={(e) => setDirectoryBuilderUrl(e.target.value)}
+            placeholder="http://localhost:5173"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
+          />
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Supports <code>http://</code> and <code>https://</code> URLs. You
+            can also adjust this right inside the Export to Directory Builder
+            modal.
+          </p>
+        </div>
       </section>
     </div>
   );

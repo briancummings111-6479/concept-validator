@@ -32,6 +32,8 @@ export default async function ConceptMemoPage({
       <main className="px-4 py-8 sm:px-6 print:p-0">
         <MemoActionsBar
           conceptId={concept.id}
+          conceptTitle={concept.title}
+          businessArchetype={concept.businessArchetype}
           initialShareEnabled={concept.shareEnabled}
           shareToken={concept.shareToken}
           initialGoogleDocUrl={concept.googleDocUrl}

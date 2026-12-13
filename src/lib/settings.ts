@@ -4,6 +4,7 @@ import { ensureDbReady } from "@/db";
 import { appSettings } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "./crypto";
 import {
+  DEFAULT_DIRECTORY_BUILDER_URL,
   DEFAULT_DISCOVERY_PREFERENCES,
   DEFAULT_FILE_SEARCH_CONFIG,
   DEFAULT_FOUNDER_PROFILE,
@@ -31,6 +32,7 @@ const KEYS = {
   GDRIVE_REFRESH_TOKEN: "gdrive_refresh_token_enc",
   GDRIVE_FOLDER_ID: "gdrive_folder_id",
   FILE_SEARCH_CONFIG: "gemini_file_search_config",
+  DIRECTORY_BUILDER_URL: "directory_builder_url",
   DISCOVERY_SESSIONS: "concept_discovery_sessions",
   DISCOVERY_DISMISSED: "concept_discovery_dismissed",
 } as const;
@@ -530,6 +532,52 @@ export async function setFileSearchConfig(
   return next;
 }
 
+export function sanitizeDirectoryBuilderUrl(raw: string | null | undefined): string {
+  const trimmed = String(raw ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return DEFAULT_DIRECTORY_BUILDER_URL;
+
+  // Reject explicit non-HTTP(S) schemes like javascript:, data:, file:
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return DEFAULT_DIRECTORY_BUILDER_URL;
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(trimmed)
+      ? `http://${trimmed}`
+      : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.hostname
+    ) {
+      return candidate.replace(/\/+$/, "");
+    }
+  } catch {
+    // fall through to default
+  }
+
+  return DEFAULT_DIRECTORY_BUILDER_URL;
+}
+
+export async function getDirectoryBuilderUrl(): Promise<string> {
+  const row = await getRawSetting(KEYS.DIRECTORY_BUILDER_URL);
+  if (!row) return DEFAULT_DIRECTORY_BUILDER_URL;
+  try {
+    return sanitizeDirectoryBuilderUrl(String(JSON.parse(row.valueJson) ?? ""));
+  } catch {
+    return DEFAULT_DIRECTORY_BUILDER_URL;
+  }
+}
+
+export async function setDirectoryBuilderUrl(url: string): Promise<string> {
+  const clean = sanitizeDirectoryBuilderUrl(url);
+  await setRawSetting(KEYS.DIRECTORY_BUILDER_URL, clean, false);
+  return clean;
+}
+
 export async function getDiscoveryStore(): Promise<DiscoveryStore> {
   const [sessionsRow, dismissedRow] = await Promise.all([
     getRawSetting(KEYS.DISCOVERY_SESSIONS),
@@ -711,6 +759,7 @@ export async function getAllSettingsSnapshot() {
     driveToken,
     driveFolderId,
     fileSearchConfig,
+    directoryBuilderUrl,
   ] = await Promise.all([
     getFounderProfilesState(),
     getMonthlySpendCapUsd(),
@@ -719,6 +768,7 @@ export async function getAllSettingsSnapshot() {
     getGoogleDriveRefreshToken(),
     getGoogleDriveFolderId(),
     getFileSearchConfig(),
+    getDirectoryBuilderUrl(),
   ]);
 
   const activeProfile =
@@ -735,6 +785,7 @@ export async function getAllSettingsSnapshot() {
     googleDriveConnected: Boolean(driveToken),
     googleDriveFolderId: driveFolderId,
     fileSearchConfig,
+    directoryBuilderUrl,
     envStatus: {
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       dataforseoConfigured: Boolean(

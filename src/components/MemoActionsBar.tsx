@@ -12,10 +12,15 @@ import {
   Link2,
   Loader2,
   Printer,
+  Workflow,
 } from "lucide-react";
+import { DirectoryHandoffModal } from "@/components/DirectoryHandoffModal";
+import type { BusinessArchetype } from "@/lib/types";
 
 interface MemoActionsBarProps {
   conceptId: string;
+  conceptTitle: string;
+  businessArchetype: BusinessArchetype;
   initialShareEnabled: boolean;
   shareToken: string;
   initialGoogleDocUrl: string | null;
@@ -24,6 +29,8 @@ interface MemoActionsBarProps {
 
 export function MemoActionsBar({
   conceptId,
+  conceptTitle,
+  businessArchetype,
   initialShareEnabled,
   shareToken,
   initialGoogleDocUrl,
@@ -38,6 +45,7 @@ export function MemoActionsBar({
   );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [handoffOpen, setHandoffOpen] = useState(false);
 
   async function toggleShare() {
     setTogglingShare(true);
@@ -160,6 +168,17 @@ export function MemoActionsBar({
             <Link2 className="h-3.5 w-3.5 shrink-0" />
             <span>{shareEnabled ? "Share: ON" : "Share Link"}</span>
           </button>
+
+          {businessArchetype === "marketplace_directory" && (
+            <button
+              type="button"
+              onClick={() => setHandoffOpen(true)}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 sm:min-h-0"
+            >
+              <Workflow className="h-3.5 w-3.5 shrink-0" />
+              <span>Directory Builder</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -223,6 +242,15 @@ export function MemoActionsBar({
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
           {message}
         </div>
+      )}
+
+      {businessArchetype === "marketplace_directory" && (
+        <DirectoryHandoffModal
+          isOpen={handoffOpen}
+          onClose={() => setHandoffOpen(false)}
+          conceptId={conceptId}
+          conceptTitle={conceptTitle}
+        />
       )}
     </div>
   );

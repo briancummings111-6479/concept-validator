@@ -9,8 +9,10 @@ import {
   GitBranch,
   Save,
   SlidersHorizontal,
+  Workflow,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
+import { DirectoryHandoffModal } from "@/components/DirectoryHandoffModal";
 import type { HydratedConcept } from "@/lib/concepts";
 import type {
   Pillar7Synthesis,
@@ -58,6 +60,7 @@ export function Pillar7Panel({
   const [memo, setMemo] = useState(concept.founderConvictionMemo ?? "");
   const [savingCall, setSavingCall] = useState(false);
   const [savedCall, setSavedCall] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
 
   useEffect(() => {
     setWeights(concept.scorecardWeights);
@@ -508,6 +511,44 @@ export function Pillar7Panel({
           </div>
         </div>
       </div>
+
+      {/* Downstream Niche-Directory-Builder Handoff */}
+      {concept.businessArchetype === "marketplace_directory" && (
+        <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-4 shadow-2xs sm:p-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-emerald-950">
+                <Workflow className="h-4 w-4 text-emerald-700" />
+                Ready to Build? Export to Niche Directory Builder
+              </div>
+              <p className="mt-0.5 text-xs text-emerald-900/80">
+                Package this concept&apos;s monetization stack, 1-region MVD
+                scope, sweaty data schema, affiliate partners, and seed buyer
+                queries into a ready-to-import{" "}
+                <code className="font-mono text-[11px]">
+                  ConceptValidatorManifest
+                </code>{" "}
+                JSON.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHandoffOpen(true)}
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:min-h-0"
+            >
+              <Workflow className="h-3.5 w-3.5" />
+              Export to Directory Builder
+            </button>
+          </div>
+
+          <DirectoryHandoffModal
+            isOpen={handoffOpen}
+            onClose={() => setHandoffOpen(false)}
+            conceptId={concept.id}
+            conceptTitle={concept.title}
+          />
+        </div>
+      )}
     </div>
   );
 }

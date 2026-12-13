@@ -4,6 +4,7 @@ import {
   getAllSettingsSnapshot,
   saveFounderProfile,
   setDefaultWeights,
+  setDirectoryBuilderUrl,
   setFileSearchConfig,
   setGoogleDriveFolderId,
   setMonthlySpendCapUsd,
@@ -40,6 +41,7 @@ export async function PATCH(request: Request) {
       defaultWeights?: Partial<ScorecardWeights>;
       googleDriveFolderId?: string;
       fileSearchConfig?: Partial<FileSearchConfig>;
+      directoryBuilderUrl?: string;
     };
 
     if (body.founderProfile) {
@@ -59,6 +61,9 @@ export async function PATCH(request: Request) {
     }
     if (body.fileSearchConfig) {
       await setFileSearchConfig(body.fileSearchConfig);
+    }
+    if (typeof body.directoryBuilderUrl === "string") {
+      await setDirectoryBuilderUrl(body.directoryBuilderUrl);
     }
 
     const [settings, cacheStats] = await Promise.all([

@@ -458,3 +458,55 @@ export interface DiscoveryStore {
   sessions: DiscoverySession[];
   dismissed: DismissedDiscoveryIdea[];
 }
+
+export type DirectoryBuilderPlayMode =
+  | "game_1_traffic"
+  | "game_2_leadgen"
+  | "digital_guide_led"
+  | "hybrid";
+
+export type DirectoryBuilderChannel =
+  | "display_ads"
+  | "affiliate"
+  | "digital_guide"
+  | "lead_gen_listings";
+
+export type DirectoryBuilderSweatyAttrType =
+  | "boolean"
+  | "number"
+  | "string"
+  | "enum"
+  | "currency"
+  | "range"
+  | "date";
+
+export interface DirectoryBuilderSweatyAttribute {
+  key: string;
+  label: string;
+  type: DirectoryBuilderSweatyAttrType;
+}
+
+export interface DirectoryBuilderManifest {
+  project_slug: string;
+  title: string;
+  monetization_play: DirectoryBuilderPlayMode;
+  enabled_channels: DirectoryBuilderChannel[];
+  sensitive_topic_no_ads: boolean;
+  mvd_scope: {
+    region_label: string;
+    target_listing_count: number;
+    url_pattern: string;
+  };
+  sweaty_data_attributes: DirectoryBuilderSweatyAttribute[];
+  target_queries: string[];
+  offer_configs: {
+    affiliate_partners: string[];
+    digital_guide?: {
+      title: string;
+      price_usd: number;
+    };
+    has_listed_websites_for_badges: boolean;
+  };
+}
+
+export const DEFAULT_DIRECTORY_BUILDER_URL = "http://localhost:5173";
