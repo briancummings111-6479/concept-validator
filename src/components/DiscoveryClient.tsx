@@ -355,11 +355,11 @@ export function DiscoveryClient({
   }
 
   return (
-    <div className="mx-auto max-w-[1360px] space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-[1360px] space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
               Concept Discovery
             </h1>
@@ -396,13 +396,13 @@ export function DiscoveryClient({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Discovery Controls & Saved Runs */}
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+          <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
             {/* Profile Selector */}
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-800">
                   1. Founder Profile Preset
                 </label>
@@ -422,7 +422,7 @@ export function DiscoveryClient({
               <select
                 value={selectedProfile.id}
                 onChange={(e) => setSelectedProfileId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
               >
                 {profileStore.profiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -556,7 +556,7 @@ export function DiscoveryClient({
 
             {/* Idea Count & Toggles */}
             <div className="space-y-2.5 border-t border-slate-100 pt-3.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-800">
                   Concepts per run
                 </label>
@@ -611,15 +611,15 @@ export function DiscoveryClient({
 
               {strategy === "niche_directory" && (
                 hasFileSearchStore ? (
-                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-2 text-xs text-indigo-950">
+                  <label className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-2 text-xs text-indigo-950">
                     <input
                       type="checkbox"
                       checked={offlineDemoMode ? false : useFileSearch}
                       disabled={offlineDemoMode}
                       onChange={(e) => setUseFileSearch(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded border-indigo-300 text-indigo-700 disabled:opacity-50"
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-indigo-300 text-indigo-700 disabled:opacity-50"
                     />
-                    <span>
+                    <span className="min-w-0 break-words">
                       Query Directory Knowledge Base (
                       <strong>
                         {fileSearchConfig?.storeDisplayName ||
@@ -779,7 +779,7 @@ export function DiscoveryClient({
         </aside>
 
         {/* Right Column: Results Feed */}
-        <section className="space-y-4 lg:col-span-8">
+        <section className="min-w-0 space-y-4 lg:col-span-8">
           {!activeSession ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-50 text-violet-700">
@@ -817,15 +817,15 @@ export function DiscoveryClient({
           ) : (
             <>
               {/* Active Session Summary Card */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="max-w-full break-words rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       {DISCOVERY_STRATEGY_OPTIONS.find(
                         (o) => o.value === activeSession.strategy
                       )?.label ?? activeSession.strategy}
                     </span>
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                    <span className="max-w-full break-words rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
                       Profile: {activeSession.profile_label}
                     </span>
                     {activeSession.offline_fixture ? (
@@ -889,10 +889,10 @@ export function DiscoveryClient({
                         {(activeSession.file_citations ?? []).map((fc, idx) => (
                           <span
                             key={`${fc.fileName}-${idx}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-900"
+                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-900"
                           >
                             <BookOpen className="h-3 w-3 shrink-0" />
-                            <span className="max-w-[240px] truncate">
+                            <span className="min-w-0 truncate">
                               {fc.fileName}
                               {typeof fc.pageNumber === "number"
                                 ? ` (p. ${fc.pageNumber})`
@@ -906,9 +906,9 @@ export function DiscoveryClient({
                             href={c.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 hover:border-blue-300 hover:text-blue-800"
+                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 hover:border-blue-300 hover:text-blue-800"
                           >
-                            <span className="max-w-[220px] truncate">
+                            <span className="min-w-0 truncate">
                               {c.domain}
                             </span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
@@ -942,16 +942,16 @@ export function DiscoveryClient({
                     return (
                       <article
                         key={idea.id}
-                        className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 sm:p-5"
+                        className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 sm:p-5"
                       >
                         {/* Top Badge Row */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-800">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+                            <span className="max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-800">
                               {PRODUCT_SHAPE_LABELS[idea.product_shape] ??
                                 idea.product_shape}
                             </span>
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700">
+                            <span className="max-w-full break-words rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700">
                               {ARCHETYPE_LABELS[idea.business_archetype] ??
                                 idea.business_archetype}
                             </span>
@@ -984,10 +984,10 @@ export function DiscoveryClient({
                         </p>
 
                         {/* 2x2 Plain-English Fit Breakdown */}
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                          <div className="rounded-lg border border-violet-200 bg-violet-50/40 p-3">
+                        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="min-w-0 rounded-lg border border-violet-200 bg-violet-50/40 p-3">
                             <div className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-violet-900 uppercase">
-                              <Target className="h-3.5 w-3.5" />
+                              <Target className="h-3.5 w-3.5 shrink-0" />
                               Single-Focus Scope (In &amp; Out)
                             </div>
                             <p className="mt-1 text-xs leading-relaxed text-slate-700">
@@ -995,7 +995,7 @@ export function DiscoveryClient({
                             </p>
                           </div>
 
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                             <div className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
                               Why It Fits Your Profile
                             </div>
@@ -1004,7 +1004,7 @@ export function DiscoveryClient({
                             </p>
                           </div>
 
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                             <div className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
                               How Customers Find It (Inbound)
                             </div>
@@ -1013,7 +1013,7 @@ export function DiscoveryClient({
                             </p>
                           </div>
 
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                             <div className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
                               First 14-Day Proof Test
                             </div>
@@ -1036,7 +1036,7 @@ export function DiscoveryClient({
                         {/* Biggest Risk Callout */}
                         <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-950">
                           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
-                          <div>
+                          <div className="min-w-0 break-words">
                             <strong className="font-semibold">
                               Biggest Risk to Check Early:{" "}
                             </strong>
@@ -1072,8 +1072,8 @@ export function DiscoveryClient({
                           </button>
 
                           {isExpanded && (
-                            <div className="mt-2.5 grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-2">
-                              <div>
+                            <div className="mt-2.5 grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-2">
+                              <div className="min-w-0">
                                 <div className="font-semibold text-slate-800">
                                   Target Customer
                                 </div>
@@ -1081,7 +1081,7 @@ export function DiscoveryClient({
                                   {idea.draft_brief.target_customer}
                                 </p>
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="font-semibold text-slate-800">
                                   Core Problem Hypothesis
                                 </div>
@@ -1089,7 +1089,7 @@ export function DiscoveryClient({
                                   {idea.draft_brief.core_problem_hypothesis}
                                 </p>
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="font-semibold text-slate-800">
                                   Delivery Mechanism
                                 </div>
@@ -1097,7 +1097,7 @@ export function DiscoveryClient({
                                   {idea.draft_brief.delivery_mechanism}
                                 </p>
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="font-semibold text-slate-800">
                                   Pricing &amp; Monetization
                                 </div>
@@ -1112,7 +1112,7 @@ export function DiscoveryClient({
                         {/* Inline Dismiss Reason Picker */}
                         {isDismissOpen && (
                           <div className="mt-3 space-y-2 rounded-lg border border-red-200 bg-red-50/40 p-3">
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-xs font-semibold text-red-900">
                                 Why skip this? (Helps AI avoid similar ideas)
                               </span>
@@ -1154,7 +1154,7 @@ export function DiscoveryClient({
                                   setDismissReasonInput(e.target.value)
                                 }
                                 placeholder="Or type a custom reason..."
-                                className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                               />
                               <button
                                 type="button"
@@ -1165,7 +1165,7 @@ export function DiscoveryClient({
                                     idea.id
                                   )
                                 }
-                                className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                                className="shrink-0 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                               >
                                 Dismiss
                               </button>

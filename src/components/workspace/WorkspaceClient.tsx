@@ -445,22 +445,22 @@ export function WorkspaceClient({
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-[1440px] flex-col lg:flex-row">
+    <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-[1440px] flex-col lg:flex-row">
       {/* MOBILE HEADER + STICKY HORIZONTAL STEPPER */}
       {isMobile ? (
         <>
           {/* Compact Concept Identity Header */}
-          <div className="border-b border-slate-200 bg-white px-3.5 py-3">
+          <div className="w-full min-w-0 border-b border-slate-200 bg-white px-3.5 py-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h1 className="text-sm font-bold leading-snug text-slate-900">
+              <div className="min-w-0 flex-1">
+                <h1 className="break-words text-sm font-bold leading-snug text-slate-900">
                   {concept.title}
                 </h1>
                 <div className="mt-0.5 text-[11px] text-slate-500">
                   {ARCHETYPE_LABELS[concept.businessArchetype]}
                 </div>
               </div>
-              <div className="flex flex-col items-end gap-1">
+              <div className="flex shrink-0 flex-col items-end gap-1">
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillCls(
                     concept.status
@@ -487,7 +487,7 @@ export function WorkspaceClient({
               </div>
             </div>
 
-            <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Founder designation">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Founder designation">
               {FOUNDER_DESIGNATIONS.map((item) => {
                 const active = concept.founderDesignation === item.value;
                 return (
@@ -499,11 +499,11 @@ export function WorkspaceClient({
                     onClick={() =>
                       handleQuickDesignation(active ? null : item.value)
                     }
-                    className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] transition disabled:opacity-60 ${
+                    className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] transition disabled:opacity-60 ${
                       active ? item.activeButtonClass : item.idleButtonClass
                     }`}
                   >
-                    <DesignationIcon designation={item.value} className="h-3 w-3" />
+                    <DesignationIcon designation={item.value} className="h-3 w-3 shrink-0" />
                     {item.label}
                   </button>
                 );
@@ -552,10 +552,10 @@ export function WorkspaceClient({
           </div>
 
           {/* Sticky Horizontal Stepper Strip */}
-          <div className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 px-3.5 py-2 backdrop-blur">
+          <div className="sticky top-14 z-20 w-full min-w-0 max-w-full border-b border-slate-200 bg-white/95 px-3.5 py-2 backdrop-blur">
             <nav
               aria-label="Concept Pillars"
-              className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto"
+              className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto"
             >
               <button
                 type="button"
@@ -898,8 +898,8 @@ export function WorkspaceClient({
       )}
 
       {/* ZONE 2: Center Evidence & Judgment Canvas */}
-      <main className="min-w-0 flex-1 bg-slate-50/50 p-3.5 sm:p-6">
-        <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
+      <main className="w-full min-w-0 flex-1 bg-slate-50/50 p-3.5 sm:p-6">
+        <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4 sm:space-y-5">
           {/* Active Step Header */}
           <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-start sm:gap-4">
             <div className="min-w-0 flex-1">
@@ -908,7 +908,7 @@ export function WorkspaceClient({
                   ? "Step 0 · Framing"
                   : `Pillar ${activeStep} of 7`}
               </div>
-              <h2 className="mt-0.5 text-lg font-bold text-slate-900 sm:text-xl">
+              <h2 className="mt-0.5 break-words text-lg font-bold text-slate-900 sm:text-xl">
                 {PILLAR_TITLES[activeStep]}
               </h2>
               {activeStep >= 1 && (
@@ -918,25 +918,25 @@ export function WorkspaceClient({
               )}
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
               <Link
                 href={activeManualHref}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 sm:min-h-0"
+                className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 sm:min-h-0"
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 {activeStep === 0 ? "Step 0 Guide" : `Pillar ${activeStep} Manual`}
               </Link>
               {activeStep >= 1 && (
                 <button
                   type="button"
                   onClick={() => setChallengerOpen((v) => !v)}
-                  className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition sm:min-h-0 sm:flex-none ${
+                  className={`inline-flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-2xs transition sm:min-h-0 sm:flex-none ${
                     challengerOpen
                       ? "border-amber-300 bg-amber-50 text-amber-900"
                       : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
-                  <MessageSquareWarning className="h-4 w-4 text-amber-700" />
+                  <MessageSquareWarning className="h-4 w-4 shrink-0 text-amber-700" />
                   {challengerOpen
                     ? "Hide Devil's Advocate"
                     : "Open Devil's Advocate"}
@@ -948,11 +948,11 @@ export function WorkspaceClient({
           {/* Alerts / Toasts */}
           {errorMsg && (
             <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-              <span>{errorMsg}</span>
+              <span className="min-w-0 flex-1 break-words">{errorMsg}</span>
               <button
                 type="button"
                 onClick={() => setErrorMsg("")}
-                className="font-semibold hover:underline"
+                className="shrink-0 font-semibold hover:underline"
               >
                 Dismiss
               </button>
@@ -961,7 +961,7 @@ export function WorkspaceClient({
 
           {toastMsg && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
-              <span>{toastMsg}</span>
+              <span className="min-w-0 break-words">{toastMsg}</span>
               {forkedLink && (
                 <Link
                   href={`/concepts/${forkedLink.id}`}
@@ -975,9 +975,9 @@ export function WorkspaceClient({
 
           {/* STEP 0: Concept Brief & Archetype Inline Editor */}
           {activeStep === 0 && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+            <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Concept Title
                   </label>
@@ -985,10 +985,10 @@ export function WorkspaceClient({
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Business Model Type (Shapes Pillar 5 Build Advice)
                   </label>
@@ -997,7 +997,7 @@ export function WorkspaceClient({
                     onChange={(e) =>
                       setEditArchetype(e.target.value as BusinessArchetype)
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
                     {Object.entries(ARCHETYPE_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
@@ -1006,7 +1006,7 @@ export function WorkspaceClient({
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Portfolio Status
                   </label>
@@ -1015,7 +1015,7 @@ export function WorkspaceClient({
                     onChange={(e) =>
                       setEditStatus(e.target.value as ConceptStatus)
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
                     <option value="backlog">Backlog</option>
                     <option value="in_progress">In Progress</option>
@@ -1024,7 +1024,7 @@ export function WorkspaceClient({
                     <option value="no_go">NO-GO</option>
                   </select>
                 </div>
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Founder Designation (Optional Triage)
                   </label>
@@ -1036,7 +1036,7 @@ export function WorkspaceClient({
                         val ? (val as FounderDesignation) : null
                       );
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
                     <option value="">Unreviewed (No designation)</option>
                     {FOUNDER_DESIGNATIONS.map((item) => (
@@ -1154,11 +1154,11 @@ export function WorkspaceClient({
                 activePillar.synthesis?.wedge_split_detected &&
                 activePillar.synthesis.wedge_candidates &&
                 activePillar.synthesis.wedge_candidates.length > 0 && (
-                  <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-5 shadow-2xs">
+                  <div className="min-w-0 rounded-xl border-2 border-amber-300 bg-amber-50/60 p-4 shadow-2xs sm:p-5">
                     <div className="flex items-start gap-2.5">
                       <Split className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
-                      <div>
-                        <h3 className="text-sm font-bold text-amber-950">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-bold text-amber-950">
                           Focus &amp; Scope Check: Multiple Distinct Businesses
                           Detected
                         </h3>
@@ -1171,11 +1171,11 @@ export function WorkspaceClient({
                       </div>
                     </div>
 
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {activePillar.synthesis.wedge_candidates.map((w) => (
                         <div
                           key={w.id}
-                          className={`flex flex-col justify-between rounded-lg border bg-white p-3.5 text-xs ${
+                          className={`flex min-w-0 flex-col justify-between rounded-lg border bg-white p-3.5 text-xs break-words ${
                             w.recommended
                               ? "border-amber-400 ring-1 ring-amber-200"
                               : "border-slate-200"
@@ -1279,12 +1279,12 @@ export function WorkspaceClient({
 
               {/* Structured AI Synthesis Card */}
               {activePillar.synthesis && (
-                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 break-words shadow-2xs sm:p-5">
                   <div>
                     <h3 className="text-base font-bold text-slate-900">
                       {activePillar.synthesis.headline}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]">
                       {activePillar.synthesis.summary}
                     </p>
                   </div>
@@ -1300,19 +1300,19 @@ export function WorkspaceClient({
                             return (
                               <div
                                 key={idx}
-                                className="rounded-lg border border-slate-200 bg-slate-50/50 p-4"
+                                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:p-4"
                               >
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                  <h4 className="text-xs font-bold text-slate-900">
+                                  <h4 className="min-w-0 text-xs font-bold text-slate-900">
                                     {section.heading}
                                   </h4>
                                   <span
-                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${origin.cls}`}
+                                    className={`max-w-full rounded-full border px-2 py-0.5 text-[10px] font-semibold ${origin.cls}`}
                                   >
                                     {origin.label}
                                   </span>
                                 </div>
-                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-700">
+                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-700 [overflow-wrap:anywhere]">
                                   {(section.bullets ?? []).map((b, bIdx) => (
                                     <li key={bIdx}>{b}</li>
                                   ))}
@@ -1329,7 +1329,7 @@ export function WorkspaceClient({
               {/* Red Flags & [DATA GAP] Dispositions */}
               {(activePillar.redFlags.length > 0 ||
                 activePillar.dataGaps.length > 0) && (
-                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Red Flags &amp; Data Gaps — Founder Dispositions
@@ -1350,7 +1350,7 @@ export function WorkspaceClient({
                         return (
                           <div
                             key={flag.id}
-                            className={`rounded-lg border p-3.5 text-xs ${
+                            className={`min-w-0 rounded-lg border p-3.5 text-xs ${
                               flag.disposition !== "active"
                                 ? "border-emerald-200 bg-emerald-50/30"
                                 : isFatal
@@ -1359,7 +1359,7 @@ export function WorkspaceClient({
                             }`}
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-2">
                                 {isFatal ? (
                                   <ShieldAlert className="h-4 w-4 shrink-0 text-red-700" />
                                 ) : (
@@ -1377,12 +1377,12 @@ export function WorkspaceClient({
                                 >
                                   {flag.severity}
                                 </span>
-                                <span className="font-semibold text-slate-900">
+                                <span className="min-w-0 break-words font-semibold text-slate-900">
                                   {flag.title}
                                 </span>
                               </div>
 
-                              <div className="flex items-center gap-1">
+                              <div className="flex flex-wrap items-center gap-1">
                                 {(
                                   ["active", "mitigated", "dismissed"] as const
                                 ).map((disp) => (
@@ -1404,7 +1404,7 @@ export function WorkspaceClient({
                               </div>
                             </div>
 
-                            <p className="mt-1.5 leading-relaxed text-slate-700">
+                            <p className="mt-1.5 leading-relaxed break-words text-slate-700 [overflow-wrap:anywhere]">
                               {flag.detail}
                             </p>
 
@@ -1419,7 +1419,7 @@ export function WorkspaceClient({
                                   })
                                 }
                                 placeholder="Founder mitigation plan or why you disagree with this flag..."
-                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
+                                className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
                               />
                               <button
                                 type="button"
@@ -1430,7 +1430,7 @@ export function WorkspaceClient({
                                     noteVal
                                   )
                                 }
-                                className="min-h-[38px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
+                                className="min-h-[38px] shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
                               >
                                 Save Note
                               </button>
@@ -1453,19 +1453,19 @@ export function WorkspaceClient({
                         return (
                           <div
                             key={gap.id}
-                            className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                            className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-2">
                                 <HelpCircle className="h-4 w-4 shrink-0 text-slate-500" />
                                 <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
                                   DATA GAP #{idx + 1}
                                 </span>
-                                <span className="font-semibold text-slate-900">
+                                <span className="min-w-0 break-words font-semibold text-slate-900">
                                   {gap.topic}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-1">
+                              <div className="flex flex-wrap items-center gap-1">
                                 {(
                                   ["active", "mitigated", "dismissed"] as const
                                 ).map((disp) => (
@@ -1486,10 +1486,10 @@ export function WorkspaceClient({
                                 ))}
                               </div>
                             </div>
-                            <p className="mt-1.5 text-slate-700">
+                            <p className="mt-1.5 break-words text-slate-700 [overflow-wrap:anywhere]">
                               {gap.reason}
                             </p>
-                            <p className="mt-1 text-slate-600">
+                            <p className="mt-1 break-words text-slate-600 [overflow-wrap:anywhere]">
                               <strong>Suggested Manual Check:</strong>{" "}
                               {gap.suggested_manual_check}
                             </p>
@@ -1504,14 +1504,14 @@ export function WorkspaceClient({
                                   })
                                 }
                                 placeholder="Log manual check result or founder note..."
-                                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
+                                className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 sm:py-1"
                               />
                               <button
                                 type="button"
                                 onClick={() =>
                                   updateDataGap(gap, gap.disposition, noteVal)
                                 }
-                                className="min-h-[38px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
+                                className="min-h-[38px] shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
                               >
                                 Save Note
                               </button>
@@ -1571,16 +1571,16 @@ export function WorkspaceClient({
               />
 
               {/* Desktop & Mobile Prev / Next Pillar Footer (matches Niche-Directory-Builder StageWorkspace) */}
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 pt-4 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveStep(Math.max(0, activeStep - 1));
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:flex-none"
+                  className="inline-flex min-h-[42px] min-w-[120px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:min-w-0 sm:flex-none"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                   {activeStep === 1 ? "Step 0: Brief" : `Pillar ${activeStep - 1}`}
                 </button>
                 {activeStep < 7 ? (
@@ -1590,28 +1590,28 @@ export function WorkspaceClient({
                       setActiveStep(activeStep + 1);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 sm:min-h-0 sm:flex-none"
+                    className="inline-flex min-h-[42px] min-w-[120px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 sm:min-h-0 sm:min-w-0 sm:flex-none"
                   >
                     Next: Pillar {activeStep + 1}
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                   </button>
                 ) : (
-                  <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+                  <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-none">
                     {concept.businessArchetype === "marketplace_directory" && (
                       <button
                         type="button"
                         onClick={() => setHandoffOpen(true)}
-                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:min-h-0"
+                        className="inline-flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:min-h-0 sm:flex-none"
                       >
-                        <Workflow className="h-3.5 w-3.5" />
+                        <Workflow className="h-3.5 w-3.5 shrink-0" />
                         Directory Builder
                       </button>
                     )}
                     <Link
                       href={`/concepts/${concept.id}/memo`}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 sm:min-h-0"
+                      className="inline-flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 sm:min-h-0 sm:flex-none"
                     >
-                      <FileText className="h-3.5 w-3.5" />
+                      <FileText className="h-3.5 w-3.5 shrink-0" />
                       Investor Memo
                     </Link>
                   </div>

@@ -214,9 +214,9 @@ export function QueryPreviewPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+    <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
       {/* Founder Pre-Run Hypothesis / Private Context */}
-      <div>
+      <div className="min-w-0">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <label className="text-xs font-semibold text-violet-900">
             Your Hypothesis &amp; Private Context for Pillar {def.number}{" "}
@@ -251,21 +251,21 @@ export function QueryPreviewPanel({
 
       {/* Editable Query Preview (for Research Pillars 2-6) */}
       {def.usesExternalResearch && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-4">
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-slate-600" />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Search className="h-4 w-4 shrink-0 text-slate-600" />
               <span className="text-xs font-semibold text-slate-800">
                 Editable Research Query Preview
               </span>
               {def.usesArcticShift && (
-                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                <span className="max-w-full break-words rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
                   Arctic Shift ($0)
                 </span>
               )}
               {def.usesDataForSeo && (
-                <span className="inline-flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-800">
-                  <DollarSign className="h-3 w-3" />
+                <span className="inline-flex max-w-full flex-wrap items-center gap-0.5 break-words rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-800">
+                  <DollarSign className="h-3 w-3 shrink-0" />
                   {offlineDemoMode
                     ? "Offline ($0)"
                     : plan
@@ -274,12 +274,12 @@ export function QueryPreviewPanel({
                 </span>
               )}
               {def.usesGeminiGrounding && (
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
+                <span className="max-w-full break-words rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
                   Live Web Research (Gemini)
                 </span>
               )}
               {def.number === 4 && plan?.buyer_language_grounded && (
-                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                <span className="max-w-full break-words rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
                   Grounded in Pillar 3 Buyer Language
                 </span>
               )}
@@ -301,10 +301,10 @@ export function QueryPreviewPanel({
           </div>
 
           {plan ? (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {def.usesArcticShift && (
                 <>
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-1 block text-[11px] font-medium text-slate-600">
                       Target Subreddits (comma-separated, without r/)
                     </label>
@@ -312,10 +312,10 @@ export function QueryPreviewPanel({
                       type="text"
                       value={subredditsText}
                       onChange={(e) => setSubredditsText(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-1 block text-[11px] font-medium text-slate-600">
                       Reddit Search Phrases (comma-separated)
                     </label>
@@ -324,14 +324,14 @@ export function QueryPreviewPanel({
                         type="text"
                         value={redditQueriesText}
                         onChange={(e) => setRedditQueriesText(e.target.value)}
-                        className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:flex-1"
                       />
                       <select
                         value={lookback}
                         onChange={(e) =>
                           setLookback(e.target.value as "1y" | "2y" | "all")
                         }
-                        className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                        className="w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs sm:w-auto"
                       >
                         <option value="1y">1 yr</option>
                         <option value="2y">2 yrs</option>
@@ -343,7 +343,7 @@ export function QueryPreviewPanel({
               )}
 
               {def.number === 4 && (
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
                     3 Customer Google Searches (1: Problem/Workaround, 2: Solution Shopping, 3: Competitor Alternative — comma-separated)
                   </label>
@@ -351,7 +351,7 @@ export function QueryPreviewPanel({
                     type="text"
                     value={serpText}
                     onChange={(e) => setSerpText(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
                   {csvToList(serpText).length > 3 && (
                     <p className="mt-1 text-[11px] text-amber-700">
@@ -362,7 +362,7 @@ export function QueryPreviewPanel({
               )}
 
               {def.usesDataForSeo && (
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
                     Keywords to Check (Search Volume &amp; Cost Per Click / CPC, comma-separated)
                   </label>
@@ -370,13 +370,13 @@ export function QueryPreviewPanel({
                     type="text"
                     value={keywordsText}
                     onChange={(e) => setKeywordsText(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
                 </div>
               )}
 
               {(def.number === 4 || def.number === 5) && (
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
                     Named Competitors to Check (Reviews / Pricing)
                   </label>
@@ -384,13 +384,13 @@ export function QueryPreviewPanel({
                     type="text"
                     value={competitorsText}
                     onChange={(e) => setCompetitorsText(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
                 </div>
               )}
 
               {def.usesGeminiGrounding && (
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-medium text-slate-600">
                     Live Web Research Questions (one per line)
                   </label>
@@ -398,7 +398,7 @@ export function QueryPreviewPanel({
                     rows={2}
                     value={anglesText}
                     onChange={(e) => setAnglesText(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
                 </div>
               )}
@@ -417,17 +417,19 @@ export function QueryPreviewPanel({
       {/* Action Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {def.usesExternalResearch ? (
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs text-slate-600">
             <input
               type="checkbox"
               checked={forceRefresh}
               onChange={(e) => setForceRefresh(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300"
+              className="h-3.5 w-3.5 shrink-0 rounded border-slate-300"
             />
-            Bypass 30-day API cache (force fresh fetch)
+            <span className="min-w-0 break-words">
+              Bypass 30-day API cache (force fresh fetch)
+            </span>
           </label>
         ) : (
-          <span className="text-xs text-slate-500">
+          <span className="min-w-0 text-xs text-slate-500">
             Synthesizes Concept Brief, Founder Profile, and carry-forward pillar
             judgment ($0 DataForSEO).
           </span>

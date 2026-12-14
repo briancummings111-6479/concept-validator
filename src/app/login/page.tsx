@@ -41,7 +41,7 @@ function LoginFormInner() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-x-clip bg-slate-50 px-4 py-16">
       <button
         type="button"
         onClick={toggleTheme}
@@ -57,12 +57,12 @@ function LoginFormInner() {
           <Moon className="h-4 w-4" />
         )}
       </button>
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-sm min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
             <Compass className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-lg font-semibold text-slate-900">
               Concept Validator
             </h1>

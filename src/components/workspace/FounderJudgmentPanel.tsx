@@ -85,10 +85,10 @@ export function FounderJudgmentPanel({
   }
 
   return (
-    <div className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-2xs sm:p-5">
+    <div className="min-w-0 rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-2xs sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Scale className="h-4 w-4 text-violet-700" />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Scale className="h-4 w-4 shrink-0 text-violet-700" />
           <h3 className="text-sm font-semibold text-violet-950">
             Founder Judgment &amp; Pillar {pillarNumber} Call
           </h3>
@@ -99,7 +99,7 @@ export function FounderJudgmentPanel({
             </span>
           )}
         </div>
-        <span className="text-[11px] text-violet-700">
+        <span className="min-w-0 break-words text-[11px] text-violet-700">
           Carries forward into later pillars &amp; the Pillar 7 Failure Audit
         </span>
       </div>
@@ -165,9 +165,9 @@ export function FounderJudgmentPanel({
       </div>
 
       {/* AI Evidence Score vs. Founder Score Override */}
-      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mb-4 min-w-0 rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0 break-words">
             <div className="text-xs font-semibold text-slate-800">
               AI Evidence Score:{" "}
               <span className="text-base text-slate-950">
@@ -175,11 +175,13 @@ export function FounderJudgmentPanel({
               </span>
             </div>
             {aiRationale && (
-              <p className="mt-0.5 text-xs text-slate-500">{aiRationale}</p>
+              <p className="mt-0.5 break-words text-xs text-slate-500">
+                {aiRationale}
+              </p>
             )}
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-violet-900">
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs font-medium text-violet-900">
             <input
               type="checkbox"
               checked={overrideEnabled}
@@ -189,22 +191,24 @@ export function FounderJudgmentPanel({
                   setOverrideScore(aiScore);
                 }
               }}
-              className="h-4 w-4 rounded border-violet-300 text-violet-700"
+              className="h-4 w-4 shrink-0 rounded border-violet-300 text-violet-700"
             />
-            Override with Founder Judgment Score
+            <span className="min-w-0 break-words">
+              Override with Founder Judgment Score
+            </span>
           </label>
         </div>
 
         {overrideEnabled && (
           <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={overrideScore}
                 onChange={(e) => setOverrideScore(Number(e.target.value))}
-                className="flex-1 accent-violet-700"
+                className="min-w-[140px] flex-1 accent-violet-700"
               />
               <input
                 type="number"
@@ -216,7 +220,7 @@ export function FounderJudgmentPanel({
                     Math.max(0, Math.min(100, Number(e.target.value) || 0))
                   )
                 }
-                className="w-16 rounded-md border border-violet-300 px-2 py-1 text-center text-sm font-semibold text-violet-950"
+                className="w-16 shrink-0 rounded-md border border-violet-300 px-2 py-1 text-center text-sm font-semibold text-violet-950"
               />
               {aiScore !== null && (
                 <button
@@ -225,7 +229,7 @@ export function FounderJudgmentPanel({
                     setOverrideEnabled(false);
                     setOverrideReason("");
                   }}
-                  className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
                   title="Revert to AI score"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -238,7 +242,7 @@ export function FounderJudgmentPanel({
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
               placeholder="Required rationale: Why does your founder judgment score this higher or lower than external evidence?"
-              className="w-full rounded-md border border-violet-200 px-3 py-1.5 text-xs text-slate-800"
+              className="w-full min-w-0 rounded-md border border-violet-200 px-3 py-1.5 text-xs text-slate-800"
             />
           </div>
         )}

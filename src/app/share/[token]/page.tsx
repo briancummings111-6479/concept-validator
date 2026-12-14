@@ -17,7 +17,7 @@ export default async function SharedMemoPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6 print:bg-white print:p-0">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-100 px-3.5 py-5 sm:px-6 sm:py-8 print:overflow-visible print:bg-white print:p-0">
       <MemoDocument concept={concept} isPublicShare />
     </div>
   );

@@ -41,7 +41,7 @@ export default async function NewConceptPage(props: {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50">
       <TopNav offlineDemoMode={offlineDemoMode} />
       <IntakeClient
         profileStore={profileStore}

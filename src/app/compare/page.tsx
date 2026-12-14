@@ -25,7 +25,7 @@ export default async function ComparePage({
   const items = selected.length > 0 ? selected : allConcepts.slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50">
       <TopNav offlineDemoMode={offlineDemoMode} />
       <CompareClient items={items} />
     </div>

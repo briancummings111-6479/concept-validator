@@ -49,23 +49,23 @@ export function MonetizationLikelihoodCard({
 
   return (
     <div
-      className={`space-y-4 rounded-xl border bg-white p-4 shadow-2xs sm:p-5 ${overallStyle.borderCls}`}
+      className={`min-w-0 space-y-4 rounded-xl border bg-white p-4 shadow-2xs sm:p-5 ${overallStyle.borderCls}`}
     >
       {/* Header & Overall Likelihood */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-            <BadgeDollarSign className="h-3.5 w-3.5 text-emerald-700" />
+            <BadgeDollarSign className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
             Monetization Likelihood Advisory
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${overallStyle.badgeCls}`}
+              className={`max-w-full break-words rounded-full border px-2.5 py-0.5 text-xs font-bold ${overallStyle.badgeCls}`}
             >
               {snapshot.overall_label}
             </span>
             {snapshot.monetization_play && (
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900">
+              <span className="max-w-full break-words rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900">
                 {PLAY_MODE_LABELS[snapshot.monetization_play] ??
                   snapshot.monetization_play}
               </span>
@@ -73,9 +73,9 @@ export function MonetizationLikelihoodCard({
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        <div className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs break-words">
           <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-            <TrendingUp className="h-3 w-3 text-blue-700" />
+            <TrendingUp className="h-3 w-3 shrink-0 text-blue-700" />
             Recommended Primary Model
           </div>
           <div className="mt-0.5 font-semibold text-slate-900">
@@ -85,18 +85,18 @@ export function MonetizationLikelihoodCard({
       </div>
 
       {/* Plain-English Summary */}
-      <p className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-700">
+      <p className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed break-words text-slate-700">
         {snapshot.summary}
       </p>
 
       {/* Channel-by-Channel Breakdown */}
       {channels.length > 0 && (
-        <div>
+        <div className="min-w-0">
           <div className="mb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
             Revenue Stream Breakdown ({channels.length})
           </div>
           <div
-            className={`grid gap-3 sm:grid-cols-2 ${
+            className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
               channels.length === 3 ? "lg:grid-cols-3" : ""
             }`}
           >
@@ -105,11 +105,11 @@ export function MonetizationLikelihoodCard({
               return (
                 <div
                   key={`${ch.channel}-${idx}`}
-                  className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs"
+                  className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs break-words"
                 >
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-1.5">
-                      <span className="font-bold text-slate-900">
+                      <span className="min-w-0 break-words font-bold text-slate-900">
                         {ch.label}
                       </span>
                       <span
@@ -130,7 +130,7 @@ export function MonetizationLikelihoodCard({
 
                   <div className="mt-2.5 flex items-start gap-1.5 border-t border-slate-200/80 pt-2 text-[11px] text-amber-900">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
-                    <span>
+                    <span className="min-w-0 break-words">
                       <strong>Watch:</strong> {ch.key_blocker}
                     </span>
                   </div>

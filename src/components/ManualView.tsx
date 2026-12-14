@@ -246,7 +246,7 @@ function renderInline(text: string, keyPrefix: string) {
       return (
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-slate-900"
+          className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-slate-900 break-words [overflow-wrap:anywhere]"
         >
           {seg.slice(1, -1)}
         </code>
@@ -268,7 +268,7 @@ function renderInline(text: string, keyPrefix: string) {
                 <Link
                   key={`${keyPrefix}-l-${idx}-${tIdx}`}
                   href={href}
-                  className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                  className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 break-words [overflow-wrap:anywhere]"
                 >
                   {label}
                 </Link>
@@ -280,7 +280,7 @@ function renderInline(text: string, keyPrefix: string) {
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 break-words [overflow-wrap:anywhere]"
               >
                 {label}
               </a>
@@ -351,9 +351,9 @@ export function ManualView({ markdown }: { markdown: string }) {
   const { blocks, toc } = parseManualMarkdown(markdown);
 
   return (
-    <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-[1280px] px-3.5 py-5 sm:px-6 sm:py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
           <Link
             href="/"
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
@@ -384,9 +384,9 @@ export function ManualView({ markdown }: { markdown: string }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
         {/* Table of Contents (Collapsible on mobile, sticky on desktop) */}
-        <aside className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto">
+        <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto">
           <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-600 uppercase">
             <List className="h-3.5 w-3.5 text-blue-700" />
             Contents
@@ -396,7 +396,7 @@ export function ManualView({ markdown }: { markdown: string }) {
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className={`block rounded-md px-2 py-1 leading-snug transition hover:bg-slate-50 hover:text-blue-700 ${
+                className={`block break-words rounded-md px-2 py-1 leading-snug transition hover:bg-slate-50 hover:text-blue-700 ${
                   item.level === 2
                     ? "mt-1.5 font-semibold text-slate-900"
                     : "pl-4 text-slate-600"
@@ -409,7 +409,7 @@ export function ManualView({ markdown }: { markdown: string }) {
         </aside>
 
         {/* Manual Content */}
-        <article className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-8">
+        <article className="min-w-0 space-y-4 break-words rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-8">
           {blocks.map((block, idx) => {
             if (block.type === "hr") {
               return <hr key={idx} className="my-6 border-slate-200" />;
@@ -464,7 +464,7 @@ export function ManualView({ markdown }: { markdown: string }) {
               return (
                 <pre
                   key={idx}
-                  className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800"
+                  className="max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800"
                 >
                   <code>{block.content}</code>
                 </pre>
@@ -488,7 +488,9 @@ export function ManualView({ markdown }: { markdown: string }) {
                   </div>
                   {(block.caption || block.alt) && (
                     <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
-                      <span>{block.caption || block.alt}</span>
+                      <span className="min-w-0 break-words">
+                        {block.caption || block.alt}
+                      </span>
                       <a
                         href={block.src}
                         target="_blank"
@@ -507,7 +509,7 @@ export function ManualView({ markdown }: { markdown: string }) {
               return (
                 <blockquote
                   key={idx}
-                  className="rounded-r-lg border-l-4 border-blue-600 bg-blue-50/50 px-4 py-3 text-sm leading-relaxed text-slate-800"
+                  className="min-w-0 break-words rounded-r-lg border-l-4 border-blue-600 bg-blue-50/50 px-4 py-3 text-sm leading-relaxed text-slate-800"
                 >
                   {block.lines.map((line, lIdx) => (
                     <p key={lIdx}>{renderInline(line, `bq-${idx}-${lIdx}`)}</p>
@@ -520,7 +522,7 @@ export function ManualView({ markdown }: { markdown: string }) {
               return (
                 <div
                   key={idx}
-                  className="overflow-x-auto rounded-lg border border-slate-200"
+                  className="min-w-0 max-w-full overflow-x-auto rounded-lg border border-slate-200"
                 >
                   <table className="w-full text-left text-xs sm:text-sm">
                     <thead>

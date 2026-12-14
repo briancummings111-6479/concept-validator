@@ -46,18 +46,24 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
   }
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+    <header className="no-print sticky top-0 z-30 w-full overflow-x-clip border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-6">
           <Link
             href="/"
-            className="flex min-w-0 shrink items-center gap-2.5 whitespace-nowrap font-semibold tracking-tight text-slate-900"
+            className="flex min-w-0 shrink items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-slate-900 sm:gap-2.5"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-blue-400 shadow-xs">
               <Compass className="h-4 w-4" />
             </div>
             <div className="min-w-0 leading-tight">
-              <span className={isMobile ? "block truncate text-sm" : "block text-sm font-bold"}>
+              <span
+                className={
+                  isMobile
+                    ? "block truncate text-sm font-semibold"
+                    : "block truncate text-sm font-bold"
+                }
+              >
                 Concept Validator
               </span>
               {!isMobile && (
@@ -134,7 +140,7 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {offlineDemoMode && !isMobile && (
             <Link
               href="/settings"
@@ -151,9 +157,10 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               href="/settings"
               className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800"
               title="Offline Demo Mode"
+              aria-label="Offline Demo Mode settings"
             >
-              <ShieldAlert className="h-3 w-3 shrink-0" />
-              <span>Offline</span>
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden min-[390px]:inline">Offline</span>
             </Link>
           )}
 
@@ -171,10 +178,10 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
 
           <Link
             href="/concepts/new"
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blue-700 font-medium text-white shadow-xs transition hover:bg-blue-800 ${
+            className={`inline-flex items-center whitespace-nowrap rounded-md bg-blue-700 font-medium text-white shadow-xs transition hover:bg-blue-800 ${
               isMobile
-                ? "min-h-[38px] px-3 py-1.5 text-xs"
-                : "px-3 py-1.5 text-sm"
+                ? "min-h-[36px] gap-1 px-2.5 py-1 text-xs"
+                : "gap-1.5 px-3 py-1.5 text-sm"
             }`}
           >
             <Plus className="h-4 w-4 shrink-0" />
@@ -192,7 +199,7 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
             }
             className={`inline-flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 ${
-              isMobile ? "h-10 w-10" : "h-8 w-8"
+              isMobile ? "h-9 w-9" : "h-8 w-8"
             }`}
           >
             {theme === "dark" ? (
@@ -208,7 +215,7 @@ export function TopNav({ offlineDemoMode }: TopNavProps) {
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             >
               {menuOpen ? (
                 <X className="h-5 w-5" />

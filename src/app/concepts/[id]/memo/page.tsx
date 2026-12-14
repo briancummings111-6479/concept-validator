@@ -27,9 +27,9 @@ export default async function ConceptMemoPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 print:bg-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50 print:overflow-visible print:bg-white">
       <TopNav offlineDemoMode={offlineDemoMode} />
-      <main className="px-4 py-8 sm:px-6 print:p-0">
+      <main className="w-full min-w-0 px-3.5 py-5 sm:px-6 sm:py-8 print:p-0">
         <MemoActionsBar
           conceptId={concept.id}
           conceptTitle={concept.title}

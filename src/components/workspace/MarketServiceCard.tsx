@@ -63,29 +63,29 @@ export function MarketServiceCard({
 
   return (
     <div
-      className={`space-y-4 rounded-xl border bg-white p-4 shadow-2xs sm:p-5 ${style.borderCls}`}
+      className={`min-w-0 space-y-4 rounded-xl border bg-white p-4 shadow-2xs sm:p-5 ${style.borderCls}`}
     >
       {/* Header & Diagnosis Badges */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-            <Search className="h-3.5 w-3.5 text-blue-700" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-blue-700" />
             Search &amp; AI Market-Service Snapshot
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${style.badgeCls}`}
+              className={`max-w-full break-words rounded-full border px-2.5 py-0.5 text-xs font-bold ${style.badgeCls}`}
             >
               {snapshot.service_balance_label}
             </span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 capitalize">
+            <span className="max-w-full break-words rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 capitalize">
               Crowding: {snapshot.crowding_level}
             </span>
           </div>
         </div>
 
         {totalQueries > 0 && (
-          <div className="flex flex-wrap gap-1.5 text-[11px]">
+          <div className="flex max-w-full flex-wrap gap-1.5 text-[11px]">
             <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700">
               AI Overviews: <strong>{aiOverviewCount}/{totalQueries}</strong>
             </span>
@@ -117,8 +117,8 @@ export function MarketServiceCard({
       </div>
 
       {/* Plain-English Diagnosis + What AI Currently Recommends */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs break-words">
           <div className="mb-1 font-bold text-slate-900">
             Why This Diagnosis
           </div>
@@ -127,10 +127,10 @@ export function MarketServiceCard({
           </p>
         </div>
 
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-xs">
+        <div className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-xs break-words">
           <div className="mb-1 flex items-center gap-1.5 font-bold text-indigo-950">
-            <Bot className="h-3.5 w-3.5 text-indigo-700" />
-            What Google AI &amp; AI Assistants Recommend Today
+            <Bot className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
+            <span>What Google AI &amp; AI Assistants Recommend Today</span>
           </div>
           <p className="leading-relaxed text-slate-700">
             {snapshot.ai_answer_summary}
@@ -140,7 +140,7 @@ export function MarketServiceCard({
 
       {/* Per-Query Breakdown (Desktop Table + Mobile Cards) */}
       {queries.length > 0 && (
-        <div>
+        <div className="min-w-0">
           <div className="mb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
             Customer Search Angles Tested ({queries.length})
           </div>
@@ -149,7 +149,7 @@ export function MarketServiceCard({
             {queries.map((q, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
+                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs break-words"
               >
                 <div className="font-semibold text-slate-900">
                   &ldquo;{q.query}&rdquo;
@@ -183,7 +183,7 @@ export function MarketServiceCard({
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 sm:block">
+          <div className="hidden w-full max-w-full overflow-x-auto rounded-lg border border-slate-200 sm:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
@@ -303,16 +303,16 @@ export function MarketServiceCard({
                     key={idx}
                     type="button"
                     onClick={() => onUseBuyerTerm(term)}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900"
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-[11px] font-medium whitespace-normal break-words text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900"
                     title="Add this phrase to Pillar 4 Google Search queries"
                   >
                     <Plus className="h-3 w-3 shrink-0 text-blue-600" />
-                    <span>{term}</span>
+                    <span className="min-w-0 break-words">{term}</span>
                   </button>
                 ) : (
                   <span
                     key={idx}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                    className="max-w-full rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium break-words text-slate-700"
                   >
                     {term}
                   </span>

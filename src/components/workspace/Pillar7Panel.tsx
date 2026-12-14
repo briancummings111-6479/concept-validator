@@ -82,14 +82,14 @@ export function Pillar7Panel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Dual Readout: AI Evidence Baseline vs. Founder-Adjusted Score */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
             AI Evidence Baseline
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="text-3xl font-bold text-slate-900">
               {sc.total_scored_weight > 0 ? sc.ai_baseline_score : "—"}
               <span className="text-sm font-normal text-slate-400">/100</span>
@@ -108,11 +108,11 @@ export function Pillar7Panel({
           </p>
         </div>
 
-        <div className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-5 shadow-2xs">
+        <div className="min-w-0 rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-2xs sm:p-5">
           <div className="text-xs font-semibold tracking-wide text-violet-800 uppercase">
             Founder-Adjusted Score
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="text-3xl font-bold text-violet-950">
               {sc.total_scored_weight > 0 ? sc.adjusted_score : "—"}
               <span className="text-sm font-normal text-violet-400">/100</span>
@@ -134,7 +134,7 @@ export function Pillar7Panel({
       </div>
 
       {/* Interactive Weighted Scorecard Table (Desktop) / Cards (Mobile) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900">
             Weighted Evaluation Scorecard (Pillars 1–6)
@@ -154,13 +154,13 @@ export function Pillar7Panel({
             {sc.breakdown.map((row) => (
               <div
                 key={row.pillar_number}
-                className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onJumpToPillar(row.pillar_number)}
-                    className="text-left font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                    className="min-w-0 break-words text-left font-semibold text-slate-900 hover:text-blue-700 hover:underline"
                   >
                     P{row.pillar_number}: {row.title}
                   </button>
@@ -182,13 +182,13 @@ export function Pillar7Panel({
                 </div>
 
                 {row.override_reason && (
-                  <div className="mt-1 text-[11px] text-violet-700">
+                  <div className="mt-1 break-words text-[11px] text-violet-700">
                     Override: {row.override_reason}
                   </div>
                 )}
 
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-                  <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
+                  <div className="min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5">
                     <div className="text-[10px] text-slate-500">Weight</div>
                     {editingWeights ? (
                       <input
@@ -215,19 +215,19 @@ export function Pillar7Panel({
                       </div>
                     )}
                   </div>
-                  <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
+                  <div className="min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5">
                     <div className="text-[10px] text-slate-500">AI Score</div>
                     <div className="font-semibold text-slate-700">
                       {row.ai_score ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded border border-violet-200 bg-violet-50/40 px-2 py-1.5">
+                  <div className="min-w-0 rounded border border-violet-200 bg-violet-50/40 px-2 py-1.5">
                     <div className="text-[10px] text-violet-700">Override</div>
                     <div className="font-semibold text-violet-800">
                       {row.founder_score_override ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded border border-slate-300 bg-white px-2 py-1.5">
+                  <div className="min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5">
                     <div className="text-[10px] text-slate-500">Effective</div>
                     <div className="font-bold text-slate-950">
                       {row.effective_score ?? "—"}
@@ -238,7 +238,7 @@ export function Pillar7Panel({
             ))}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="w-full max-w-full overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -346,9 +346,9 @@ export function Pillar7Panel({
 
       {/* 18-Month Failure Risk Audit */}
       {synthesis?.pre_mortem && synthesis.pre_mortem.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-white p-5 shadow-2xs">
+        <div className="min-w-0 rounded-xl border border-red-200 bg-white p-4 break-words shadow-2xs sm:p-5">
           <div className="mb-3 flex items-center gap-2">
-            <AlertOctagon className="h-4 w-4 text-red-700" />
+            <AlertOctagon className="h-4 w-4 shrink-0 text-red-700" />
             <h3 className="text-sm font-semibold text-slate-900">
               18-Month Failure Risk Audit (&ldquo;How Could This Fail?&rdquo;)
             </h3>
@@ -357,13 +357,13 @@ export function Pillar7Panel({
             {synthesis.pre_mortem.map((fm) => (
               <div
                 key={fm.rank}
-                className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">
+                  <span className="min-w-0 break-words font-semibold text-slate-900">
                     #{fm.rank} {fm.failure_mode}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {fm.from_founder_override && (
                       <span className="rounded bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-900">
                         Tests Founder Override / Assumption
@@ -394,9 +394,9 @@ export function Pillar7Panel({
 
       {/* 14-Day Real-World Test Plan */}
       {synthesis?.smoke_test_plan && synthesis.smoke_test_plan.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 break-words shadow-2xs sm:p-5">
           <div className="mb-3 flex items-center gap-2">
-            <CalendarCheck2 className="h-4 w-4 text-blue-700" />
+            <CalendarCheck2 className="h-4 w-4 shrink-0 text-blue-700" />
             <h3 className="text-sm font-semibold text-slate-900">
               14-Day Real-World Test Plan (Before Building)
             </h3>
@@ -405,17 +405,17 @@ export function Pillar7Panel({
             {synthesis.smoke_test_plan.map((step, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs"
+                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs"
               >
                 <div className="font-semibold text-blue-900">
                   {step.day_range}
                 </div>
                 <p className="mt-1 text-slate-800">{step.action}</p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <div className="rounded bg-emerald-50 px-2.5 py-1.5 text-emerald-900">
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="min-w-0 rounded bg-emerald-50 px-2.5 py-1.5 text-emerald-900">
                     <strong>Pass Metric:</strong> {step.success_metric}
                   </div>
-                  <div className="rounded bg-red-50 px-2.5 py-1.5 text-red-900">
+                  <div className="min-w-0 rounded bg-red-50 px-2.5 py-1.5 text-red-900">
                     <strong>Kill Signal:</strong> {step.kill_signal}
                   </div>
                 </div>
@@ -427,7 +427,7 @@ export function Pillar7Panel({
 
       {/* Pivot Suggestions */}
       {synthesis?.pivot_suggestions && synthesis.pivot_suggestions.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5">
+        <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/40 p-4 sm:p-5">
           <h3 className="text-sm font-semibold text-amber-950">
             Alternative Directions Worth Testing
           </h3>
@@ -437,11 +437,11 @@ export function Pillar7Panel({
                 key={idx}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white p-3 text-xs"
               >
-                <p className="flex-1 text-slate-800">{piv}</p>
+                <p className="min-w-0 flex-1 break-words text-slate-800">{piv}</p>
                 <button
                   type="button"
                   onClick={() => onForkPivot(piv)}
-                  className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
                 >
                   <GitBranch className="h-3.5 w-3.5" />
                   Create Pivot Copy (v2)
@@ -453,7 +453,7 @@ export function Pillar7Panel({
       )}
 
       {/* Founder Final Go / Pivot / No-Go Decision */}
-      <div className="rounded-xl border-2 border-violet-300 bg-white p-4 shadow-xs sm:p-5">
+      <div className="min-w-0 rounded-xl border-2 border-violet-300 bg-white p-4 shadow-xs sm:p-5">
         <h3 className="text-sm font-semibold text-slate-900">
           Your Final Founder Call &amp; Reasoning
         </h3>
@@ -468,7 +468,7 @@ export function Pillar7Panel({
               key={v}
               type="button"
               onClick={() => setVerdict(v)}
-              className={`min-h-[42px] rounded-lg border px-3 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
+              className={`min-h-[42px] min-w-0 rounded-lg border px-2 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
                 verdict === v
                   ? verdictPillClass(v) + " ring-2 ring-offset-1"
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -514,18 +514,20 @@ export function Pillar7Panel({
 
       {/* Downstream Niche-Directory-Builder Handoff */}
       {concept.businessArchetype === "marketplace_directory" && (
-        <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-4 shadow-2xs sm:p-5">
+        <div className="min-w-0 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-4 shadow-2xs sm:p-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-emerald-950">
-                <Workflow className="h-4 w-4 text-emerald-700" />
-                Ready to Build? Export to Niche Directory Builder
+                <Workflow className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span className="min-w-0 break-words">
+                  Ready to Build? Export to Niche Directory Builder
+                </span>
               </div>
-              <p className="mt-0.5 text-xs text-emerald-900/80">
+              <p className="mt-0.5 break-words text-xs text-emerald-900/80">
                 Package this concept&apos;s monetization stack, 1-region MVD
                 scope, sweaty data schema, affiliate partners, and seed buyer
                 queries into a ready-to-import{" "}
-                <code className="font-mono text-[11px]">
+                <code className="break-words font-mono text-[11px]">
                   ConceptValidatorManifest
                 </code>{" "}
                 JSON.
@@ -534,7 +536,7 @@ export function Pillar7Panel({
             <button
               type="button"
               onClick={() => setHandoffOpen(true)}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:min-h-0"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:min-h-0 sm:w-auto sm:shrink-0"
             >
               <Workflow className="h-3.5 w-3.5" />
               Export to Directory Builder

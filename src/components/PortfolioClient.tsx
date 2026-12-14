@@ -213,13 +213,13 @@ export function PortfolioClient({
 
   return (
     <div
-      className={`mx-auto max-w-[1320px] space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8 ${
+      className={`mx-auto w-full max-w-[1320px] space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8 ${
         hasMobileCompareBar ? "pb-24" : ""
       }`}
     >
       {/* Header Row */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Concept Portfolio
           </h1>
@@ -274,15 +274,16 @@ export function PortfolioClient({
       </div>
 
       {/* Filter Tabs & Keyword Search */}
-      <div>
+      <div className="min-w-0 max-w-full">
         <div className="flex flex-col justify-between gap-2.5 border-b border-slate-200 pb-3 md:flex-row md:items-center md:gap-3">
-          <div
-            className={
-              isMobile
-                ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-3.5 pb-1"
-                : "flex flex-wrap items-center gap-1.5"
-            }
-          >
+          <div className="min-w-0 max-w-full md:flex-1">
+            <div
+              className={
+                isMobile
+                  ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-3.5 pb-1 sm:mx-0 sm:px-0"
+                  : "flex flex-wrap items-center gap-1.5"
+              }
+            >
             {STATUS_TABS.map((tab) => {
               const count =
                 tab.key === "all"
@@ -310,6 +311,7 @@ export function PortfolioClient({
                 </button>
               );
             })}
+            </div>
           </div>
 
           <div className="relative w-full shrink-0 md:w-48 lg:w-72 xl:w-80">
@@ -346,13 +348,14 @@ export function PortfolioClient({
         </div>
 
         <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div
-            className={
-              isMobile
-                ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-3.5 pb-1"
-                : "flex flex-wrap items-center gap-1.5"
-            }
-          >
+          <div className="min-w-0 max-w-full">
+            <div
+              className={
+                isMobile
+                  ? "no-scrollbar -mx-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-3.5 pb-1 sm:mx-0 sm:px-0"
+                  : "flex flex-wrap items-center gap-1.5"
+              }
+            >
             <span className="mr-1 shrink-0 text-[11px] font-medium text-slate-500">
               Designation:
             </span>
@@ -425,6 +428,7 @@ export function PortfolioClient({
                 )
               </span>
             </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 sm:text-xs">
@@ -445,7 +449,7 @@ export function PortfolioClient({
 
       {designationError && (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
-          <span>{designationError}</span>
+          <span className="min-w-0 break-words">{designationError}</span>
           <button
             type="button"
             onClick={() => setDesignationError(null)}
@@ -534,7 +538,7 @@ export function PortfolioClient({
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((concept) => {
             const reviewedCount = concept.pillars.filter(
               (p) => p.status === "reviewed"
@@ -559,7 +563,7 @@ export function PortfolioClient({
             return (
               <div
                 key={concept.id}
-                className={`flex flex-col justify-between rounded-xl border p-5 shadow-2xs transition ${
+                className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 shadow-2xs transition sm:p-5 ${
                   checked
                     ? "border-violet-400 bg-white ring-2 ring-violet-100"
                     : isRejected
@@ -567,7 +571,7 @@ export function PortfolioClient({
                       : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <label className="flex cursor-pointer items-center gap-2">
@@ -611,7 +615,7 @@ export function PortfolioClient({
 
                   <Link
                     href={`/concepts/${concept.id}`}
-                    className="mt-3 block text-base font-semibold text-slate-900 hover:text-blue-700"
+                    className="mt-3 block break-words text-base font-semibold text-slate-900 hover:text-blue-700"
                   >
                     {concept.title}
                   </Link>
@@ -629,14 +633,14 @@ export function PortfolioClient({
                   </div>
 
                   {concept.brief?.core_problem_hypothesis && (
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-2.5 line-clamp-2 break-words text-xs leading-relaxed text-slate-600">
                       {concept.brief.core_problem_hypothesis}
                     </p>
                   )}
 
                   {/* Metrics Row */}
                   <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-center">
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-[10px] font-medium text-slate-500 uppercase">
                         AI Base
                       </div>
@@ -646,7 +650,7 @@ export function PortfolioClient({
                           : "—"}
                       </div>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-[10px] font-medium text-violet-700 uppercase">
                         {hasOverrides ? "Adjusted" : "Score"}
                       </div>
@@ -656,7 +660,7 @@ export function PortfolioClient({
                           : "—"}
                       </div>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-[10px] font-medium text-slate-500 uppercase">
                         Pillars
                       </div>
@@ -667,7 +671,7 @@ export function PortfolioClient({
                   </div>
                   {/* Quick Founder Designation */}
                   <div
-                    className="mt-3 flex items-center gap-1.5"
+                    className="mt-3 flex flex-wrap items-center gap-1.5"
                     role="group"
                     aria-label={`Designate ${concept.title}`}
                   >
@@ -691,7 +695,7 @@ export function PortfolioClient({
                               active ? null : item.value
                             )
                           }
-                          className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] transition disabled:opacity-60 ${
+                          className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1.5 text-[11px] transition disabled:opacity-60 sm:py-1 ${
                             active
                               ? item.activeButtonClass
                               : item.idleButtonClass
@@ -708,7 +712,7 @@ export function PortfolioClient({
                   </div>
                 </div>
 
-                <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                   <div className="flex items-center gap-2 text-xs">
                     {activeFlags > 0 ? (
                       <span className="inline-flex items-center gap-1 font-medium text-amber-700">
@@ -722,7 +726,7 @@ export function PortfolioClient({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/concepts/${concept.id}/memo`}
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-2.5 sm:py-1"

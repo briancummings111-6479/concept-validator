@@ -27,7 +27,7 @@ export default async function SettingsPage({
   const googleRedirectUri = getGoogleRedirectUri(requestOrigin);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50">
       <TopNav offlineDemoMode={settings.offlineDemoMode} />
       <SettingsClient
         initialData={{ ...settings, cacheStats }}

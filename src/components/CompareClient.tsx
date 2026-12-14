@@ -23,9 +23,9 @@ export function CompareClient({ items }: CompareClientProps) {
   const { isMobile } = useDevice();
 
   return (
-    <main className="mx-auto max-w-[1440px] px-3.5 py-5 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-[1440px] px-3.5 py-5 sm:px-6 sm:py-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-        <div>
+        <div className="min-w-0">
           <Link
             href="/"
             className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
@@ -65,7 +65,7 @@ export function CompareClient({ items }: CompareClientProps) {
             {items.map((c) => (
               <div
                 key={c.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+                className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
               >
                 <div className="min-w-0">
                   <Link
@@ -126,10 +126,10 @@ export function CompareClient({ items }: CompareClientProps) {
                 return (
                   <div
                     key={c.id}
-                    className="rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs"
+                    className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold text-slate-900">
+                      <span className="min-w-0 truncate font-semibold text-slate-900">
                         {c.title}
                       </span>
                       <span
@@ -144,7 +144,7 @@ export function CompareClient({ items }: CompareClientProps) {
                     </div>
                     {c.scorecard.total_scored_weight > 0 ? (
                       <div className="mt-2 grid grid-cols-2 gap-2">
-                        <div className="rounded border border-slate-200 bg-white px-2.5 py-1.5">
+                        <div className="min-w-0 rounded border border-slate-200 bg-white px-2.5 py-1.5">
                           <div className="text-[10px] text-slate-500">
                             AI Baseline
                           </div>
@@ -155,7 +155,7 @@ export function CompareClient({ items }: CompareClientProps) {
                             </span>
                           </div>
                         </div>
-                        <div className="rounded border border-violet-200 bg-violet-50/60 px-2.5 py-1.5">
+                        <div className="min-w-0 rounded border border-violet-200 bg-violet-50/60 px-2.5 py-1.5">
                           <div className="text-[10px] text-violet-700">
                             Founder Adj.
                           </div>
@@ -200,9 +200,9 @@ export function CompareClient({ items }: CompareClientProps) {
                       return (
                         <div
                           key={c.id}
-                          className="flex items-center justify-between gap-2"
+                          className="flex min-w-0 items-center justify-between gap-2"
                         >
-                          <span className="truncate text-slate-600">
+                          <span className="min-w-0 truncate text-slate-600">
                             {c.title}
                           </span>
                           {row?.effective_score !== null &&
@@ -244,7 +244,7 @@ export function CompareClient({ items }: CompareClientProps) {
                 return (
                   <div
                     key={c.id}
-                    className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs"
+                    className="min-w-0 space-y-1.5 break-words rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs"
                   >
                     <div className="font-semibold text-slate-900">
                       {c.title}
@@ -277,7 +277,7 @@ export function CompareClient({ items }: CompareClientProps) {
         </div>
       ) : (
         /* Desktop Side-by-Side Table */
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">

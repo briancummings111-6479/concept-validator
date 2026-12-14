@@ -134,12 +134,12 @@ export function EvidenceTabsPanel({
   ];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-2 text-left text-sm font-semibold text-slate-900"
+          className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-slate-900"
         >
           {expanded ? (
             <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
@@ -163,35 +163,37 @@ export function EvidenceTabsPanel({
       </div>
 
       {expanded && (
-        <div className="p-4 sm:p-5">
+        <div className="min-w-0 p-4 sm:p-5">
           {showNoteForm && (
-            <div className="mb-4 space-y-2.5 rounded-lg border border-violet-200 bg-violet-50/50 p-4">
+            <div className="mb-4 min-w-0 space-y-2.5 rounded-lg border border-violet-200 bg-violet-50/50 p-3.5 sm:p-4">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-950">
-                <UserCheck className="h-4 w-4 text-violet-700" />
-                Log Private Evidence (Customer Call, Off-Menu Pricing, Industry
-                Contact)
+                <UserCheck className="h-4 w-4 shrink-0 text-violet-700" />
+                <span className="min-w-0 break-words">
+                  Log Private Evidence (Customer Call, Off-Menu Pricing, Industry
+                  Contact)
+                </span>
               </div>
               <textarea
                 rows={2}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Example: Spoke with 2 clinic owners in Kansas City — both pay $450/mo for billing add-ons and still track authorizations in Excel."
-                className="w-full rounded-md border border-violet-200 bg-white px-3 py-2 text-xs text-slate-900"
+                className="w-full min-w-0 rounded-md border border-violet-200 bg-white px-3 py-2 text-xs text-slate-900"
               />
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   value={noteLabel}
                   onChange={(e) => setNoteLabel(e.target.value)}
                   placeholder="Source label (e.g., Customer Discovery Call #2)"
-                  className="rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs"
+                  className="w-full min-w-0 rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="url"
                   value={noteUrl}
                   onChange={(e) => setNoteUrl(e.target.value)}
                   placeholder="Optional supporting URL (https://...)"
-                  className="rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs"
+                  className="w-full min-w-0 rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -215,27 +217,29 @@ export function EvidenceTabsPanel({
           )}
 
           {/* Filter Pills */}
-          <div
-            className={
-              isMobile
-                ? "no-scrollbar -mx-4 mb-3 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-1"
-                : "mb-3 flex flex-wrap gap-1.5"
-            }
-          >
-            {tabs.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setActiveTab(t.key)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition sm:px-2.5 sm:py-1 ${
-                  activeTab === t.key
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="min-w-0 max-w-full">
+            <div
+              className={
+                isMobile
+                  ? "no-scrollbar -mx-4 mb-3 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+                  : "mb-3 flex flex-wrap gap-1.5"
+              }
+            >
+              {tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setActiveTab(t.key)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition sm:px-2.5 sm:py-1 ${
+                    activeTab === t.key
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {filtered.length === 0 ? (
@@ -250,25 +254,25 @@ export function EvidenceTabsPanel({
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-lg border p-3 text-xs ${
+                    className={`min-w-0 rounded-lg border p-3 text-xs ${
                       item.source_type === "founder_field_note"
                         ? "border-violet-200 bg-violet-50/40"
                         : "border-slate-200 bg-slate-50/50"
                     }`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <span
                           className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}
                         >
                           {badge.label}
                         </span>
-                        <span className="font-medium text-slate-600">
+                        <span className="min-w-0 break-words font-medium text-slate-600">
                           {item.source_label}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-2">
                         {item.source_url && (
                           <a
                             href={item.source_url}
@@ -292,7 +296,7 @@ export function EvidenceTabsPanel({
                         )}
                       </div>
                     </div>
-                    <p className="leading-relaxed text-slate-800">
+                    <p className="leading-relaxed break-words text-slate-800 [overflow-wrap:anywhere]">
                       {item.quote_or_fact}
                     </p>
                   </div>

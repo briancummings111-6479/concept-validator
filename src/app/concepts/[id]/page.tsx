@@ -31,7 +31,7 @@ export default async function ConceptWorkspacePage({
       : 1;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50">
       <TopNav offlineDemoMode={offlineDemoMode} />
       <WorkspaceClient
         initialConcept={concept}

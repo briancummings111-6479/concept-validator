@@ -410,9 +410,9 @@ export function ProfileClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
             Founder Profiles
           </h1>
@@ -456,10 +456,10 @@ export function ProfileClient({
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Left Sidebar / Mobile Horizontal Strip: Saved Profiles Switcher */}
-        <aside className="space-y-2.5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start lg:space-y-3">
-          <div className="flex items-center justify-between px-1">
+        <aside className="min-w-0 space-y-2.5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start lg:space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-1 px-1">
             <h2 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
               Saved Profiles ({store.profiles.length})
             </h2>
@@ -468,13 +468,14 @@ export function ProfileClient({
             </span>
           </div>
 
-          <div
-            className={
-              isMobile
-                ? "no-scrollbar -mx-3.5 flex flex-nowrap gap-2.5 overflow-x-auto px-3.5 pb-1"
-                : "space-y-2.5"
-            }
-          >
+          <div className="min-w-0 max-w-full">
+            <div
+              className={
+                isMobile
+                  ? "no-scrollbar -mx-3.5 flex flex-nowrap gap-2.5 overflow-x-auto px-3.5 pb-1 sm:mx-0 sm:px-0"
+                  : "space-y-2.5"
+              }
+            >
             {store.profiles.map((item) => {
               const isActive = item.id === store.activeProfileId;
               const isSelected = item.id === selectedId;
@@ -529,7 +530,7 @@ export function ProfileClient({
                             aria-label="Rename saved profile"
                             className="w-full rounded-md border border-blue-400 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-100 focus:outline-none"
                           />
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               disabled={busy || !renameInput.trim()}
@@ -552,7 +553,7 @@ export function ProfileClient({
                         </div>
                       ) : (
                         <>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <UserCircle2 className="h-4 w-4 shrink-0 text-slate-400" />
                             <span className="truncate text-sm font-semibold text-slate-900">
                               {item.label}
@@ -627,7 +628,11 @@ export function ProfileClient({
             })}
 
             {isNewDraft && (
-              <div className="rounded-xl border border-dashed border-blue-400 bg-blue-50/50 p-4 text-xs text-blue-900">
+              <div
+                className={`rounded-xl border border-dashed border-blue-400 bg-blue-50/50 p-4 text-xs text-blue-900 ${
+                  isMobile ? "w-[240px] shrink-0" : ""
+                }`}
+              >
                 <div className="font-semibold">New Unsaved Profile</div>
                 <div className="mt-0.5 text-blue-700">
                   Fill out the editor on the right and click Create Profile to
@@ -636,14 +641,15 @@ export function ProfileClient({
               </div>
             )}
           </div>
+          </div>
         </aside>
 
         {/* Right Panel: Selected Profile Editor */}
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-8">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="break-words text-base font-semibold text-slate-900">
                   {isNewDraft
                     ? "Create New Founder Profile"
                     : `Editing: ${selectedProfile?.label ?? "Profile"}`}
@@ -696,7 +702,7 @@ export function ProfileClient({
           {/* Quick Section Jump Pills */}
           <nav
             aria-label="Profile editor sections"
-            className="no-scrollbar mb-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/80 p-1.5 sm:flex-wrap"
+            className="no-scrollbar mb-5 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/80 p-1.5 sm:flex-wrap"
           >
             {[
               { href: "#profile-basics", label: "Basics" },
@@ -718,8 +724,8 @@ export function ProfileClient({
             ))}
           </nav>
 
-          <div id="profile-basics" className="grid scroll-mt-20 gap-4 sm:grid-cols-2">
-            <div>
+          <div id="profile-basics" className="grid grid-cols-1 scroll-mt-20 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Saved Profile Name *
               </label>
@@ -728,11 +734,11 @@ export function ProfileClient({
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="e.g., Directory Websites Search, Solo AI Builder"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Founder / Team Name
               </label>
@@ -741,11 +747,11 @@ export function ProfileClient({
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="e.g., Brian Cummings"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Time Budget (hrs/wk)
               </label>
@@ -760,11 +766,11 @@ export function ProfileClient({
                     time_budget_hours_wk: Number(e.target.value) || 0,
                   })
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Test Capital ($)
               </label>
@@ -779,11 +785,11 @@ export function ProfileClient({
                     capital_budget_usd: Number(e.target.value) || 0,
                   })
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Skills &amp; Unfair Advantages
               </label>
@@ -797,7 +803,7 @@ export function ProfileClient({
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Domain Networks &amp; Audience Access
               </label>
@@ -812,7 +818,7 @@ export function ProfileClient({
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Operating Constraints &amp; Guardrails
               </label>
@@ -831,11 +837,11 @@ export function ProfileClient({
             <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
               Sales &amp; Operating Willingness Profile
             </h3>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {SALES_OPTIONS.map((opt) => (
                 <label
                   key={opt.key}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 hover:bg-slate-50"
+                  className="flex min-w-0 cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 hover:bg-slate-50"
                 >
                   <input
                     type="checkbox"
@@ -849,9 +855,9 @@ export function ProfileClient({
                         },
                       })
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700"
                   />
-                  <div>
+                  <div className="min-w-0 break-words">
                     <div className="text-xs font-medium text-slate-900">
                       {opt.label}
                     </div>
@@ -865,7 +871,7 @@ export function ProfileClient({
           {/* Concept Discovery Preferences (6 Dimensions) */}
           <div className="mt-6 space-y-5 border-t border-slate-200 pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-slate-900">
                     Concept Discovery Preferences
@@ -925,11 +931,11 @@ export function ProfileClient({
                     "Applied recommended Niche Directory defaults to this draft (your name & domains were kept). Review and click Save Changes or Save as New Profile."
                   );
                 }}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-left text-xs font-semibold text-indigo-800 hover:bg-indigo-100 sm:shrink-0"
                 title="Pre-checks the recommended Sales Willingness, Financial, Risk, Product Shape, and Buyer settings for Niche Directory Discovery without overwriting your domains."
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                Apply Niche Directory Defaults
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span>Apply Niche Directory Defaults</span>
               </button>
             </div>
 
@@ -938,8 +944,8 @@ export function ProfileClient({
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 1. Financial Target &amp; Payback Horizon
               </h4>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Target Outcome / Income Goal
                   </label>
@@ -950,7 +956,7 @@ export function ProfileClient({
                         income_goal: e.target.value as IncomeGoalOption,
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   >
                     {INCOME_GOAL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -960,7 +966,7 @@ export function ProfileClient({
                   </select>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Time-to-First-Dollar Horizon
                   </label>
@@ -971,7 +977,7 @@ export function ProfileClient({
                         payback_horizon: e.target.value as PaybackHorizonOption,
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   >
                     {PAYBACK_HORIZON_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -983,7 +989,7 @@ export function ProfileClient({
               </div>
 
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
                   <label className="text-xs font-medium text-slate-700">
                     Preferred Billing Models
                   </label>
@@ -991,7 +997,7 @@ export function ProfileClient({
                     Keep at least 1 selected
                   </span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {BILLING_MODEL_OPTIONS.map((opt) => {
                     const checked =
                       draft.discovery_preferences.preferred_billing_models.includes(
@@ -1000,7 +1006,7 @@ export function ProfileClient({
                     return (
                       <label
                         key={opt.key}
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                        className={`flex min-w-0 cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
                           checked
                             ? "border-blue-300 bg-blue-50/40"
                             : "border-slate-200 bg-white hover:bg-slate-50"
@@ -1019,9 +1025,9 @@ export function ProfileClient({
                                 ),
                             })
                           }
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700"
                         />
-                        <div>
+                        <div className="min-w-0 break-words">
                           <div className="text-xs font-medium text-slate-900">
                             {opt.label}
                           </div>
@@ -1056,8 +1062,8 @@ export function ProfileClient({
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Retired / Low-Interest Domains (Skip)
                   </label>
@@ -1070,10 +1076,10 @@ export function ProfileClient({
                       })
                     }
                     placeholder="e.g., Done with e-commerce coaching, don't want another generic blog..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Day-Job Off-Limits / Conflict Boundaries
                   </label>
@@ -1084,7 +1090,7 @@ export function ProfileClient({
                       updateDiscoveryPrefs({ day_job_off_limits: e.target.value })
                     }
                     placeholder="e.g., Do not sell to California charter schools or county workforce boards due to employer conflict..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 sm:text-sm"
                   />
                 </div>
               </div>
@@ -1095,8 +1101,8 @@ export function ProfileClient({
               <h4 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                 3. Daytime Interruption &amp; Compliance Risk Tolerance
               </h4>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Urgency / Support Interruption Tolerance
                   </label>
@@ -1108,7 +1114,7 @@ export function ProfileClient({
                           .value as UrgencyToleranceOption,
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   >
                     {URGENCY_TOLERANCE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -1116,7 +1122,7 @@ export function ProfileClient({
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 break-words text-[11px] text-slate-500">
                     {
                       URGENCY_TOLERANCE_OPTIONS.find(
                         (o) =>
@@ -1127,7 +1133,7 @@ export function ProfileClient({
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-medium text-slate-700">
                     Regulatory &amp; Sensitive Data Tolerance
                   </label>
@@ -1139,7 +1145,7 @@ export function ProfileClient({
                           .value as ComplianceToleranceOption,
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   >
                     {COMPLIANCE_TOLERANCE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -1166,7 +1172,7 @@ export function ProfileClient({
                 4. Preferred Product Shapes &amp; Network Usage
               </h4>
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
                   <label className="text-xs font-medium text-slate-700">
                     Product Shapes You Want AI to Propose
                   </label>
@@ -1174,7 +1180,7 @@ export function ProfileClient({
                     Keep at least 1 selected
                   </span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {PRODUCT_SHAPE_OPTIONS.map((opt) => {
                     const checked =
                       draft.discovery_preferences.preferred_product_shapes.includes(
@@ -1183,7 +1189,7 @@ export function ProfileClient({
                     return (
                       <label
                         key={opt.key}
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                        className={`flex min-w-0 cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
                           checked
                             ? "border-blue-300 bg-blue-50/40"
                             : "border-slate-200 bg-white hover:bg-slate-50"
@@ -1202,9 +1208,9 @@ export function ProfileClient({
                                 ),
                             })
                           }
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700"
                         />
-                        <div>
+                        <div className="min-w-0 break-words">
                           <div className="text-xs font-medium text-slate-900">
                             {opt.label}
                           </div>
@@ -1229,7 +1235,7 @@ export function ProfileClient({
                       network_usage_mode: e.target.value as NetworkUsageOption,
                     })
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 >
                   {NETWORK_USAGE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1255,7 +1261,7 @@ export function ProfileClient({
                 5. Buyer Type &amp; Geographic Leverage
               </h4>
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
                   <label className="text-xs font-medium text-slate-700">
                     Preferred Customer / Buyer Types
                   </label>
@@ -1263,7 +1269,7 @@ export function ProfileClient({
                     Keep at least 1 selected
                   </span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {BUYER_TYPE_OPTIONS.map((opt) => {
                     const checked =
                       draft.discovery_preferences.preferred_buyer_types.includes(
@@ -1272,7 +1278,7 @@ export function ProfileClient({
                     return (
                       <label
                         key={opt.key}
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
+                        className={`flex min-w-0 cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition ${
                           checked
                             ? "border-blue-300 bg-blue-50/40"
                             : "border-slate-200 bg-white hover:bg-slate-50"
@@ -1291,9 +1297,9 @@ export function ProfileClient({
                                 ),
                             })
                           }
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700"
                         />
-                        <div>
+                        <div className="min-w-0 break-words">
                           <div className="text-xs font-medium text-slate-900">
                             {opt.label}
                           </div>
@@ -1318,7 +1324,7 @@ export function ProfileClient({
                       geographic_scope: e.target.value as GeographicScopeOption,
                     })
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 >
                   {GEOGRAPHIC_SCOPE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1395,7 +1401,7 @@ export function ProfileClient({
             {showSaveAsNewPrompt ? (
               <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="text-sm font-semibold text-slate-900">
                       Save Current Settings as a New Profile
                     </h4>
@@ -1494,7 +1500,7 @@ export function ProfileClient({
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
                     placeholder="e.g., Directory Websites Discovery"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                    className="w-full min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none"
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500">

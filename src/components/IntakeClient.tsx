@@ -187,9 +187,9 @@ export function IntakeClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-3.5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between">
-        <div>
+        <div className="min-w-0">
           <Link
             href="/"
             className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
@@ -214,9 +214,9 @@ export function IntakeClient({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Brain Dump & Follow-Up Probing */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
             <label className="mb-1.5 block text-sm font-semibold text-slate-900">
               1. Rough Idea / Brain Dump
@@ -234,7 +234,7 @@ export function IntakeClient({
             />
 
             <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                 <label className="text-xs font-medium text-slate-700">
                   Founder Profile Preset
                 </label>
@@ -248,7 +248,7 @@ export function IntakeClient({
               <select
                 value={selectedProfileId}
                 onChange={(e) => handleSelectProfile(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+                className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
               >
                 {profileStore.profiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -306,7 +306,7 @@ export function IntakeClient({
                 {history.map((m, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-lg p-3 ${
+                    className={`break-words rounded-lg p-3 ${
                       m.role === "assistant"
                         ? "border border-slate-200 bg-slate-50 text-slate-800"
                         : "bg-blue-50 text-blue-950"
@@ -344,13 +344,13 @@ export function IntakeClient({
                     }
                   }}
                   placeholder="Answer follow-up questions or refine..."
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
                 />
                 <button
                   type="button"
                   disabled={probing || !replyInput.trim()}
                   onClick={() => runProbingPass(replyInput.trim())}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   Refine
@@ -361,10 +361,10 @@ export function IntakeClient({
         </div>
 
         {/* Right Column: Editable 5-Field Concept Brief */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-slate-900">
                   2. Standardized 5-Field Concept Brief
                 </h2>
@@ -382,8 +382,8 @@ export function IntakeClient({
             </div>
 
             <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Concept Title *
                   </label>
@@ -392,10 +392,10 @@ export function IntakeClient({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., PT Clinic Prior-Auth Guard"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Business Model Type (Shapes Pillar 5 Build Advice)
                   </label>
@@ -404,7 +404,7 @@ export function IntakeClient({
                     onChange={(e) =>
                       setArchetype(e.target.value as BusinessArchetype)
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                   >
                     {Object.entries(ARCHETYPE_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>

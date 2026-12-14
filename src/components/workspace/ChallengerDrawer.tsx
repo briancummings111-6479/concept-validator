@@ -109,7 +109,7 @@ export function ChallengerDrawer({
     <aside
       className={
         isMobile
-          ? "fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overscroll-contain bg-white"
+          ? "fixed inset-0 z-50 flex h-[100dvh] w-full max-w-full flex-col overflow-x-hidden overscroll-contain bg-white"
           : `sticky top-14 flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-l border-slate-200 bg-white transition-all ${
               wide ? "w-full sm:w-[540px]" : "w-full sm:w-[370px]"
             }`
@@ -153,13 +153,13 @@ export function ChallengerDrawer({
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+      <div className="min-w-0 flex-1 space-y-3 overflow-y-auto p-3.5 text-xs sm:p-4">
         {loading ? (
           <div className="flex items-center justify-center py-8 text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin" />
           </div>
         ) : messages.length === 0 ? (
-          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-slate-600">
+          <div className="min-w-0 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-slate-600 break-words">
             <p className="font-medium text-slate-800">
               Push back on findings or test your counter-thesis.
             </p>
@@ -173,7 +173,7 @@ export function ChallengerDrawer({
                   key={q}
                   type="button"
                   onClick={() => sendMessage(q)}
-                  className="block min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
+                  className="block min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-left text-xs break-words text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
                 >
                   {q}
                 </button>
@@ -184,10 +184,10 @@ export function ChallengerDrawer({
           messages.map((m) => (
             <div
               key={m.id}
-              className={`rounded-lg p-3 leading-relaxed whitespace-pre-wrap ${
+              className={`rounded-lg p-3 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
                 m.role === "user"
-                  ? "ml-6 bg-blue-700 text-white"
-                  : "mr-4 border border-slate-200 bg-slate-50 text-slate-800"
+                  ? "ml-4 bg-blue-700 text-white sm:ml-6"
+                  : "mr-2 border border-slate-200 bg-slate-50 text-slate-800 sm:mr-4"
               }`}
             >
               {m.content}
@@ -195,7 +195,7 @@ export function ChallengerDrawer({
           ))
         )}
         {sending && (
-          <div className="mr-4 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-500">
+          <div className="mr-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-500 sm:mr-4">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Stress-testing your point...
           </div>
@@ -204,7 +204,7 @@ export function ChallengerDrawer({
       </div>
 
       <div className="pb-safe border-t border-slate-200 bg-white p-3">
-        <div className="flex gap-2">
+        <div className="flex min-w-0 gap-2">
           <textarea
             rows={2}
             value={input}
@@ -216,7 +216,7 @@ export function ChallengerDrawer({
               }
             }}
             placeholder="Push back on a finding or ask a tough question..."
-            className="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:text-xs"
+            className="min-w-0 flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:text-xs"
           />
           <button
             type="button"

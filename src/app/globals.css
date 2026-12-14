@@ -48,12 +48,25 @@ a,
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Prevent automatic iOS Safari focus-zoom on mobile inputs while preserving desktop sizing */
+/* Prevent automatic iOS Safari focus-zoom and intrinsic-width overflow on mobile inputs */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
     font-size: 16px;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media not print {
+  pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  select {
+    max-width: 100%;
   }
 }
 

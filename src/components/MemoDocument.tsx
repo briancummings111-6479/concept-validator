@@ -49,9 +49,9 @@ export function MemoDocument({
   });
 
   return (
-    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+    <article className="mx-auto w-full min-w-0 max-w-4xl rounded-xl border border-slate-200 bg-white p-4 break-words shadow-xs sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
       {/* Executive Header */}
-      <header className="border-b-2 border-slate-900 pb-5">
+      <header className="min-w-0 border-b-2 border-slate-900 pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
           <span>
             Concept Validator ·{" "}
@@ -59,16 +59,16 @@ export function MemoDocument({
           </span>
           <span>Updated {dateStr}</span>
         </div>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
           {concept.title}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
+          <span className="max-w-full break-words rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
             {ARCHETYPE_LABELS[concept.businessArchetype]}
           </span>
           {concept.founderVerdict && (
             <span
-              className={`rounded-full border px-2.5 py-0.5 font-bold ${verdictBadgeClass(
+              className={`max-w-full break-words rounded-full border px-2.5 py-0.5 font-bold ${verdictBadgeClass(
                 concept.founderVerdict
               )}`}
             >
@@ -80,7 +80,7 @@ export function MemoDocument({
             if (!meta) return null;
             return (
               <span
-                className={`rounded-full border px-2.5 py-0.5 font-semibold ${meta.badgeClass}`}
+                className={`max-w-full break-words rounded-full border px-2.5 py-0.5 font-semibold ${meta.badgeClass}`}
               >
                 Designation: {meta.label}
               </span>
@@ -90,12 +90,12 @@ export function MemoDocument({
       </header>
 
       {/* Dual Score Readout */}
-      <section className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+      <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
           <div className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
             AI Evidence Baseline
           </div>
-          <div className="mt-1 flex items-baseline justify-between">
+          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-2xl font-bold text-slate-900">
               {sc.total_scored_weight > 0 ? `${sc.ai_baseline_score}/100` : "—"}
             </span>
@@ -111,11 +111,11 @@ export function MemoDocument({
           </div>
         </div>
 
-        <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-4">
+        <div className="min-w-0 rounded-lg border border-violet-200 bg-violet-50/50 p-4">
           <div className="text-[11px] font-semibold tracking-wide text-violet-800 uppercase">
             Founder-Adjusted Score
           </div>
-          <div className="mt-1 flex items-baseline justify-between">
+          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-2xl font-bold text-violet-950">
               {sc.total_scored_weight > 0 ? `${sc.adjusted_score}/100` : "—"}
             </span>
@@ -134,60 +134,60 @@ export function MemoDocument({
 
       {/* Founder Conviction Memo */}
       {concept.founderConvictionMemo && (
-        <section className="mt-6 rounded-lg border-l-4 border-violet-600 bg-violet-50/40 p-4">
+        <section className="mt-6 min-w-0 rounded-lg border-l-4 border-violet-600 bg-violet-50/40 p-4">
           <h2 className="text-xs font-bold tracking-wide text-violet-950 uppercase">
             Founder Conviction Memo
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-800 whitespace-pre-wrap">
+          <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-800 [overflow-wrap:anywhere]">
             {concept.founderConvictionMemo}
           </p>
         </section>
       )}
 
       {/* Step 0 Concept Brief */}
-      <section className="mt-8">
+      <section className="mt-8 min-w-0">
         <h2 className="border-b border-slate-200 pb-1.5 text-base font-bold text-slate-900">
           Step 0: Concept Brief
         </h2>
         {concept.brief ? (
-          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-            <div className="rounded-lg bg-slate-50 p-3">
+          <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0 rounded-lg bg-slate-50 p-3">
               <dt className="text-xs font-semibold text-slate-500">
                 Target Customer
               </dt>
-              <dd className="mt-0.5 text-slate-800">
+              <dd className="mt-0.5 break-words text-slate-800 [overflow-wrap:anywhere]">
                 {concept.brief.target_customer}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="min-w-0 rounded-lg bg-slate-50 p-3">
               <dt className="text-xs font-semibold text-slate-500">
                 Monetization Model
               </dt>
-              <dd className="mt-0.5 text-slate-800">
+              <dd className="mt-0.5 break-words text-slate-800 [overflow-wrap:anywhere]">
                 {concept.brief.monetization_model}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3 sm:col-span-2">
+            <div className="min-w-0 rounded-lg bg-slate-50 p-3 sm:col-span-2">
               <dt className="text-xs font-semibold text-slate-500">
                 Core Problem Hypothesis
               </dt>
-              <dd className="mt-0.5 text-slate-800">
+              <dd className="mt-0.5 break-words text-slate-800 [overflow-wrap:anywhere]">
                 {concept.brief.core_problem_hypothesis}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="min-w-0 rounded-lg bg-slate-50 p-3">
               <dt className="text-xs font-semibold text-slate-500">
                 Delivery Mechanism
               </dt>
-              <dd className="mt-0.5 text-slate-800">
+              <dd className="mt-0.5 break-words text-slate-800 [overflow-wrap:anywhere]">
                 {concept.brief.delivery_mechanism}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="min-w-0 rounded-lg bg-slate-50 p-3">
               <dt className="text-xs font-semibold text-slate-500">
                 Founder Background
               </dt>
-              <dd className="mt-0.5 text-slate-800">
+              <dd className="mt-0.5 break-words text-slate-800 [overflow-wrap:anywhere]">
                 {concept.brief.founder_background}
               </dd>
             </div>
@@ -200,7 +200,7 @@ export function MemoDocument({
       </section>
 
       {/* Weighted Scorecard Summary */}
-      <section className="mt-8 print-break-inside-avoid">
+      <section className="mt-8 min-w-0 print-break-inside-avoid">
         <h2 className="border-b border-slate-200 pb-1.5 text-base font-bold text-slate-900">
           Weighted Evaluation Scorecard
         </h2>
@@ -210,10 +210,10 @@ export function MemoDocument({
           {sc.breakdown.map((row) => (
             <div
               key={row.pillar_number}
-              className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+              className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-slate-900">
+                <span className="min-w-0 break-words font-semibold text-slate-900">
                   P{row.pillar_number}: {row.title}
                 </span>
                 <span className="shrink-0 text-[11px] font-medium text-slate-600">
@@ -227,26 +227,26 @@ export function MemoDocument({
                 </span>
               </div>
               {row.override_reason && (
-                <div className="mt-0.5 text-[11px] text-violet-700">
+                <div className="mt-0.5 break-words text-[11px] text-violet-700">
                   Override: {row.override_reason}
                 </div>
               )}
               <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[11px]">
-                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
+                <div className="min-w-0 rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
                   <div className="text-[10px] text-slate-500">Weight</div>
                   <div className="font-medium">{row.weight}%</div>
                 </div>
-                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
+                <div className="min-w-0 rounded bg-white px-2 py-1.5 ring-1 ring-slate-200">
                   <div className="text-[10px] text-slate-500">AI Score</div>
                   <div className="font-medium">{row.ai_score ?? "—"}</div>
                 </div>
-                <div className="rounded bg-violet-50/50 px-2 py-1.5 ring-1 ring-violet-200">
+                <div className="min-w-0 rounded bg-violet-50/50 px-2 py-1.5 ring-1 ring-violet-200">
                   <div className="text-[10px] text-violet-700">Override</div>
                   <div className="font-medium text-violet-800">
                     {row.founder_score_override ?? "—"}
                   </div>
                 </div>
-                <div className="rounded bg-white px-2 py-1.5 ring-1 ring-slate-300">
+                <div className="min-w-0 rounded bg-white px-2 py-1.5 ring-1 ring-slate-300">
                   <div className="text-[10px] text-slate-500">Effective</div>
                   <div className="font-bold text-slate-900">
                     {row.effective_score ?? "—"}
@@ -257,7 +257,7 @@ export function MemoDocument({
           ))}
         </div>
 
-        <div className="mt-3 hidden overflow-x-auto sm:block print:block">
+        <div className="mt-3 hidden w-full max-w-full overflow-x-auto sm:block print:block">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
@@ -335,10 +335,10 @@ export function MemoDocument({
           return (
             <section
               key={p.pillarNumber}
-              className="border-t border-slate-200 pt-6"
+              className="min-w-0 border-t border-slate-200 pt-6"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
                   Pillar {p.pillarNumber}: {PILLAR_TITLES[p.pillarNumber]}
                 </h2>
                 {p.pillarNumber <= 6 && (
@@ -354,7 +354,7 @@ export function MemoDocument({
               </div>
 
               {p.founderContextInput && (
-                <p className="mt-2 rounded-md bg-violet-50/50 px-3 py-2 text-xs text-violet-950">
+                <p className="mt-2 rounded-md bg-violet-50/50 px-3 py-2 text-xs break-words text-violet-950 [overflow-wrap:anywhere]">
                   <strong>Founder Pre-Run Hypothesis:</strong>{" "}
                   {p.founderContextInput}
                 </p>
@@ -365,22 +365,24 @@ export function MemoDocument({
                   <div className="mb-1 text-xs font-bold text-violet-900 uppercase">
                     Founder Takeaway
                   </div>
-                  <p className="whitespace-pre-wrap">{p.operatorTakeawayMd}</p>
+                  <p className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {p.operatorTakeawayMd}
+                  </p>
                 </div>
               )}
 
               {p.synthesis && (
-                <div className="mt-3 space-y-3">
-                  <h3 className="text-sm font-bold text-slate-900">
+                <div className="mt-3 min-w-0 space-y-3">
+                  <h3 className="text-sm font-bold break-words text-slate-900">
                     {p.synthesis.headline}
                   </h3>
-                  <p className="text-sm leading-relaxed text-slate-700">
+                  <p className="text-sm leading-relaxed break-words text-slate-700 [overflow-wrap:anywhere]">
                     {p.synthesis.summary}
                   </p>
 
                   {p.pillarNumber === 4 &&
                     p.synthesis.market_service_snapshot && (
-                      <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3.5 text-xs print-break-inside-avoid">
+                      <div className="min-w-0 rounded-lg border border-blue-200 bg-blue-50/40 p-3.5 text-xs break-words print-break-inside-avoid">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-slate-900 uppercase">
                             Market Service Diagnosis:
@@ -490,11 +492,11 @@ export function MemoDocument({
                     )}
 
                   {p.synthesis.key_findings?.map((sec, idx) => (
-                    <div key={idx} className="pl-1">
+                    <div key={idx} className="min-w-0 pl-1">
                       <h4 className="text-xs font-bold text-slate-800">
                         {sec.heading}
                       </h4>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-700">
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed break-words text-slate-700 [overflow-wrap:anywhere]">
                         {(sec.bullets ?? []).map((b, bIdx) => (
                           <li key={bIdx}>{b}</li>
                         ))}
@@ -506,15 +508,15 @@ export function MemoDocument({
 
               {/* Pillar 7 Failure Audit & 14-Day Real-World Test Plan */}
               {p7?.pre_mortem && p7.pre_mortem.length > 0 && (
-                <div className="mt-4 space-y-2 print-break-inside-avoid">
+                <div className="mt-4 min-w-0 space-y-2 print-break-inside-avoid">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-red-900 uppercase">
-                    <AlertOctagon className="h-3.5 w-3.5" />
+                    <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
                     18-Month Failure Risk Audit (&ldquo;How Could This Fail?&rdquo;)
                   </h3>
                   {p7.pre_mortem.map((fm) => (
                     <div
                       key={fm.rank}
-                      className="rounded-lg border border-red-200 bg-red-50/30 p-3 text-xs"
+                      className="min-w-0 rounded-lg border border-red-200 bg-red-50/30 p-3 text-xs break-words"
                     >
                       <div className="font-semibold text-slate-900">
                         #{fm.rank} {fm.failure_mode} ({fm.likelihood.toUpperCase()})
@@ -536,15 +538,15 @@ export function MemoDocument({
               )}
 
               {p7?.smoke_test_plan && p7.smoke_test_plan.length > 0 && (
-                <div className="mt-4 space-y-2 print-break-inside-avoid">
+                <div className="mt-4 min-w-0 space-y-2 print-break-inside-avoid">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-blue-900 uppercase">
-                    <CalendarCheck2 className="h-3.5 w-3.5" />
+                    <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" />
                     14-Day Real-World Test Plan (Before Building)
                   </h3>
                   {p7.smoke_test_plan.map((step, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                      className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs break-words"
                     >
                       <div className="font-semibold text-blue-900">
                         {step.day_range}: {step.action}
@@ -560,21 +562,21 @@ export function MemoDocument({
 
               {/* Red Flags */}
               {p.redFlags.length > 0 && (
-                <div className="mt-4 space-y-1.5">
+                <div className="mt-4 min-w-0 space-y-1.5">
                   <h4 className="text-xs font-bold text-slate-700 uppercase">
                     Red Flags &amp; Founder Dispositions
                   </h4>
                   {p.redFlags.map((rf) => (
                     <div
                       key={rf.id}
-                      className="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                      className="flex min-w-0 items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
                     >
                       {rf.severity === "fatal" ? (
                         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700" />
                       ) : (
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                       )}
-                      <div>
+                      <div className="min-w-0 break-words [overflow-wrap:anywhere]">
                         <span className="font-semibold text-slate-900">
                           [{rf.severity.toUpperCase()} ·{" "}
                           {rf.disposition.toUpperCase()}] {rf.title}:
@@ -593,16 +595,16 @@ export function MemoDocument({
 
               {/* Founder Field Notes */}
               {fieldNotes.length > 0 && (
-                <div className="mt-4 space-y-1.5">
+                <div className="mt-4 min-w-0 space-y-1.5">
                   <h4 className="flex items-center gap-1 text-xs font-bold text-violet-900 uppercase">
-                    <UserCheck className="h-3.5 w-3.5" />
+                    <UserCheck className="h-3.5 w-3.5 shrink-0" />
                     Founder Field Notes
                   </h4>
                   <ul className="space-y-1 text-xs text-slate-800">
                     {fieldNotes.map((note) => (
                       <li
                         key={note.id}
-                        className="rounded-md border border-violet-200 bg-violet-50/40 px-3 py-2"
+                        className="min-w-0 rounded-md border border-violet-200 bg-violet-50/40 px-3 py-2 break-words [overflow-wrap:anywhere]"
                       >
                         <span className="font-medium">{note.source_label}:</span>{" "}
                         {note.quote_or_fact}
@@ -614,7 +616,7 @@ export function MemoDocument({
                             className="ml-1.5 inline-flex items-center gap-0.5 text-blue-700 hover:underline"
                           >
                             Link
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
                         )}
                       </li>
@@ -625,23 +627,23 @@ export function MemoDocument({
 
               {/* Supporting External Citations */}
               {externalItems.length > 0 && (
-                <div className="mt-4">
+                <div className="mt-4 min-w-0">
                   <h4 className="text-xs font-bold text-slate-600 uppercase">
                     Supporting External Sources ({externalItems.length})
                   </h4>
                   <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
                     {externalItems.map((item) => (
-                      <li key={item.id} className="leading-snug">
+                      <li key={item.id} className="leading-snug break-words [overflow-wrap:anywhere]">
                         • {item.quote_or_fact}{" "}
                         {item.source_url ? (
                           <a
                             href={item.source_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-0.5 font-medium text-blue-700 hover:underline"
+                            className="inline-flex max-w-full items-center gap-0.5 font-medium break-words text-blue-700 hover:underline"
                           >
                             [{item.source_label}]
-                            <ExternalLink className="h-2.5 w-2.5" />
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
                           </a>
                         ) : (
                           <span className="text-slate-500">
