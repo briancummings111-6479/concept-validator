@@ -181,18 +181,20 @@ Paste a rough brain dump, voice transcript, or bullet list into the left intake 
 4. **Monetization Model** (how and how much money changes hands)
 5. **Founder Background** (which Founder Profile applies + any concept-specific override)
 
-Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI / Software SaaS`, `Service / Agency`, `Marketplace / Directory`, `Info Product / Community`, or `General / Hybrid`), which customizes Pillar 5's Build-vs-Plug-In blueprint.
+Step 0 also classifies the **Business Archetype** (`B2B Operations / MSO`, `AI / Software SaaS`, `Service / Agency`, `Marketplace / Directory`, `Info Product / Community`, or `General / Hybrid`), which customizes Pillar 5's Build-vs-Plug-In blueprint. Once locked, you can revisit and refine every brief field—plus **Portfolio Status**, **Founder Designation**, and concept-level overrides—at any time from **`0. Concept Brief`** inside the Workspace:
+
+![Step 0 Inline Concept Brief Inside the Workspace](/images/manual/workspace-step0-brief.svg "Step 0 inside the Workspace (/concepts/[id]): Edit your Concept Title, Business Model Type, Portfolio Status, Founder Designation, 5-field Concept Brief, and Concept-Level Overrides inline before clicking Continue to Pillar 1.")
 
 ---
 
 ## Part 3: Pillar-by-Pillar Theory & Operator Guide
 
-Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**: **Zone 1** (left sticky rail) tracks your **Validation Progress (`X/7`)**, Dual Score, non-blocking Step 0–Pillar 7 stepper, contextual **Pillar Manual** shortcut, and **Export to Directory Builder** action (for directory concepts); **Zone 2** (center canvas) houses your Pre-Run Context, editable Query Preview, structured evidence cards, Founder Judgment controls, and desktop **Previous / Next Pillar** navigation; and **Zone 3** (collapsible right drawer) runs the live **AI Challenger**.
-
-![3-Zone Concept Workspace for Pillars 1 through 3](/images/manual/workspace-3zone-pillars-1-3.svg "3-Zone Workspace (/concepts/[id]): Zone 1 stepper rail with Validation Progress and Pillar Manual shortcut, Zone 2 center canvas showing Query Preview, Pillar 1 Wedge Split, Pillar 3 Raw Evidence + Founder Field Notes, and desktop Prev/Next footer, plus Zone 3 AI Challenger drawer.")
+Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**: **Zone 1** (left sticky rail) tracks your Quick Founder Designation (`Promising / Approved / Rejected`), **Validation Progress (`X/7`)**, Dual Score (`AI Baseline` vs. `Founder Adj.`), non-blocking Step 0–Pillar 7 stepper, contextual **`Pillar X Manual →`** shortcut, and **`Export to Directory Builder`** action (for directory concepts); **Zone 2** (center canvas) stacks your Pre-Run Hypothesis & Editable Research Query Preview, structured evidence cards, vertical **Founder Judgment & Pillar Call**, **Raw Evidence & Founder Field Notes** (6 filter tabs), and desktop **Previous / Next Pillar** navigation; and **Zone 3** (`AI Devil's Advocate`) starts collapsed by default and opens on demand via **`Open Devil's Advocate`** in any pillar header.
 
 ### Pillar 1: Founder-Market Fit (`15%`)
 **Core Question:** *Are you the right operator to win this specific game—and are you trying to build one sharp business or three overlapping ones?*
+
+![Pillar 1 Founder-Market Fit Workspace Layout](/images/manual/pillar1-founder-fit.svg "Pillar 1 (/concepts/[id]): Left stepper rail with Validation Progress and Pillar 1 Manual, Hypothesis & Run Pillar 1 ($0 DataForSEO), Focus & Scope Check wedge split banner, vertical Founder Judgment panel, and Raw Evidence tabs.")
 
 - **Validation Theory:** Most solo-founder failures are not market failures; they are **operator mismatches**. A software engineer building a business that depends on 40 cold calls a week will stall. A founder with 10 hours a week trying to build a regulated, 24/7 mission-critical system will burn out. Pillar 1 catches execution and distribution mismatches before you invest in market research.
 - **Research Sources:** Concept Brief + Founder Profile + Pre-Run Context (`$0`, no external API calls).
@@ -208,6 +210,8 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 
 ### Pillar 2: Market Timing — "Why Now?" (`10%`)
 **Core Question:** *Why wasn't this built three years ago, and why will buyers adopt it this year instead of waiting?*
+
+![Pillar 2 Market Timing Workspace Layout](/images/manual/pillar2-market-timing.svg "Pillar 2 (/concepts/[id]): Editable Research Query Preview ($ DataForSEO + Live Web Research), Bypass 30-day API cache toggle, Structured AI Synthesis across timing lenses, and Founder Judgment panel.")
 
 - **Validation Theory:** Being five years early feels identical to being wrong—you burn cash educating a market that isn't ready. Being late means fighting entrenched incumbents on price. Valid concepts ride a structural inflection point that recently made a hard problem urgent or newly solvable.
 - **Research Sources:** DataForSEO (Keyword Volume & CPC baseline) + Gemini Live Web Research (Google Search Grounding).
@@ -225,6 +229,8 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ### Pillar 3: Real Customer Pain — Forum Research & Core Needs (`25%`)
 **Core Question:** *Are target buyers already complaining unprompted and duct-taping ugly workarounds—or is this pain purely theoretical?*
 
+![Pillar 3 Real Customer Pain Workspace Layout](/images/manual/pillar3-customer-pain.svg "Pillar 3 (/concepts/[id]): Expanded Arctic Shift ($0) Target Subreddits and lookback preview, Founder Score Override slider with rationale, and Raw Evidence panel showing Founder Field Notes alongside Reddit posts.")
+
 - **Validation Theory:** Customer interviews often produce polite lies ("Yeah, I'd totally use that!"). Unprompted complaints on public forums do not lie. Pillar 3 carries the **highest weight (`25%`)** because urgent, recurring pain paired with clumsy workarounds (spreadsheets, manual copy-pasting, overpriced agencies) is the bedrock of demand. If buyers aren't spending time or money trying to fix the problem today, they won't pay you tomorrow.
 - **Research Sources:** Arctic Shift Reddit API (`$0` free archive across up to 5 subreddits and 5 natural-language complaint phrases, with `1y` / `2y` / `all` lookback) + Founder Field Notes.
 - **What It Evaluates:**
@@ -241,7 +247,7 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ### Pillar 4: Competition & Standout Advantage (`15%`)
 **Core Question:** *When buyers search for help today, do they find a crowded wall of great tools, free AI answers, or frustrated forum threads and overpriced enterprise bloat?*
 
-![Pillar 4 Competition Market-Service Snapshot, 3-Intent SERP Table, Sweaty Data and Flag Dispositions](/images/manual/pillar4-serp-sweaty-data.svg "Pillar 4 workspace: MarketServiceCard diagnosis, AI Overviews / Maps Pack / Low-DR <=25 directory gates, 3-Intent Search Table with clickable Real Buyer Terms, 5-7 Sweaty Data attributes, and Active / Mitigated / Dismiss red-flag toggles.")
+![Pillar 4 Competition & Standout Advantage Workspace Layout](/images/manual/pillar4-standout-edge.svg "Pillar 4 (/concepts/[id]): Pillar 3-grounded Query Preview, MarketServiceCard with Low-DR <=25 and Maps Pack directory gates, 3-Intent Search Table, clickable Real Buyer Terms, and Active / Mitigated / Dismissed red-flag dispositions.")
 
 - **Validation Theory:** "Zero competitors" is usually a warning sign that nobody spends money in the category. Conversely, lots of competitors can still hide a massive opening if big suites ignore small buyers. Pillar 4 separates **crowding** from **satisfaction** by inspecting what actually shows up on Google Page 1, what AI assistants tell buyers, and why current users leave 1–2 star reviews.
 - **Research Sources:** DataForSEO (3-Intent Organic SERP + Domain Authority + Estimated Traffic + Paid Ads + Google AI Overviews + Forums + People Also Ask + Related Searches + Keyword Volume/CPC) + Gemini Live Web Research (1–2 star reviews on G2, Capterra, Trustpilot, Reddit + AI assistant recommendations).
@@ -266,7 +272,7 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ### Pillar 5: Financial Viability & Build Approach (`20%`)
 **Core Question:** *Do the unit economics work after acquisition costs—and what is the leanest possible way to deliver value without building heavy infrastructure?*
 
-![Pillar 5 Monetization Likelihood Advisory, Pillar 6 Passivity Check, and Founder Judgment Panel](/images/manual/pillar5-6-monetization-judgment.svg "Pillars 5 & 6 workspace: MonetizationLikelihoodCard ($0.00 CPC & sub-10k rules across 4 directory revenue streams), Pillar 6 distribution & passivity check, and the violet Founder Judgment & Score Override panel shared across Pillars 1-6.")
+![Pillar 5 Financial Viability & Build Approach Workspace Layout](/images/manual/pillar5-financials-build.svg "Pillar 5 (/concepts/[id]): Editable Research Query Preview, MonetizationLikelihoodCard applying the $0.00 CPC and Conditional Sub-10k rules across all 4 directory revenue streams, and vertical Founder Judgment panel.")
 
 - **Validation Theory:** Even urgent pain fails when customer acquisition costs more than gross profit, when the user doesn't hold the budget, or when a founder spends six months building custom plumbing before proving anyone will pay. Pillar 5 carries **20% weight** to force financial and architectural realism early.
 - **Research Sources:** DataForSEO (Keyword Volume & commercial CPC) + Gemini Live Web Research (public competitor pricing pages) + Archetype-adaptive synthesis.
@@ -293,6 +299,8 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ### Pillar 6: Customer Growth, Retention & Platform Risk (`15%`)
 **Core Question:** *How do you acquire customers repeatedly without breaking your sales constraints, why do they stay, and what single platform change could kill you overnight?*
 
+![Pillar 6 Customer Growth, Retention & Platform Risk Workspace Layout](/images/manual/pillar6-growth-risk.svg "Pillar 6 (/concepts/[id]): Editable Research Query Preview, Low-CAC Growth & Directory Passivity check, Third-Party API & Platform Dependency Audit, and Founder Judgment panel.")
+
 - **Validation Theory:** A great product with no repeatable acquisition channel stalls at 10 friends. A product built as a thin wrapper on one unstable API or scraping target can vanish in a single terms-of-service update. Pillar 6 ensures growth, stickiness, and survival are designed together.
 - **Research Sources:** DataForSEO (channel keyword demand & authority) + Gemini Live Web Research.
 - **What It Evaluates:**
@@ -307,7 +315,7 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ### Pillar 7: Failure Audit, Scorecard & Final Call (`0%` Decision Gate)
 **Core Question:** *Assume it is 18 months from now and this business failed—what killed it, and how can we test our riskiest assumptions in 14 days before writing code?*
 
-![Pillar 7 Failure Audit, Dual Scorecard, 14-Day MVD Test and Directory Builder Handoff](/images/manual/pillar7-decision-handoff.svg "Pillar 7 decision gate: Dual Scorecard & Tune Weights table, 18-Month Failure Risk Audit flagging Founder Overrides, 14-Day 1-State MVD Test Plan, Official Founder Call, and Export to Niche Directory Builder card.")
+![Pillar 7 Failure Audit, Scorecard & Final Call Workspace Layout](/images/manual/pillar7-audit-verdict.svg "Pillar 7 (/concepts/[id]): Hypothesis & Run Pillar 7 ($0 DataForSEO), 2-column AI Evidence Baseline vs. Founder-Adjusted Score cards, 6-row Weighted Evaluation Scorecard with Tune Weights, 18-Month Failure Risk Audit, 14-Day MVD Test Plan, Official Founder Call, and Directory Builder export.")
 
 - **Validation Theory:** By Pillar 7, you have both external market data and your own overrides. Confirmation bias peaks right before building. Pillar 7 uses **inversion (pre-mortem analysis)** to counter optimism and converts abstract risks into a concrete, time-boxed real-world experiment.
 - **Research Sources:** Full carry-forward record of Pillars 1–6 (external evidence, founder context, field notes, flag dispositions, and score overrides; `$0` external API calls).
@@ -323,7 +331,9 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ## Part 4: Post-Validation Tools & Cost Guardrails
 
 ### AI Challenger Drawer (Devil's Advocate)
-Available on every pillar via the collapsible right-hand drawer. The Challenger reads the active pillar's evidence, red flags, and your overrides—its job is to poke holes in your reasoning, highlight tensions between your notes and external data, and help you sharpen queries or test designs.
+Available on every pillar via **`Open Devil's Advocate`** in the top-right pillar header. Clicking it toggles the button to amber **`Hide Devil's Advocate`** and slides open Zone 3 on the right. The Challenger reads the active pillar's evidence, red flags, and your overrides—its job is to poke holes in your reasoning, highlight tensions between your notes and external data, and help you sharpen queries or test designs.
+
+![AI Challenger Drawer Expanded in Zone 3](/images/manual/challenger-drawer-3zone.svg "Part 4 — AI Challenger Drawer: Clicking Open Devil's Advocate switches the header toggle to amber Hide Devil's Advocate and expands Zone 3 on the right with quick attack prompts and pillar-grounded pushback.")
 
 ### Portfolio & Side-by-Side Comparison (`/compare`)
 Once you validate multiple concepts, select 2–4 ideas on the Portfolio Dashboard to compare them side by side across **AI Baseline vs. Founder-Adjusted scores**, active red flags, standout 10X wedges, and verdicts.

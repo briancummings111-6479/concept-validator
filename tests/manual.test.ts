@@ -26,7 +26,7 @@ describe("User Manual parser", () => {
     expect(blocks.some((b) => b.type === "list")).toBe(true);
 
     const imageBlocks = blocks.filter((b) => b.type === "image");
-    expect(imageBlocks.length).toBeGreaterThanOrEqual(10);
+    expect(imageBlocks.length).toBeGreaterThanOrEqual(15);
 
     const seenSrcs = new Set<string>();
     for (const img of imageBlocks) {

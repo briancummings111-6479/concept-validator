@@ -28,14 +28,20 @@
   <text x="448" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Manual</text>
   <text x="510" y="29" class="f" font-size="11.5" font-weight="500" fill="#475569">Settings</text>
 
-  <rect x="978" y="11" width="118" height="28" rx="6" fill="#1d4ed8"/>
-  <text x="1037" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#ffffff">+ New Concept</text>
+  <rect x="866" y="11" width="114" height="28" rx="6" fill="#1d4ed8"/>
+  <text x="923" y="29" text-anchor="middle" class="f" font-size="11.5" font-weight="600" fill="#ffffff">+ New Concept</text>
+  <rect x="988" y="11" width="28" height="28" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+  <path d="M1004 19.5 a5.5 5.5 0 1 0 5.5 5.5 a4 4 0 0 1 -5.5 -5.5 z" fill="none" stroke="#475569" stroke-width="1.35"/>
+  <rect x="1024" y="11" width="72" height="28" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="1060" y="29" text-anchor="middle" class="f" font-size="10.8" font-weight="500" fill="#475569">Sign Out</text>
 
   <!-- Page Header -->
   <text x="28" y="82" class="f" font-size="19" font-weight="700" fill="#0f172a">Concept Discovery</text>
+  <rect x="210" y="66" width="122" height="20" rx="10" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="271" y="79.5" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#5b21b6">Single-Wedge Scout</text>
   <text x="28" y="99" class="f" font-size="11" fill="#64748b">Single-wedge opportunity scout grounded in your Founder Profile, live Google Search, and Directory Knowledge Base ($0 DataForSEO).</text>
   <rect x="920" y="66" width="172" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="1006" y="86" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#334155">Tune Profile Preferences</text>
+  <text x="1006" y="86" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#334155">Edit / Rename Profile</text>
 
   <!-- 12-COLUMN SPLIT: Left Sticky Controls (lg:col-span-4, w=346) + Right Results Feed (lg:col-span-8, w=700) -->
   <!-- LEFT CONTROL PANEL (x=28, y=116, w=346, h=654) -->
@@ -43,7 +49,7 @@
 
   <!-- 1. Founder Profile Preset -->
   <text x="44" y="140" class="f" font-size="11" font-weight="700" fill="#0f172a">1. Founder Profile Preset</text>
-  <text x="358" y="140" text-anchor="end" class="f" font-size="10" font-weight="600" fill="#6d28d9">Discovery 6/6 · Manage</text>
+  <text x="358" y="140" text-anchor="end" class="f" font-size="9.5" font-weight="600" fill="#6d28d9">Discovery 6/6 · Rename / Manage</text>
   <rect x="44" y="148" width="314" height="30" rx="7" fill="#ffffff" stroke="#3b82f6"/>
   <text x="54" y="167" class="f" font-size="11" font-weight="600" fill="#0f172a">Niche Directory Portfolio (Active)</text>
   <text x="344" y="167" class="f" font-size="10" fill="#64748b">▾</text>
@@ -143,9 +149,9 @@
   <rect x="602" y="132" width="154" height="20" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
   <text x="679" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#334155">Profile: Niche Directory Portfolio</text>
   <rect x="762" y="132" width="114" height="20" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
-  <text x="819" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#047857">🌐 Live Web Grounded</text>
-  <rect x="882" y="132" width="136" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
-  <text x="950" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#3730a3">📖 Directory Knowledge Base</text>
+  <text x="819" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#047857">Live Web Grounded</text>
+  <rect x="882" y="132" width="142" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="953" y="145" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#3730a3">Directory Knowledge Base</text>
 
   <text x="412" y="173" class="f" font-size="11" fill="#334155">Scouted 4 single-wedge US directories targeting sub-10k low-competition clusters with pre-visit PDF guides</text>
   <text x="412" y="188" class="f" font-size="11" fill="#334155">and adjacent travel/gear affiliates—strictly excluding YMYL ad-restricted topics and cold outbound sales.</text>
@@ -168,7 +174,7 @@
 
   <!-- Title & One-liner -->
   <text x="412" y="308" class="f" font-size="15.5" font-weight="700" fill="#0f172a">Big-Rig RV Dump Station &amp; Water-Fill Directory (US Highways)</text>
-  <text x="412" y="326" class="f" font-size="11" fill="#475569">Searchable highway-corridor directory with 6 physical-world specs Google Maps omits (turning radius, rinse hose, fee, seasonal close).</text>
+  <text x="412" y="326" class="f" font-size="10.5" fill="#475569">Corridor directory with 6 specs Google Maps omits (turning radius, rinse hose, fee, winter close).</text>
 
   <!-- 2x2 Plain-English Fit Breakdown -->
   <rect x="412" y="340" width="324" height="78" rx="8" fill="#f5f3ff" stroke="#ddd6fe"/>
@@ -195,10 +201,10 @@
 
   <!-- Monetization & Risk Strips -->
   <rect x="412" y="504" width="662" height="32" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
-  <text x="424" y="524" class="f" font-size="10.5" fill="#064e3b"><tspan font-weight="700">Monetization Likelihood [Digital-Guide-Led]:</tspan> $19 Corridor PDF ($450–$900/mo) + RV sanitation affiliates + Mediavine Journey.</text>
+  <text x="424" y="524" class="f" font-size="10" fill="#064e3b"><tspan font-weight="700">Monetization [Digital-Guide-Led]:</tspan> $19 Corridor PDF ($450–$900/mo) + RV gear affiliates + Journey ads.</text>
 
   <rect x="412" y="544" width="662" height="32" rx="7" fill="#fffbeb" stroke="#fde68a"/>
-  <text x="424" y="564" class="f" font-size="10.5" fill="#78350f"><tspan font-weight="700">⚠ Biggest Risk to Check Early:</tspan> Verify Google Maps Local Pack intrusion &amp; low-DR Page 1 proof in Pillar 4 before scaling.</text>
+  <text x="424" y="564" class="f" font-size="10" fill="#78350f"><tspan font-weight="700">Biggest Risk to Check Early:</tspan> Verify Google Maps Local Pack intrusion &amp; low-DR Page 1 proof in Pillar 4.</text>
 
   <!-- Card Action Bar -->
   <line x1="412" y1="594" x2="1074" y2="594" stroke="#f1f5f9"/>

@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 810" width="1200" height="810" role="img" aria-labelledby="title desc">
+  <title id="title">Step 0 Workspace Framing — Concept Intake &amp; Brief Editor</title>
+  <desc id="desc">Exact layout of Step 0 inside the Concept Workspace (/concepts/[id]), pairing the left Zone 1 stepper sidebar with the inline Concept Title, Business Model Type, Portfolio Status, Founder Designation, 5-field Concept Brief, Concept-Level Overrides, and Save / Continue to Pillar 1 actions.</desc>
+  <defs>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="1200" height="810" rx="12" fill="#f8fafc"/>
+  
+  <!-- Production TopNav (TopNav.tsx) -->
+  <rect x="0" y="0" width="1200" height="52" rx="12" fill="#ffffff"/>
+  <rect x="0" y="38" width="1200" height="14" fill="#ffffff"/>
+  <line x1="0" y1="52" x2="1200" y2="52" stroke="#e2e8f0"/>
+
+  <!-- Brand Mark -->
+  <rect x="20" y="10" width="32" height="32" rx="8" fill="#0f172a"/>
+  <circle cx="36" cy="26" r="7.5" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+  <polygon points="36,20.5 38.2,26 36,31.5 33.8,26" fill="#60a5fa"/>
+  <text x="60" y="24" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="60" y="37" class="f" font-size="9.5" font-weight="500" fill="#64748b">7-Pillar Evidence Underwriting</text>
+
+  <!-- Desktop Nav Links -->
+  <g fill="#475569" font-size="11.5" font-weight="500" class="f">
+    <text x="228" y="30">Portfolio</text>
+    <text x="298" y="30">Discover</text>
+    <text x="368" y="30">Profile</text>
+    <text x="426" y="30">Manual</text>
+    <text x="488" y="30">Settings</text>
+  </g>
+
+  <!-- Right Actions: + New Concept, Theme Moon, Sign Out -->
+  <rect x="948" y="10" width="114" height="32" rx="7" fill="#1d4ed8"/>
+  <text x="1005" y="30" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <rect x="1070" y="10" width="32" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <path d="M1088 20 a6 6 0 1 0 6 6 a4.5 4.5 0 0 1 -6 -6 z" fill="none" stroke="#475569" stroke-width="1.4"/>
+
+  <rect x="1110" y="10" width="72" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="1146" y="30" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Sign Out</text>
+
+  <!-- ZONE 1: Left Stepper Rail (WorkspaceClient.tsx aside w-72) -->
+  <rect x="0" y="52" width="244" height="758" fill="#ffffff"/>
+  <line x1="244" y1="52" x2="244" y2="810" stroke="#e2e8f0"/>
+
+  <!-- Concept Identity Header -->
+  <text x="16" y="75" class="f" font-size="12" font-weight="700" fill="#0f172a">Big-Rig RV Dump</text>
+  <text x="16" y="90" class="f" font-size="12" font-weight="700" fill="#0f172a">Station Directory</text>
+  <rect x="162" y="62" width="66" height="18" rx="9" fill="#dbeafe"/>
+  <text x="195" y="74.5" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#1e40af">In Progress</text>
+  <text x="16" y="106" class="f" font-size="10" fill="#64748b">Marketplace / Niche Directory</text>
+
+  <!-- Quick Founder Designation Row (Promising | Approved | Rejected) -->
+  <rect x="16" y="116" width="68" height="23" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="50" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="700" fill="#92400e">★ Promising</text>
+
+  <rect x="88" y="116" width="68" height="23" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="122" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="500" fill="#64748b">✓ Approved</text>
+
+  <rect x="160" y="116" width="68" height="23" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="194" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="500" fill="#64748b">⊘ Rejected</text>
+
+  <!-- Validation Progress Box -->
+  <rect x="16" y="148" width="212" height="50" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="26" y="164" class="f" font-size="10" font-weight="600" fill="#334155">Validation Progress</text>
+  <text x="218" y="164" text-anchor="end" class="f" font-size="10.5" font-weight="700" fill="#1d4ed8">0/7</text>
+  <rect x="26" y="172" width="192" height="6" rx="3" fill="#e2e8f0"/>
+  
+  <text x="26" y="191" class="f" font-size="9.2" fill="#64748b">0 reviewed · 0 run</text>
+
+  <!-- Dual Score Mini-Bar -->
+  <rect x="16" y="206" width="103" height="46" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="67.5" y="222" text-anchor="middle" class="f" font-size="9.5" font-weight="500" fill="#64748b">AI Baseline</text>
+  <text x="67.5" y="242" text-anchor="middle" class="f" font-size="14" font-weight="700" fill="#0f172a">—</text>
+
+  <rect x="125" y="206" width="103" height="46" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="176.5" y="222" text-anchor="middle" class="f" font-size="9.5" font-weight="500" fill="#6d28d9">Founder Adj.</text>
+  <text x="176.5" y="242" text-anchor="middle" class="f" font-size="14" font-weight="700" fill="#3b0764">—</text>
+
+  <line x1="16" y1="262" x2="228" y2="262" stroke="#f1f5f9"/>
+
+  <!-- Stepper Nav (0..7) -->
+  <rect x="14" y="274" width="216" height="29" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+<circle cx="28" cy="288.5" r="5.5" fill="none" stroke="#059669" stroke-width="1.5"/><path d="M25.4 288.5 l1.8 1.8 l3.4 -3.6" fill="none" stroke="#059669" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><text x="41" y="292.5" class="f" font-size="11" font-weight="700" fill="#1e3a8a">0. Concept Brief</text><text x="220" y="292" text-anchor="end" class="f" font-size="9.5" fill="#94a3b8">Edit</text>
+<circle cx="28" cy="321.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="325.5" class="f" font-size="11" font-weight="500" fill="#334155">1. Founder Fit</text>
+<circle cx="28" cy="354.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="358.5" class="f" font-size="11" font-weight="500" fill="#334155">2. Market Timing</text>
+<circle cx="28" cy="387.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="391.5" class="f" font-size="11" font-weight="500" fill="#334155">3. Customer Pain</text>
+<circle cx="28" cy="420.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="424.5" class="f" font-size="11" font-weight="500" fill="#334155">4. Standout Edge</text>
+<circle cx="28" cy="453.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="457.5" class="f" font-size="11" font-weight="500" fill="#334155">5. Financials &amp; Build</text>
+<circle cx="28" cy="486.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="490.5" class="f" font-size="11" font-weight="500" fill="#334155">6. Growth &amp; Risk</text>
+<circle cx="28" cy="519.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="523.5" class="f" font-size="11" font-weight="500" fill="#334155">7. Audit &amp; Verdict</text>
+
+
+  <!-- Contextual Manual Quick Link -->
+  <rect x="16" y="548" width="212" height="33" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <g transform="translate(26,558)" fill="none" stroke="#312e81" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M1 2.5h3.5a2 2 0 0 1 2 2V11a1.5 1.5 0 0 0-1.5-1.5H1z"/><path d="M12 2.5H8.5a2 2 0 0 0-2 2V11a1.5 1.5 0 0 1 1.5-1.5H12z"/></g>
+  <text x="45" y="568.5" class="f" font-size="11" font-weight="600" fill="#312e81">Step 0 Guide</text>
+  <text x="216" y="569" text-anchor="end" class="f" font-size="12" font-weight="700" fill="#4f46e5">→</text>
+
+  <line x1="16" y1="593" x2="228" y2="593" stroke="#f1f5f9"/>
+
+  <!-- Secondary Actions -->
+  <rect x="16" y="604" width="212" height="32" rx="8" fill="#047857"/>
+  <text x="122" y="624" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">⇄  Export to Directory Builder</text>
+
+  <rect x="16" y="644" width="212" height="31" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="122" y="663.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#334155">Investor Memo &amp; Exports</text>
+
+  <rect x="16" y="683" width="212" height="31" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="122" y="702.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Create Pivot Copy (v2)</text>
+
+  <!-- Zone 2 Active Step Header (Aligned top-right actions) -->
+  <text x="290" y="86" class="f" font-size="10.5" font-weight="700" fill="#1d4ed8" letter-spacing="0.4">STEP 0 · FRAMING</text>
+  <text x="290" y="109" class="f" font-size="19" font-weight="700" fill="#0f172a">Concept Intake &amp; Framing</text>
+  
+
+  <rect x="1038" y="76" width="114" height="32" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <g transform="translate(1049,86)" fill="none" stroke="#3730a3" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M1 2.5h3.5a2 2 0 0 1 2 2V11a1.5 1.5 0 0 0-1.5-1.5H1z"/><path d="M12 2.5H8.5a2 2 0 0 0-2 2V11a1.5 1.5 0 0 1 1.5-1.5H12z"/></g>
+  <text x="1066" y="96" class="f" font-size="11" font-weight="600" fill="#3730a3">Step 0 Guide</text>
+
+  
+
+    <rect x="290" y="126" width="862" height="656" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+
+    <text x="312" y="152" class="f" font-size="11" font-weight="600" fill="#334155">Concept Title</text>
+    <rect x="312" y="160" width="818" height="34" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="181" class="f" font-size="12" fill="#0f172a">Big-Rig RV Dump Station Directory</text>
+
+    <text x="312" y="214" class="f" font-size="11" font-weight="600" fill="#334155">Business Model Type (Shapes Pillar 5 Build Advice)</text>
+    <rect x="312" y="222" width="400" height="34" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="243" class="f" font-size="12" fill="#0f172a">Marketplace / Niche Directory</text>
+    <text x="698" y="243" text-anchor="end" class="f" font-size="11" fill="#64748b">▾</text>
+
+    <text x="730" y="214" class="f" font-size="11" font-weight="600" fill="#334155">Portfolio Status</text>
+    <rect x="730" y="222" width="400" height="34" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="742" y="243" class="f" font-size="12" fill="#0f172a">In Progress</text>
+    <text x="1116" y="243" text-anchor="end" class="f" font-size="11" fill="#64748b">▾</text>
+
+    <text x="312" y="274" class="f" font-size="11" font-weight="600" fill="#334155">Founder Designation (Optional Triage)</text>
+    <rect x="312" y="282" width="818" height="34" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="303" class="f" font-size="12" fill="#0f172a">Promising — Worth validating through the 7 pillars</text>
+    <text x="1116" y="303" text-anchor="end" class="f" font-size="11" fill="#64748b">▾</text>
+
+    <line x1="312" y1="327" x2="1130" y2="327" stroke="#f1f5f9"/>
+    
+    <text x="312" y="342" class="f" font-size="11" font-weight="600" fill="#334155">Target Customer</text>
+    <rect x="312" y="350" width="818" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="375" class="f" font-size="11.2" fill="#0f172a">Class A / 35ft+ diesel-pusher RV owners planning multi-state US highway road trips.</text>
+    
+    <text x="312" y="410" class="f" font-size="11" font-weight="600" fill="#334155">Core Problem Hypothesis</text>
+    <rect x="312" y="418" width="818" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="443" class="f" font-size="11.2" fill="#0f172a">Google Maps &amp; generic dump lists omit turning radius, roof clearance, rinse hose pressure, and winter water shutoffs.</text>
+    
+    <text x="312" y="478" class="f" font-size="11" font-weight="600" fill="#334155">Delivery Mechanism</text>
+    <rect x="312" y="486" width="818" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="511" class="f" font-size="11.2" fill="#0f172a">Highway-corridor pSEO directory with verified 6-point physical-world specs and offline GPX/PDF corridor guide.</text>
+    
+    <text x="312" y="546" class="f" font-size="11" font-weight="600" fill="#334155">Monetization Model</text>
+    <rect x="312" y="554" width="818" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="579" class="f" font-size="11.2" fill="#0f172a">Free searchable directory with $19 offline corridor PDF/GPX guide, RV sanitation gear affiliates, and post-10k display ads.</text>
+    
+    <text x="312" y="614" class="f" font-size="11" font-weight="600" fill="#334155">Concept-Specific Founder Background</text>
+    <rect x="312" y="622" width="818" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="324" y="647" class="f" font-size="11.2" fill="#0f172a">Full-time RV travel experience plus structured pSEO publishing and digital-guide packaging.</text>
+    
+
+    <text x="312" y="684" class="f" font-size="11" font-weight="600" fill="#4c1d95">Concept-Level Founder Overrides &amp; Constraints (Optional)</text>
+    <rect x="312" y="692" width="818" height="34" rx="8" fill="#f5f3ff" stroke="#ddd6fe"/>
+    <text x="324" y="713" class="f" font-size="11" fill="#94a3b8">Override global Founder Profile constraints for this specific idea (e.g., partner will handle cold outbound, $10k dedicated budget)...</text>
+
+    <line x1="312" y1="736" x2="1130" y2="736" stroke="#f1f5f9"/>
+    <rect x="312" y="744" width="96" height="30" rx="7" fill="#0f172a"/>
+    <text x="360" y="763" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">Save Brief</text>
+
+    <rect x="986" y="744" width="144" height="30" rx="7" fill="#1d4ed8"/>
+    <text x="1058" y="763" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">Continue to Pillar 1 →</text>
+    
+  <rect x="0.5" y="0.5" width="1199" height="809" rx="12" fill="none" stroke="#cbd5e1"/>
+</svg>

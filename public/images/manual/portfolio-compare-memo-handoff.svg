@@ -27,14 +27,14 @@
   <text x="42" y="96" class="f" font-size="12" font-weight="700" fill="#0f172a">1. Portfolio Dashboard (/) &amp; Compare Matrix (/compare)</text>
 
   <!-- Spend Gauge + Compare Pill -->
-  <rect x="42" y="106" width="194" height="32" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
-  <text x="52" y="119" class="f" font-size="9" fill="#64748b">DataForSEO Month Spend</text>
-  <text x="226" y="119" text-anchor="end" class="f" font-size="9" font-weight="700" fill="#0f172a">$0.142 / $5.00</text>
-  <rect x="52" y="126" width="174" height="5" rx="2.5" fill="#e2e8f0"/>
-  <rect x="52" y="126" width="14" height="5" rx="2.5" fill="#2563eb"/>
+  <rect x="42" y="106" width="202" height="32" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="50" y="119" class="f" font-size="8.6" fill="#64748b">DataForSEO Month Spend</text>
+  <text x="236" y="119" text-anchor="end" class="f" font-size="8.6" font-weight="700" fill="#0f172a">$0.142 / $5.00</text>
+  <rect x="50" y="126" width="186" height="5" rx="2.5" fill="#e2e8f0"/>
+  <rect x="50" y="126" width="14" height="5" rx="2.5" fill="#2563eb"/>
 
-  <rect x="246" y="108" width="102" height="28" rx="7" fill="#f5f3ff" stroke="#c4b5fd"/>
-  <text x="297" y="126" text-anchor="middle" class="f" font-size="10" font-weight="700" fill="#5b21b6">Columns: Compare (2)</text>
+  <rect x="252" y="108" width="98" height="28" rx="7" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="301" y="126" text-anchor="middle" class="f" font-size="9.8" font-weight="700" fill="#5b21b6">Compare (2)</text>
 
   <!-- Status Tabs Strip -->
   <rect x="358" y="112" width="174" height="22" rx="6" fill="#f1f5f9"/>
@@ -70,7 +70,7 @@
   <!-- Panel B: Investor Memo Actions Bar (x=568, y=72, w=528, h=222) -->
   <rect x="568" y="72" width="528" height="222" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
   <text x="586" y="96" class="f" font-size="12" font-weight="700" fill="#0f172a">2. Executive Investor Memo &amp; Export Bar (/concepts/[id]/memo)</text>
-  <text x="586" y="112" class="f" font-size="10" fill="#64748b">Compiles Brief, Dual Scorecard, Pillars 1–6 (Evidence vs. Field Notes), Failure Audit &amp; 14-Day Plan</text>
+  <text x="586" y="112" class="f" font-size="9.8" fill="#64748b">Compiles Brief, Dual Scorecard, Pillars 1–6 (Evidence vs. Notes) &amp; 14-Day Plan</text>
 
   <!-- Exact MemoActionsBar mockup -->
   <rect x="586" y="124" width="492" height="58" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
@@ -101,7 +101,7 @@
   <!-- Cost Protection Strip -->
   <rect x="586" y="234" width="492" height="44" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
   <text x="598" y="252" class="f" font-size="10" font-weight="700" fill="#1e3a8a">Cost Protection Always Active:</text>
-  <text x="598" y="268" class="f" font-size="9.5" fill="#1e40af">30-Day Turso API Cache ($0 repeats) · Pre-Run Cost Preview · Monthly Spend Cap · Offline Demo Mode</text>
+  <text x="598" y="268" class="f" font-size="9.3" fill="#1e40af">30-Day Turso Cache ($0 repeats) · Pre-Run Cost Preview · Monthly Spend Cap · Offline Mode</text>
 
   <!-- BOTTOM FULL-WIDTH ROW: TANDEM HANDOFF BRIDGE (Concept Validator -> Niche-Directory-Builder) -->
   <rect x="24" y="312" width="1072" height="416" rx="14" fill="#ffffff" stroke="#10b981" stroke-width="1.6"/>

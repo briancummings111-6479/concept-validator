@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 996" width="1200" height="996" role="img" aria-labelledby="title desc">
+  <title id="title">Pillar 2 of 7 — Market Timing (Why Now?) Workspace Layout</title>
+  <desc id="desc">Exact layout of Pillar 2 (Market Timing) showing Editable Research Query Preview ($ DataForSEO and Live Web Research), Bypass 30-day API cache, Run Pillar 2, Structured AI Synthesis across timing lenses, and Founder Judgment &amp; Pillar 2 Call.</desc>
+  <defs>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="1200" height="996" rx="12" fill="#f8fafc"/>
+  
+  <!-- Production TopNav (TopNav.tsx) -->
+  <rect x="0" y="0" width="1200" height="52" rx="12" fill="#ffffff"/>
+  <rect x="0" y="38" width="1200" height="14" fill="#ffffff"/>
+  <line x1="0" y1="52" x2="1200" y2="52" stroke="#e2e8f0"/>
+
+  <!-- Brand Mark -->
+  <rect x="20" y="10" width="32" height="32" rx="8" fill="#0f172a"/>
+  <circle cx="36" cy="26" r="7.5" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+  <polygon points="36,20.5 38.2,26 36,31.5 33.8,26" fill="#60a5fa"/>
+  <text x="60" y="24" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Concept Validator</text>
+  <text x="60" y="37" class="f" font-size="9.5" font-weight="500" fill="#64748b">7-Pillar Evidence Underwriting</text>
+
+  <!-- Desktop Nav Links -->
+  <g fill="#475569" font-size="11.5" font-weight="500" class="f">
+    <text x="228" y="30">Portfolio</text>
+    <text x="298" y="30">Discover</text>
+    <text x="368" y="30">Profile</text>
+    <text x="426" y="30">Manual</text>
+    <text x="488" y="30">Settings</text>
+  </g>
+
+  <!-- Right Actions: + New Concept, Theme Moon, Sign Out -->
+  <rect x="948" y="10" width="114" height="32" rx="7" fill="#1d4ed8"/>
+  <text x="1005" y="30" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">+ New Concept</text>
+
+  <rect x="1070" y="10" width="32" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <path d="M1088 20 a6 6 0 1 0 6 6 a4.5 4.5 0 0 1 -6 -6 z" fill="none" stroke="#475569" stroke-width="1.4"/>
+
+  <rect x="1110" y="10" width="72" height="32" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="1146" y="30" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Sign Out</text>
+
+  <!-- ZONE 1: Left Stepper Rail (WorkspaceClient.tsx aside w-72) -->
+  <rect x="0" y="52" width="244" height="944" fill="#ffffff"/>
+  <line x1="244" y1="52" x2="244" y2="996" stroke="#e2e8f0"/>
+
+  <!-- Concept Identity Header -->
+  <text x="16" y="75" class="f" font-size="12" font-weight="700" fill="#0f172a">Big-Rig RV Dump</text>
+  <text x="16" y="90" class="f" font-size="12" font-weight="700" fill="#0f172a">Station Directory</text>
+  <rect x="162" y="62" width="66" height="18" rx="9" fill="#dbeafe"/>
+  <text x="195" y="74.5" text-anchor="middle" class="f" font-size="9" font-weight="700" fill="#1e40af">In Progress</text>
+  <text x="16" y="106" class="f" font-size="10" fill="#64748b">Marketplace / Niche Directory</text>
+
+  <!-- Quick Founder Designation Row (Promising | Approved | Rejected) -->
+  <rect x="16" y="116" width="68" height="23" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="50" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="700" fill="#92400e">★ Promising</text>
+
+  <rect x="88" y="116" width="68" height="23" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="122" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="500" fill="#64748b">✓ Approved</text>
+
+  <rect x="160" y="116" width="68" height="23" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="194" y="131" text-anchor="middle" class="f" font-size="9.2" font-weight="500" fill="#64748b">⊘ Rejected</text>
+
+  <!-- Validation Progress Box -->
+  <rect x="16" y="148" width="212" height="50" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="26" y="164" class="f" font-size="10" font-weight="600" fill="#334155">Validation Progress</text>
+  <text x="218" y="164" text-anchor="end" class="f" font-size="10.5" font-weight="700" fill="#1d4ed8">2/7</text>
+  <rect x="26" y="172" width="192" height="6" rx="3" fill="#e2e8f0"/>
+  <rect x="26" y="172" width="55" height="6" rx="3" fill="#10b981"/>
+  <text x="26" y="191" class="f" font-size="9.2" fill="#64748b">2 reviewed · 2 run</text>
+
+  <!-- Dual Score Mini-Bar -->
+  <rect x="16" y="206" width="103" height="46" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="67.5" y="222" text-anchor="middle" class="f" font-size="9.5" font-weight="500" fill="#64748b">AI Baseline</text>
+  <text x="67.5" y="242" text-anchor="middle" class="f" font-size="14" font-weight="700" fill="#0f172a">79</text>
+
+  <rect x="125" y="206" width="103" height="46" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="176.5" y="222" text-anchor="middle" class="f" font-size="9.5" font-weight="500" fill="#6d28d9">Founder Adj.</text>
+  <text x="176.5" y="242" text-anchor="middle" class="f" font-size="14" font-weight="700" fill="#3b0764">79</text>
+
+  <line x1="16" y1="262" x2="228" y2="262" stroke="#f1f5f9"/>
+
+  <!-- Stepper Nav (0..7) -->
+  <circle cx="28" cy="288.5" r="5.5" fill="none" stroke="#059669" stroke-width="1.5"/><path d="M25.4 288.5 l1.8 1.8 l3.4 -3.6" fill="none" stroke="#059669" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><text x="41" y="292.5" class="f" font-size="11" font-weight="500" fill="#334155">0. Concept Brief</text><text x="220" y="292" text-anchor="end" class="f" font-size="9.5" fill="#94a3b8">Edit</text>
+<circle cx="28" cy="321.5" r="5.5" fill="none" stroke="#059669" stroke-width="1.5"/><path d="M25.4 321.5 l1.8 1.8 l3.4 -3.6" fill="none" stroke="#059669" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><text x="41" y="325.5" class="f" font-size="11" font-weight="500" fill="#334155">1. Founder Fit</text><rect x="197" y="313" width="26" height="17" rx="4" fill="#f1f5f9"/><text x="210" y="325" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#334155">82</text>
+<rect x="14" y="340" width="216" height="29" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+<circle cx="28" cy="354.5" r="5.5" fill="none" stroke="#059669" stroke-width="1.5"/><path d="M25.4 354.5 l1.8 1.8 l3.4 -3.6" fill="none" stroke="#059669" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><text x="41" y="358.5" class="f" font-size="11" font-weight="700" fill="#1e3a8a">2. Market Timing</text><rect x="197" y="346" width="26" height="17" rx="4" fill="#f1f5f9"/><text x="210" y="358" text-anchor="middle" class="f" font-size="9.5" font-weight="700" fill="#334155">76</text>
+<circle cx="28" cy="387.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="391.5" class="f" font-size="11" font-weight="500" fill="#334155">3. Customer Pain</text>
+<circle cx="28" cy="420.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="424.5" class="f" font-size="11" font-weight="500" fill="#334155">4. Standout Edge</text>
+<circle cx="28" cy="453.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="457.5" class="f" font-size="11" font-weight="500" fill="#334155">5. Financials &amp; Build</text>
+<circle cx="28" cy="486.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="490.5" class="f" font-size="11" font-weight="500" fill="#334155">6. Growth &amp; Risk</text>
+<circle cx="28" cy="519.5" r="5.5" fill="none" stroke="#cbd5e1" stroke-width="1.4"/><text x="41" y="523.5" class="f" font-size="11" font-weight="500" fill="#334155">7. Audit &amp; Verdict</text>
+
+
+  <!-- Contextual Manual Quick Link -->
+  <rect x="16" y="548" width="212" height="33" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <g transform="translate(26,558)" fill="none" stroke="#312e81" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M1 2.5h3.5a2 2 0 0 1 2 2V11a1.5 1.5 0 0 0-1.5-1.5H1z"/><path d="M12 2.5H8.5a2 2 0 0 0-2 2V11a1.5 1.5 0 0 1 1.5-1.5H12z"/></g>
+  <text x="45" y="568.5" class="f" font-size="11" font-weight="600" fill="#312e81">Pillar 2 Manual</text>
+  <text x="216" y="569" text-anchor="end" class="f" font-size="12" font-weight="700" fill="#4f46e5">→</text>
+
+  <line x1="16" y1="593" x2="228" y2="593" stroke="#f1f5f9"/>
+
+  <!-- Secondary Actions -->
+  <rect x="16" y="604" width="212" height="32" rx="8" fill="#047857"/>
+  <text x="122" y="624" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">⇄  Export to Directory Builder</text>
+
+  <rect x="16" y="644" width="212" height="31" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="122" y="663.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#334155">Investor Memo &amp; Exports</text>
+
+  <rect x="16" y="683" width="212" height="31" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="122" y="702.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Create Pivot Copy (v2)</text>
+
+  <!-- Zone 2 Active Step Header (Aligned top-right actions) -->
+  <text x="290" y="86" class="f" font-size="10.5" font-weight="700" fill="#1d4ed8" letter-spacing="0.4">PILLAR 2 OF 7</text>
+  <text x="290" y="109" class="f" font-size="19" font-weight="700" fill="#0f172a">Market Timing (Why Now?)</text>
+  <text x="290" y="127" class="f" font-size="11" fill="#475569">Why now? Market shifts or bottlenecks, recent tech breakthroughs, and messy workflows you can</text>
+  <text x="290" y="142" class="f" font-size="11" fill="#475569">simplify.</text>
+
+  <rect x="866" y="76" width="124" height="32" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <g transform="translate(877,86)" fill="none" stroke="#3730a3" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M1 2.5h3.5a2 2 0 0 1 2 2V11a1.5 1.5 0 0 0-1.5-1.5H1z"/><path d="M12 2.5H8.5a2 2 0 0 0-2 2V11a1.5 1.5 0 0 1 1.5-1.5H12z"/></g>
+  <text x="894" y="96" class="f" font-size="11" font-weight="600" fill="#3730a3">Pillar 2 Manual</text>
+
+  <rect x="998" y="76" width="154" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+         <g transform="translate(1008,86)" fill="none" stroke="#b45309" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M11 8a1.5 1.5 0 0 1-1.5 1.5H4L1.5 12V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3z"/></g>
+         <text x="1024" y="96" class="f" font-size="10.8" font-weight="600" fill="#334155">Open Devil's Advocate</text>
+
+  <!-- Card 1: Pre-Run Hypothesis + Editable Research Query Preview (QueryPreviewPanel.tsx) -->
+  <rect x="290" y="158" width="862" height="250" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="308" y="184" class="f" font-size="11" font-weight="600" fill="#4c1d95">Your Hypothesis &amp; Private Context for Pillar 2 <tspan font-weight="400" fill="#64748b">(Optional — injected into query planning &amp; AI synthesis)</tspan></text>
+  <rect x="308" y="194" width="826" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="320" y="214" class="f" font-size="11" fill="#94a3b8">Optional: What recent regulation, AI breakthrough, or industry bottleneck makes you think this window is open</text>
+  <text x="320" y="229" class="f" font-size="11" fill="#94a3b8">right now?</text>
+
+  <!-- Editable Research Query Preview Inner Box -->
+  <rect x="308" y="254" width="826" height="92" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <g transform="translate(320,271)" fill="none" stroke="#334155" stroke-width="1.45" stroke-linecap="round"><circle cx="5.2" cy="5.2" r="3.8"/><line x1="8.1" y1="8.1" x2="11.2" y2="11.2"/></g>
+  <text x="337" y="281" class="f" font-size="11" font-weight="700" fill="#1e293b">Editable Research Query Preview</text>
+  <rect x="526" y="267" width="84" height="20" rx="4" fill="#eff6ff"/><text x="568" y="280.5" text-anchor="middle" class="f" font-size="10" font-weight="600" fill="#1e40af">$ DataForSEO</text><rect x="616" y="267" width="144" height="20" rx="4" fill="#eef2ff"/><text x="688" y="280.5" text-anchor="middle" class="f" font-size="10" font-weight="600" fill="#3730a3">Live Web Research (Gemini)</text>
+
+  <rect x="966" y="264" width="154" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1043" y="281" text-anchor="middle" class="f" font-size="10.8" font-weight="500" fill="#334155">✦ Preview Queries &amp; Cost</text>
+
+  
+    <text x="322" y="310" class="f" font-size="11" fill="#64748b">Click <tspan font-weight="700" fill="#334155">Preview Queries &amp; Cost</tspan> to inspect and tweak the exact Reddit &amp; Google Search queries first, or click <tspan font-weight="700" fill="#334155">Run Pillar 2</tspan> to plan &amp;</text>
+    <text x="322" y="326" class="f" font-size="11" fill="#64748b">execute in one step.</text>
+    
+
+  <!-- Bottom Action Row -->
+  <rect x="308" y="374" width="13" height="13" rx="3" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="328" y="385" class="f" font-size="11" fill="#475569">Bypass 30-day API cache (force fresh fetch)</text>
+
+  <rect x="998" y="364" width="136" height="34" rx="8" fill="#1d4ed8"/>
+  <text x="1066" y="385" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">▷ Run Pillar 2</text>
+
+  <!-- Structured AI Synthesis Card (Pillar 2: 3 Timing Lenses) -->
+  <rect x="290" y="424" width="862" height="190" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="308" y="452" class="f" font-size="13.5" font-weight="700" fill="#0f172a">Timing Tailwind: Record 40ft+ Rig Ownership Meets Aging Highway Dump Infrastructure</text>
+  <text x="308" y="471" class="f" font-size="11" fill="#475569">Post-2022 oversized RV adoption plus DOT winter-shutoff closures created acute corridor friction while LLM parsing slashed curation costs.</text>
+  <line x1="308" y1="484" x2="1134" y2="484" stroke="#f1f5f9"/>
+
+  <rect x="308" y="494" width="406" height="104" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="320" y="514" class="f" font-size="11" font-weight="700" fill="#0f172a">1. Market Shift &amp; Bottleneck</text>
+  <rect x="608" y="501" width="96" height="17" rx="8.5" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="656" y="513" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#1e40af">External Evidence</text>
+  <text x="320" y="535" class="f" font-size="10.2" fill="#334155">• Caltrans &amp; Western DOTs closed 19 rest-area dumps in 2024–2026.</text>
+  <text x="320" y="552" class="f" font-size="10.2" fill="#334155">• Private truck-stop fees rose from $5 to $15–$25 with unlisted limits.</text>
+  <text x="320" y="569" class="f" font-size="10.2" fill="#334155">• Steady seasonal US search demand across I-5, I-10, and US-101.</text>
+
+  <rect x="728" y="494" width="406" height="104" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="740" y="514" class="f" font-size="11" font-weight="700" fill="#0f172a">2. Tech &amp; Workflow Breakthrough</text>
+  <rect x="986" y="501" width="138" height="17" rx="8.5" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="1055" y="513" text-anchor="middle" class="f" font-size="9" font-weight="600" fill="#92400e">Evidence + Founder Judgment</text>
+  <text x="740" y="535" class="f" font-size="10.2" fill="#334155">• Satellite imagery + structured review parsing now verifies turning</text>
+  <text x="740" y="550" class="f" font-size="10.2" fill="#334155">  clearance across 200+ exits in one afternoon instead of manual calls.</text>
+  <text x="740" y="569" class="f" font-size="10.2" fill="#334155">• Replaces 4 separate tabs (Sanidumps + Google Maps + Reddit + DOT).</text>
+  
+  <!-- FounderJudgmentPanel.tsx (Exact vertical card layout) -->
+  <rect x="290" y="630" width="862" height="288" rx="12" fill="#faf8ff" stroke="#ddd6fe"/>
+  <g transform="translate(308,647)" fill="none" stroke="#6d28d9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><line x1="6.5" y1="1.5" x2="6.5" y2="11"/><line x1="2.5" y1="4" x2="10.5" y2="4"/><path d="M1 8.5L2.5 4l1.5 4.5a2 2 0 0 1-3 0z"/><path d="M9 8.5L10.5 4l1.5 4.5a2 2 0 0 1-3 0z"/><line x1="4" y1="11" x2="9" y2="11"/></g>
+  <text x="326" y="658" class="f" font-size="12.5" font-weight="700" fill="#3b0764">Founder Judgment &amp; Pillar 2 Call</text>
+  <rect x="546" y="644" width="72" height="19" rx="9.5" fill="#dcfce7"/>
+         <text x="582" y="657" text-anchor="middle" class="f" font-size="9.5" font-weight="600" fill="#166534">✓ Reviewed</text>
+  <text x="1134" y="657" text-anchor="end" class="f" font-size="10.2" fill="#6d28d9">Carries forward into later pillars &amp; the Pillar 7 Failure Audit</text>
+
+  <!-- Gut Pulse -->
+  <text x="308" y="684" class="f" font-size="11" font-weight="500" fill="#334155">Your Gut Pulse on Pillar 2</text>
+  <rect x="308" y="692" width="114" height="29" rx="7" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="365" y="710.5" text-anchor="middle" class="f" font-size="11" font-weight="700" fill="#065f46">High Conviction</text>
+
+  <rect x="430" y="692" width="150" height="29" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="505" y="710.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Uncertain — Needs Test</text>
+
+  <rect x="588" y="692" width="116" height="29" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="646" y="710.5" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#475569">Serious Concern</text>
+
+  <!-- Takeaway Textarea -->
+  <text x="308" y="741" class="f" font-size="11" font-weight="500" fill="#334155">Your Takeaway / Decision Notes (Shown in Investor Memo)</text>
+  <rect x="308" y="749" width="826" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="320" y="769" class="f" font-size="11" fill="#0f172a">DOT closures + AI review extraction give a clean structural 'Why Now' without relying on hype.</text>
+
+  <!-- AI Evidence Score vs Override Box -->
+  <rect x="308" y="808" width="826" height="52" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="322" y="838" class="f" font-size="11.5" font-weight="600" fill="#1e293b">AI Evidence Score: <tspan font-size="13.5" font-weight="700" fill="#0f172a">76/100</tspan></text>
+
+  <!-- Override Checkbox -->
+  <rect x="904" y="827" width="14" height="14" rx="3" fill="#ffffff" stroke="#c4b5fd"/>
+  
+  <text x="924" y="838" class="f" font-size="11" font-weight="500" fill="#4c1d95">Override with Founder Judgment Score</text>
+
+  
+
+  <!-- Action Buttons -->
+  <rect x="870" y="874" width="102" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="921" y="894" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#334155">Save Notes</text>
+
+  <rect x="980" y="874" width="154" height="32" rx="7" fill="#6d28d9"/>
+  <text x="1057" y="894" text-anchor="middle" class="f" font-size="11" font-weight="600" fill="#ffffff">Approve &amp; Next Pillar →</text>
+
+  <!-- Desktop Prev / Next Pillar Footer -->
+  <line x1="290" y1="934" x2="1152" y2="934" stroke="#e2e8f0"/>
+  <rect x="290" y="948" width="122" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="351" y="968" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#334155">← Pillar 1</text>
+  
+    <rect x="1018" y="948" width="134" height="32" rx="8" fill="#0f172a"/>
+    <text x="1085" y="968" text-anchor="middle" class="f" font-size="11" font-weight="500" fill="#ffffff">Next: Pillar 3 →</text>
+      
+
+  <rect x="0.5" y="0.5" width="1199" height="995" rx="12" fill="none" stroke="#cbd5e1"/>
+</svg>
