@@ -32,6 +32,13 @@ import {
   PILLAR_TITLES,
 } from "@/lib/pillars/definitions";
 import {
+  formatCarryForwardForPrompt,
+  formatEvidenceBundleForPrompt,
+  formatPillarStateForChallenger,
+  humanizePillarReferences,
+  sanitizeBriefForPrompt,
+} from "@/lib/pillars/references";
+import {
   getFileSearchConfig,
   getFounderProfileById,
   getOfflineDemoMode,
@@ -495,7 +502,11 @@ Return ONLY valid JSON:
   "web_grounding_angles": ["string"]
 }`;
 
-    const prompt = `CONCEPT BRIEF:\n${JSON.stringify(brief, null, 2)}\n\nARCHETYPE: ${
+    const prompt = `CONCEPT BRIEF:\n${JSON.stringify(
+      sanitizeBriefForPrompt(brief),
+      null,
+      2
+    )}\n\nARCHETYPE: ${
       ARCHETYPE_LABELS[params.concept.businessArchetype]
     }\n\nFOUNDER PRE-RUN HYPOTHESIS / CONTEXT:\n${
       params.founderContextInput?.trim() || "(None provided)"
@@ -1042,6 +1053,7 @@ CORE RULES:
 2. EVIDENCE-FIRST RIGOR: Never fabricate statistics, review quotes, or pricing numbers. Cite exact URLs from the supplied evidence or Google Search Grounding. If evidence is thin or missing, add an explicit entry to "data_gaps".
 3. SEPARATE EXTERNAL EVIDENCE FROM FOUNDER JUDGMENT: Respect and engage directly with the founder's pre-run hypothesis, manual field notes, and carry-forward decisions—while clearly tagging each finding section as "external_evidence", "founder_assumption", or "mixed".
 4. DIRECT, CRISP WRITING: Concrete specifics, active voice, zero hype or AI filler.
+5. PLAIN-ENGLISH REFERENCES: Never output internal system IDs or codes (e.g., rf-..., dg-..., dfs-..., gem-..., as-...). Refer to prior flags, gaps, or evidence by their human-readable title, topic, or source name.
 
 ${pillarGuidance}${
       useDirectoryFileSearch
@@ -1094,7 +1106,7 @@ Return ONLY valid JSON with this exact schema:
 ARCHETYPE: ${ARCHETYPE_LABELS[concept.businessArchetype]}
 
 STEP 0 CONCEPT BRIEF:
-${JSON.stringify(concept.brief, null, 2)}
+${JSON.stringify(sanitizeBriefForPrompt(concept.brief), null, 2)}
 
 FOUNDER PROFILE:
 ${founderStr}
@@ -1103,7 +1115,11 @@ FOUNDER PRE-RUN HYPOTHESIS / PRIVATE CONTEXT FOR PILLAR ${params.pillarNumber}:
 ${founderContext?.trim() || "(None provided)"}
 
 CARRY-FORWARD DECISIONS & JUDGMENT FROM OTHER PILLARS:
-${carryForward.length > 0 ? JSON.stringify(carryForward, null, 2) : "(None yet)"}
+${
+  carryForward.length > 0
+    ? JSON.stringify(formatCarryForwardForPrompt(carryForward), null, 2)
+    : "(None yet)"
+}
 
 WEB GROUNDING ANGLES / COMPETITORS TO CHECK:
 ${JSON.stringify(
@@ -1116,7 +1132,13 @@ ${JSON.stringify(
 )}
 
 COLLECTED EVIDENCE BUNDLE (${collectedEvidence.length} items — includes Reddit Arctic Shift, DataForSEO SERP/AI Overviews/Keywords, and Founder Field Notes):
-${JSON.stringify(collectedEvidence.slice(0, evidencePromptLimit), null, 2)}
+${JSON.stringify(
+  formatEvidenceBundleForPrompt(
+    collectedEvidence.slice(0, evidencePromptLimit)
+  ),
+  null,
+  2
+)}
 
 COLLECTOR WARNINGS:
 ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
@@ -1302,34 +1324,38 @@ Your role is NOT to flatter the founder and NOT to lecture blindly:
 - Engage seriously with the founder's real-world experience and hypotheses.
 - Point out exact tensions between founder beliefs and the collected external evidence.
 - Suggest concrete ways to update a red-flag disposition, log a manual Founder Field Note, or adjust queries if an angle was missed.
+- NEVER output internal codes, IDs, or hashes (such as \`rf-...\`, \`dg-...\`, \`dfs-...\`, \`gem-...\`, \`as-...\`, or snake_case enum keys). Always refer to items in plain English the founder sees on screen—for example, Red Flag #1 ("<title>"), Data Gap #1 ("<topic>"), or the evidence source label.
 - Keep answers concise, tactical, and plain-spoken (under 200 words unless asked for depth).
 
 CONCEPT BRIEF:
-${JSON.stringify(params.concept.brief, null, 2)}
+${JSON.stringify(sanitizeBriefForPrompt(params.concept.brief), null, 2)}
 
 ACTIVE PILLAR STATE:
-${JSON.stringify(
-  {
-    founderContextInput: pillar?.founderContextInput,
-    operatorTakeawayMd: pillar?.operatorTakeawayMd,
-    aiScore: pillar?.aiScore,
-    founderScoreOverride: pillar?.founderScoreOverride,
-    overrideReason: pillar?.overrideReason,
-    synthesis: pillar?.synthesis,
-    redFlags: pillar?.redFlags,
-    dataGaps: pillar?.dataGaps,
-    evidenceSample: pillar?.evidence.slice(0, 12),
-  },
-  null,
-  2
-)}`;
+${JSON.stringify(formatPillarStateForChallenger(pillar), null, 2)}`;
 
-  return generateChallengerReply({
+  const sanitizedHistory = params.history.map((m) =>
+    m.role === "user"
+      ? m
+      : {
+          ...m,
+          content: humanizePillarReferences(m.content, {
+            pillar,
+            allPillars: params.concept.pillars,
+          }),
+        }
+  );
+
+  const rawReply = await generateChallengerReply({
     systemInstruction,
-    history: params.history,
+    history: sanitizedHistory,
     userMessage: params.userMessage,
     fileSearchStoreNames: useDirectoryFileSearch
       ? [fileSearchConfig.storeName]
       : undefined,
+  });
+
+  return humanizePillarReferences(rawReply, {
+    pillar,
+    allPillars: params.concept.pillars,
   });
 }

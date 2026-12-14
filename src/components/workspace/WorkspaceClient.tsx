@@ -1326,7 +1326,7 @@ export function WorkspaceClient({
                   {/* Red Flags */}
                   {activePillar.redFlags.length > 0 && (
                     <div className="space-y-3">
-                      {activePillar.redFlags.map((flag) => {
+                      {activePillar.redFlags.map((flag, idx) => {
                         const isFatal = flag.severity === "fatal";
                         const noteVal =
                           flagNotes[flag.id] ?? flag.founder_note ?? "";
@@ -1342,12 +1342,15 @@ export function WorkspaceClient({
                             }`}
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 {isFatal ? (
                                   <ShieldAlert className="h-4 w-4 shrink-0 text-red-700" />
                                 ) : (
                                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
                                 )}
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                                  Red Flag #{idx + 1}
+                                </span>
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                                     isFatal
@@ -1427,7 +1430,7 @@ export function WorkspaceClient({
                       <div className="text-xs font-semibold text-slate-700">
                         Explicit [DATA GAP] Items (Missing Public Data)
                       </div>
-                      {activePillar.dataGaps.map((gap) => {
+                      {activePillar.dataGaps.map((gap, idx) => {
                         const noteVal =
                           gapNotes[gap.id] ?? gap.founder_note ?? "";
                         return (
@@ -1436,10 +1439,10 @@ export function WorkspaceClient({
                             className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <HelpCircle className="h-4 w-4 shrink-0 text-slate-500" />
                                 <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
-                                  DATA GAP
+                                  DATA GAP #{idx + 1}
                                 </span>
                                 <span className="font-semibold text-slate-900">
                                   {gap.topic}

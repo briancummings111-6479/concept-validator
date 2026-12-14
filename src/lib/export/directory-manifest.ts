@@ -1,5 +1,6 @@
 import { generateStructuredJson, isGeminiConfigured } from "@/lib/clients/gemini";
 import type { HydratedConcept } from "@/lib/concepts";
+import { sanitizeBriefForPrompt } from "@/lib/pillars/references";
 import { getOfflineDemoMode } from "@/lib/settings";
 import type {
   DirectoryBuilderChannel,
@@ -648,7 +649,7 @@ JSON SCHEMA:
   const prompt = `CONCEPT TITLE: ${concept.title}
 SLUG: ${concept.slug}
 STEP 0 CONCEPT BRIEF:
-${JSON.stringify(concept.brief, null, 2)}
+${JSON.stringify(sanitizeBriefForPrompt(concept.brief), null, 2)}
 
 PILLAR 4 SYNTHESIS (Competition, Standout Edge & Sweaty Data):
 ${JSON.stringify(p4?.synthesis ?? null, null, 2)}

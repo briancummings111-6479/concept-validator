@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ensureDbReady } from "@/db";
 import { pillarMessages } from "@/db/schema";
 import { getConceptById, getPillarMessages } from "@/lib/concepts";
+import { humanizePillarReferences } from "@/lib/pillars/references";
 import { runPillarChallengerChat } from "@/lib/pillars/runner";
 
 export const maxDuration = 60;
@@ -20,7 +21,24 @@ export async function GET(
         { status: 400 }
       );
     }
-    const messages = await getPillarMessages(id, pillarNumber);
+    const [rawMessages, concept] = await Promise.all([
+      getPillarMessages(id, pillarNumber),
+      getConceptById(id),
+    ]);
+    const pillar = concept?.pillars.find(
+      (p) => p.pillarNumber === pillarNumber
+    );
+    const messages = rawMessages.map((m) =>
+      m.role === "user"
+        ? m
+        : {
+            ...m,
+            content: humanizePillarReferences(m.content, {
+              pillar,
+              allPillars: concept?.pillars,
+            }),
+          }
+    );
     return NextResponse.json({ messages });
   } catch (err) {
     console.error("GET pillar chat error:", err);
@@ -91,7 +109,19 @@ export async function POST(
       createdAt: Date.now(),
     });
 
-    const messages = await getPillarMessages(id, pillarNumber);
+    const pillar = concept.pillars.find((p) => p.pillarNumber === pillarNumber);
+    const rawMessages = await getPillarMessages(id, pillarNumber);
+    const messages = rawMessages.map((m) =>
+      m.role === "user"
+        ? m
+        : {
+            ...m,
+            content: humanizePillarReferences(m.content, {
+              pillar,
+              allPillars: concept.pillars,
+            }),
+          }
+    );
     return NextResponse.json({ reply, messages });
   } catch (err) {
     console.error("POST pillar chat error:", err);
