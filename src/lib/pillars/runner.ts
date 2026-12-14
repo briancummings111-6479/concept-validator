@@ -2,11 +2,15 @@ import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import { pillarRuns } from "@/db/schema";
+import { assertWithinSpendCap } from "@/lib/cache";
 import { searchArcticShiftReddit } from "@/lib/clients/arctic-shift";
 import {
+  EST_KEYWORD_BATCH_COST_USD,
+  EST_SERP_BUNDLE_COST_USD,
   estimateDataForSeoPlanCost,
   fetchKeywordMetrics,
   fetchSerpAndDomainStrength,
+  isDataForSeoConfigured,
   type SerpLandscapeBundle,
 } from "@/lib/clients/dataforseo";
 import {
@@ -41,6 +45,7 @@ import {
 import {
   getFileSearchConfig,
   getFounderProfileById,
+  getMonthlySpendCapUsd,
   getOfflineDemoMode,
 } from "@/lib/settings";
 import { formatDiscoveryPreferencesForPrompt } from "@/lib/discovery-options";
@@ -520,6 +525,8 @@ Return ONLY valid JSON:
       tier: "fast",
       systemInstruction,
       prompt,
+      thinkingLevel: "low",
+      attemptTimeoutMs: 40_000,
     });
 
     const p4SerpQueries =
@@ -764,13 +771,50 @@ export async function runPillarEvaluation(params: {
   if (def.usesDataForSeo) {
     const nowIso = new Date().toISOString();
     const organicEvidenceBuffer: EvidenceItem[] = [];
+    const keywordSeeds = activePlan.keyword_seeds ?? [];
+    const serpQueries = (activePlan.serp_queries ?? []).slice(0, 3);
 
-    if (activePlan.keyword_seeds?.length) {
-      const kwRes = await fetchKeywordMetrics({
-        keywords: activePlan.keyword_seeds,
-        offline: useOffline,
-        forceRefresh: params.forceRefresh,
-      });
+    // Upfront batch spend-cap guardrail before parallel DataForSEO requests
+    if (
+      !useOffline &&
+      isDataForSeoConfigured() &&
+      (keywordSeeds.length > 0 || serpQueries.length > 0)
+    ) {
+      const cap = await getMonthlySpendCapUsd();
+      const projectedCost = params.forceRefresh
+        ? (keywordSeeds.length > 0 ? EST_KEYWORD_BATCH_COST_USD : 0) +
+          serpQueries.length * EST_SERP_BUNDLE_COST_USD
+        : (
+            await estimateDataForSeoPlanCost({
+              keywordSeeds,
+              serpQueries,
+              offline: false,
+            })
+          ).estimatedCostUsd;
+      await assertWithinSpendCap(projectedCost, cap);
+    }
+
+    const [kwRes, serpResults] = await Promise.all([
+      keywordSeeds.length > 0
+        ? fetchKeywordMetrics({
+            keywords: keywordSeeds,
+            offline: useOffline,
+            forceRefresh: params.forceRefresh,
+          })
+        : Promise.resolve(null),
+      Promise.all(
+        serpQueries.map(async (sq) => ({
+          sq,
+          serpRes: await fetchSerpAndDomainStrength({
+            query: sq,
+            offline: useOffline,
+            forceRefresh: params.forceRefresh,
+          }),
+        }))
+      ),
+    ]);
+
+    if (kwRes) {
       actualDataForSeoCost += kwRes.costUsd;
       if (kwRes.warning) collectorWarnings.push(kwRes.warning);
 
@@ -793,141 +837,142 @@ export async function runPillarEvaluation(params: {
       }
     }
 
-    if (activePlan.serp_queries?.length) {
-      for (const sq of activePlan.serp_queries.slice(0, 3)) {
-        const serpRes = await fetchSerpAndDomainStrength({
-          query: sq,
-          offline: useOffline,
-          forceRefresh: params.forceRefresh,
-        });
-        actualDataForSeoCost += serpRes.costUsd;
-        if (serpRes.warning) collectorWarnings.push(serpRes.warning);
-
-        const landscape = serpRes.landscape;
-        collectedSerpLandscapes.push(landscape);
-
-        // High-signal SERP summary items go FIRST so synthesis never truncates Ads, AI Overview, or Forums
-        const adDomains = Array.from(
-          new Set(landscape.paidAds.map((a) => a.domain).filter(Boolean))
-        );
-        collectedEvidence.push({
-          id: `dfs-serp-snap-${crypto.randomUUID().slice(0, 8)}`,
-          quote_or_fact: `Page 1 Landscape for "${sq}": ${landscape.metrics.paidAdCount} Paid Ads${
-            adDomains.length > 0 ? ` (${adDomains.join(", ")})` : ""
-          } · Google AI Overview: ${
-            landscape.metrics.hasAiOverview ? "Yes" : "No"
-          } · Google Maps / Local Pack: ${
-            landscape.metrics.hasLocalPack ? "Yes" : "No"
-          } · Page 1 Forums/Discussions: ${
-            landscape.metrics.forumResultCount
-          } · High-Authority sites (DR 50+): ${
-            landscape.metrics.highAuthorityCount
-          } · Mom & Pop / Low-DR sites (DR <= 25): ${
-            landscape.metrics.momAndPopCount
-          } · Small/Niche sites (DR <35): ${
-            landscape.metrics.nicheSiteCount
-          }${
-            landscape.serpFeatureTypes.length > 0
-              ? ` · Features: ${landscape.serpFeatureTypes.join(", ")}`
-              : ""
-          }.`,
-          source_type: "dataforseo_serp",
-          source_label: `Google SERP Snapshot · "${sq}"`,
-          metadata: {
-            query: sq,
-            signal_kind: "serp_snapshot",
-            paid_ad_count: landscape.metrics.paidAdCount,
-            has_ai_overview: landscape.metrics.hasAiOverview,
-            has_local_pack: landscape.metrics.hasLocalPack,
-            forum_count: landscape.metrics.forumResultCount,
-            high_authority_count: landscape.metrics.highAuthorityCount,
-            mom_and_pop_count: landscape.metrics.momAndPopCount,
-            niche_site_count: landscape.metrics.nicheSiteCount,
-            cached: serpRes.fromCache,
-          },
-          created_at: nowIso,
-        });
-
-        collectedEvidence.push({
-          id: `dfs-serp-aio-${crypto.randomUUID().slice(0, 8)}`,
-          quote_or_fact: landscape.aiOverview.present
-            ? `Google AI Overview PRESENT for "${sq}": "${
-                landscape.aiOverview.summarySnippet || "AI Overview returned without text snippet."
-              }"${
-                landscape.aiOverview.citedDomains.length > 0
-                  ? ` (Cited sources: ${landscape.aiOverview.citedDomains.join(", ")})`
-                  : ""
-              }`
-            : `Google AI Overview NOT present on Page 1 for "${sq}".`,
-          source_type: "dataforseo_serp",
-          source_url: landscape.aiOverview.citedSources[0]?.url,
-          source_label: `Google AI Overview · "${sq}"`,
-          metadata: {
-            query: sq,
-            signal_kind: "ai_overview",
-            has_ai_overview: landscape.aiOverview.present,
-            cited_domains: landscape.aiOverview.citedDomains.join(", "),
-          },
-          created_at: nowIso,
-        });
-
+    for (const { sq, serpRes } of serpResults) {
+      actualDataForSeoCost += serpRes.costUsd;
+      if (serpRes.warning) {
+        collectorWarnings.push(serpRes.warning);
         if (
-          landscape.forumsAndDiscussions.length > 0 ||
-          landscape.peopleAlsoAsk.length > 0 ||
-          landscape.relatedSearches.length > 0
+          serpRes.items.length === 0 &&
+          serpRes.landscape.serpFeatureTypes.length === 0
         ) {
-          const parts: string[] = [];
-          if (landscape.forumsAndDiscussions.length > 0) {
-            parts.push(
-              `Page 1 Forums (${landscape.forumsAndDiscussions.length}): ${landscape.forumsAndDiscussions
-                .slice(0, 3)
-                .map((f) => `"${f.title}" (${f.domain})`)
-                .join("; ")}`
-            );
-          }
-          if (landscape.peopleAlsoAsk.length > 0) {
-            parts.push(
-              `People Also Ask: ${landscape.peopleAlsoAsk.slice(0, 3).join(" | ")}`
-            );
-          }
-          if (landscape.relatedSearches.length > 0) {
-            parts.push(
-              `Related Buyer Searches: ${landscape.relatedSearches.slice(0, 6).join(", ")}`
-            );
-          }
-          collectedEvidence.push({
-            id: `dfs-serp-terms-${crypto.randomUUID().slice(0, 8)}`,
-            quote_or_fact: parts.join(" — "),
-            source_type: "dataforseo_serp",
-            source_url: landscape.forumsAndDiscussions[0]?.url,
-            source_label: `Forums & Buyer Terms · "${sq}"`,
-            metadata: {
-              query: sq,
-              signal_kind: "forums_and_terms",
-              forum_count: landscape.forumsAndDiscussions.length,
-            },
-            created_at: nowIso,
-          });
+          continue;
         }
+      }
 
-        for (const item of serpRes.items.slice(0, 6)) {
-          organicEvidenceBuffer.push({
-            id: `dfs-serp-${crypto.randomUUID().slice(0, 8)}`,
-            quote_or_fact: `#${item.position} "${item.title}" — ${item.domain} (Domain Authority ~${item.domainRank}, est. ${item.estimatedMonthlyVisits.toLocaleString()} visits/mo). ${item.description}`,
-            source_type: "dataforseo_serp",
-            source_url: item.url,
-            source_label: `Google Search "${sq}" · #${item.position} ${item.domain}`,
-            metadata: {
-              query: sq,
-              signal_kind: "organic",
-              position: item.position,
-              domain: item.domain,
-              domain_rank: item.domainRank,
-              est_monthly_visits: item.estimatedMonthlyVisits,
-            },
-            created_at: nowIso,
-          });
+      const landscape = serpRes.landscape;
+      collectedSerpLandscapes.push(landscape);
+
+      // High-signal SERP summary items go FIRST so synthesis never truncates Ads, AI Overview, or Forums
+      const adDomains = Array.from(
+        new Set(landscape.paidAds.map((a) => a.domain).filter(Boolean))
+      );
+      collectedEvidence.push({
+        id: `dfs-serp-snap-${crypto.randomUUID().slice(0, 8)}`,
+        quote_or_fact: `Page 1 Landscape for "${sq}": ${landscape.metrics.paidAdCount} Paid Ads${
+          adDomains.length > 0 ? ` (${adDomains.join(", ")})` : ""
+        } · Google AI Overview: ${
+          landscape.metrics.hasAiOverview ? "Yes" : "No"
+        } · Google Maps / Local Pack: ${
+          landscape.metrics.hasLocalPack ? "Yes" : "No"
+        } · Page 1 Forums/Discussions: ${
+          landscape.metrics.forumResultCount
+        } · High-Authority sites (DR 50+): ${
+          landscape.metrics.highAuthorityCount
+        } · Mom & Pop / Low-DR sites (DR <= 25): ${
+          landscape.metrics.momAndPopCount
+        } · Small/Niche sites (DR <35): ${
+          landscape.metrics.nicheSiteCount
+        }${
+          landscape.serpFeatureTypes.length > 0
+            ? ` · Features: ${landscape.serpFeatureTypes.join(", ")}`
+            : ""
+        }.`,
+        source_type: "dataforseo_serp",
+        source_label: `Google SERP Snapshot · "${sq}"`,
+        metadata: {
+          query: sq,
+          signal_kind: "serp_snapshot",
+          paid_ad_count: landscape.metrics.paidAdCount,
+          has_ai_overview: landscape.metrics.hasAiOverview,
+          has_local_pack: landscape.metrics.hasLocalPack,
+          forum_count: landscape.metrics.forumResultCount,
+          high_authority_count: landscape.metrics.highAuthorityCount,
+          mom_and_pop_count: landscape.metrics.momAndPopCount,
+          niche_site_count: landscape.metrics.nicheSiteCount,
+          cached: serpRes.fromCache,
+        },
+        created_at: nowIso,
+      });
+
+      collectedEvidence.push({
+        id: `dfs-serp-aio-${crypto.randomUUID().slice(0, 8)}`,
+        quote_or_fact: landscape.aiOverview.present
+          ? `Google AI Overview PRESENT for "${sq}": "${
+              landscape.aiOverview.summarySnippet || "AI Overview returned without text snippet."
+            }"${
+              landscape.aiOverview.citedDomains.length > 0
+                ? ` (Cited sources: ${landscape.aiOverview.citedDomains.join(", ")})`
+                : ""
+            }`
+          : `Google AI Overview NOT present on Page 1 for "${sq}".`,
+        source_type: "dataforseo_serp",
+        source_url: landscape.aiOverview.citedSources[0]?.url,
+        source_label: `Google AI Overview · "${sq}"`,
+        metadata: {
+          query: sq,
+          signal_kind: "ai_overview",
+          has_ai_overview: landscape.aiOverview.present,
+          cited_domains: landscape.aiOverview.citedDomains.join(", "),
+        },
+        created_at: nowIso,
+      });
+
+      if (
+        landscape.forumsAndDiscussions.length > 0 ||
+        landscape.peopleAlsoAsk.length > 0 ||
+        landscape.relatedSearches.length > 0
+      ) {
+        const parts: string[] = [];
+        if (landscape.forumsAndDiscussions.length > 0) {
+          parts.push(
+            `Page 1 Forums (${landscape.forumsAndDiscussions.length}): ${landscape.forumsAndDiscussions
+              .slice(0, 3)
+              .map((f) => `"${f.title}" (${f.domain})`)
+              .join("; ")}`
+          );
         }
+        if (landscape.peopleAlsoAsk.length > 0) {
+          parts.push(
+            `People Also Ask: ${landscape.peopleAlsoAsk.slice(0, 3).join(" | ")}`
+          );
+        }
+        if (landscape.relatedSearches.length > 0) {
+          parts.push(
+            `Related Buyer Searches: ${landscape.relatedSearches.slice(0, 6).join(", ")}`
+          );
+        }
+        collectedEvidence.push({
+          id: `dfs-serp-terms-${crypto.randomUUID().slice(0, 8)}`,
+          quote_or_fact: parts.join(" — "),
+          source_type: "dataforseo_serp",
+          source_url: landscape.forumsAndDiscussions[0]?.url,
+          source_label: `Forums & Buyer Terms · "${sq}"`,
+          metadata: {
+            query: sq,
+            signal_kind: "forums_and_terms",
+            forum_count: landscape.forumsAndDiscussions.length,
+          },
+          created_at: nowIso,
+        });
+      }
+
+      for (const item of serpRes.items.slice(0, 6)) {
+        organicEvidenceBuffer.push({
+          id: `dfs-serp-${crypto.randomUUID().slice(0, 8)}`,
+          quote_or_fact: `#${item.position} "${item.title}" — ${item.domain} (Domain Authority ~${item.domainRank}, est. ${item.estimatedMonthlyVisits.toLocaleString()} visits/mo). ${item.description}`,
+          source_type: "dataforseo_serp",
+          source_url: item.url,
+          source_label: `Google Search "${sq}" · #${item.position} ${item.domain}`,
+          metadata: {
+            query: sq,
+            signal_kind: "organic",
+            position: item.position,
+            domain: item.domain,
+            domain_rank: item.domainRank,
+            est_monthly_visits: item.estimatedMonthlyVisits,
+          },
+          created_at: nowIso,
+        });
       }
     }
 
@@ -1165,6 +1210,8 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
       fileSearchStoreNames: useDirectoryFileSearch
         ? [fileSearchConfig.storeName]
         : undefined,
+      thinkingLevel: "medium",
+      attemptTimeoutMs: 75_000,
     });
 
     aiScore = Math.max(0, Math.min(100, Math.round(Number(data.ai_score ?? 50))));
@@ -1250,14 +1297,14 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
     }
   }
 
-  // Add collector warnings as visible data gaps if any API failed cleanly
-  for (const warn of collectorWarnings) {
+  // Add unique collector warnings as visible data gaps if any API failed cleanly
+  for (const warn of Array.from(new Set(collectorWarnings))) {
     dataGaps.push({
       id: `dg-warn-${crypto.randomUUID().slice(0, 8)}`,
       topic: "External Research Source Notice",
       reason: warn,
       suggested_manual_check:
-        "Retry query with broader keywords or add a manual Founder Field Note.",
+        "Check API access/credentials (e.g., DataForSEO IP whitelist), retry with broader keywords, or add a manual Founder Field Note.",
       disposition: "active",
     });
   }

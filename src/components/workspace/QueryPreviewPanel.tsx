@@ -9,6 +9,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { readApiJson } from "@/lib/http";
 import type { PillarDefinition } from "@/lib/pillars/definitions";
 import type { PillarQueryPlan } from "@/lib/types";
 
@@ -133,9 +134,11 @@ export function QueryPreviewPanel({
           body: JSON.stringify({ founderContextInput: founderContext }),
         }
       );
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to plan queries.");
-      const next = json.queryPlan as PillarQueryPlan;
+      const json = await readApiJson<{ queryPlan: PillarQueryPlan }>(
+        res,
+        "Failed to plan queries."
+      );
+      const next = json.queryPlan;
       setPlan(next);
       setSubredditsText(listToCsv(next.subreddits));
       setRedditQueriesText(listToCsv(next.reddit_queries));
@@ -196,10 +199,11 @@ export function QueryPreviewPanel({
           }),
         }
       );
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Pillar run failed.");
-      }
+      const json = await readApiJson<{
+        concept: unknown;
+        actualDataForSeoCost: number;
+        offlineModeUsed: boolean;
+      }>(res, "Pillar run failed.");
       setContextDirty(false);
       onRunComplete(json);
     } catch (err) {

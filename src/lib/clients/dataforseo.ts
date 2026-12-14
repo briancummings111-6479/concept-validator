@@ -377,7 +377,11 @@ async function postDataForSeo<T>(
     cost?: number;
     status_code?: number;
     status_message?: string;
-    tasks?: unknown[];
+    tasks?: {
+      status_code?: number;
+      status_message?: string;
+      result?: unknown;
+    }[];
   };
 
   if (json.status_code && json.status_code >= 40000) {
@@ -386,9 +390,36 @@ async function postDataForSeo<T>(
     );
   }
 
+  const firstTask = json.tasks?.[0];
+  if (firstTask?.status_code && firstTask.status_code >= 40000) {
+    throw new Error(
+      `DataForSEO task error ${firstTask.status_code} on ${path}: ${firstTask.status_message || "Unknown task error"}`
+    );
+  }
+
   const costUsd =
     typeof json.cost === "number" && json.cost >= 0 ? json.cost : 0;
   return { data: json as T, costUsd };
+}
+
+function formatDataForSeoWarning(err: unknown, fallbackLabel: string): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes("40207") || /ip is not whitelisted/i.test(raw)) {
+    return "DataForSEO blocked this server IP (error 40207: IP whitelist enabled). Disable the IP whitelist in your DataForSEO API Access settings (https://app.dataforseo.com/api-access) so Vercel serverless requests can fetch live search volume and SERP data.";
+  }
+  if (raw.includes("40200") || /payment required|insufficient/i.test(raw)) {
+    return "DataForSEO returned error 40200 (Payment Required / insufficient balance). Add credit at https://app.dataforseo.com/ to resume live search volume and SERP lookups.";
+  }
+  return `${fallbackLabel}: ${raw}`;
+}
+
+function isEmptySerpLandscape(bundle: SerpLandscapeBundle): boolean {
+  return (
+    bundle.organic.length === 0 &&
+    bundle.paidAds.length === 0 &&
+    !bundle.aiOverview.present &&
+    bundle.serpFeatureTypes.length === 0
+  );
 }
 
 export async function estimateDataForSeoPlanCost(params: {
@@ -510,7 +541,7 @@ export async function fetchKeywordMetrics(params: {
   const cap = await getMonthlySpendCapUsd();
   await assertWithinSpendCap(EST_KEYWORD_BATCH_COST_USD, cap);
 
-  const { data, costUsd } = await postDataForSeo<{
+  let data: {
     tasks?: {
       result?: {
         keyword?: string;
@@ -518,13 +549,34 @@ export async function fetchKeywordMetrics(params: {
         cpc?: number;
       }[];
     }[];
-  }>("keywords_data/google_ads/search_volume/live", [
-    {
-      keywords: cleaned,
-      location_code: US_LOCATION_CODE,
-      language_code: "en",
-    },
-  ]);
+  };
+  let costUsd = 0;
+
+  try {
+    const resp = await postDataForSeo<typeof data>(
+      "keywords_data/google_ads/search_volume/live",
+      [
+        {
+          keywords: cleaned,
+          location_code: US_LOCATION_CODE,
+          language_code: "en",
+        },
+      ]
+    );
+    data = resp.data;
+    costUsd = resp.costUsd;
+  } catch (err) {
+    console.warn("DataForSEO keyword metrics lookup failed:", err);
+    return {
+      metrics: [],
+      fromCache: false,
+      costUsd: 0,
+      warning: formatDataForSeoWarning(
+        err,
+        "DataForSEO search volume & CPC lookup failed"
+      ),
+    };
+  }
 
   const rawRows = data.tasks?.[0]?.result ?? [];
   const byKw = new Map<string, KeywordMetricRow>();
@@ -593,7 +645,7 @@ export async function fetchSerpAndDomainStrength(params: {
     cachePayload,
     params.forceRefresh
   );
-  if (cached && Array.isArray(cached.organic)) {
+  if (cached && Array.isArray(cached.organic) && !isEmptySerpLandscape(cached)) {
     return {
       items: cached.organic,
       landscape: cached,
@@ -619,22 +671,46 @@ export async function fetchSerpAndDomainStrength(params: {
   let totalCost = 0;
 
   // 1. Full Google Organic Advanced SERP (Organic + AI Overview + Paid Ads + Forums + PAA + Related Searches)
-  const serpResp = await postDataForSeo<{
-    tasks?: {
-      result?: {
-        items?: RawDataForSeoSerpItem[];
+  let serpResp: {
+    data: {
+      tasks?: {
+        result?: {
+          items?: RawDataForSeoSerpItem[];
+        }[];
       }[];
-    }[];
-  }>("serp/google/organic/live/advanced", [
-    {
-      keyword: cleanQuery,
-      location_code: US_LOCATION_CODE,
-      language_code: "en",
-      depth: 10,
-      load_async_ai_overview: true,
-      expand_ai_overview: true,
-    },
-  ]);
+    };
+    costUsd: number;
+  };
+  try {
+    serpResp = await postDataForSeo<{
+      tasks?: {
+        result?: {
+          items?: RawDataForSeoSerpItem[];
+        }[];
+      }[];
+    }>("serp/google/organic/live/advanced", [
+      {
+        keyword: cleanQuery,
+        location_code: US_LOCATION_CODE,
+        language_code: "en",
+        depth: 10,
+        load_async_ai_overview: true,
+        expand_ai_overview: true,
+      },
+    ]);
+  } catch (err) {
+    console.warn("DataForSEO SERP lookup failed:", err);
+    return {
+      items: [],
+      landscape: emptyLandscape,
+      fromCache: false,
+      costUsd: 0,
+      warning: formatDataForSeoWarning(
+        err,
+        `DataForSEO Google SERP lookup failed for "${cleanQuery}"`
+      ),
+    };
+  }
   totalCost += serpResp.costUsd;
 
   const rawItems = serpResp.data.tasks?.[0]?.result?.[0]?.items ?? [];
@@ -654,29 +730,17 @@ export async function fetchSerpAndDomainStrength(params: {
   const trafficByDomain = new Map<string, number>();
 
   if (uniqueDomains.length > 0) {
-    try {
-      const rankResp = await postDataForSeo<{
+    const [rankOutcome, trafficOutcome] = await Promise.all([
+      postDataForSeo<{
         tasks?: {
           result?: {
             items?: { target?: string; rank?: number }[];
           }[];
         }[];
-      }>("backlinks/bulk_ranks/live", [{ targets: uniqueDomains }]);
-      totalCost += rankResp.costUsd;
-
-      for (const item of rankResp.data.tasks?.[0]?.result?.[0]?.items ?? []) {
-        const dom = normalizeDomain(item.target || "");
-        const raw = Number(item.rank ?? 0);
-        // Normalize DataForSEO 0-1000 scale to 0-100 DR-like scale
-        const normalized = raw > 100 ? Math.min(100, Math.round(raw / 10)) : raw;
-        ranksByDomain.set(dom, normalized);
-      }
-    } catch {
-      // Backlinks endpoint may be disabled on some accounts; fail gracefully
-    }
-
-    try {
-      const trafficResp = await postDataForSeo<{
+      }>("backlinks/bulk_ranks/live", [{ targets: uniqueDomains }]).catch(
+        () => null
+      ),
+      postDataForSeo<{
         tasks?: {
           result?: {
             items?: {
@@ -691,16 +755,28 @@ export async function fetchSerpAndDomainStrength(params: {
           location_code: US_LOCATION_CODE,
           language_code: "en",
         },
-      ]);
-      totalCost += trafficResp.costUsd;
+      ]).catch(() => null),
+    ]);
 
-      for (const item of trafficResp.data.tasks?.[0]?.result?.[0]?.items ?? []) {
+    if (rankOutcome) {
+      totalCost += rankOutcome.costUsd;
+      for (const item of rankOutcome.data.tasks?.[0]?.result?.[0]?.items ?? []) {
+        const dom = normalizeDomain(item.target || "");
+        const raw = Number(item.rank ?? 0);
+        // Normalize DataForSEO 0-1000 scale to 0-100 DR-like scale
+        const normalized = raw > 100 ? Math.min(100, Math.round(raw / 10)) : raw;
+        ranksByDomain.set(dom, normalized);
+      }
+    }
+
+    if (trafficOutcome) {
+      totalCost += trafficOutcome.costUsd;
+      for (const item of trafficOutcome.data.tasks?.[0]?.result?.[0]?.items ??
+        []) {
         const dom = normalizeDomain(item.target || "");
         const etv = Number(item.metrics?.organic?.etv ?? 0);
         trafficByDomain.set(dom, Math.round(etv));
       }
-    } catch {
-      // Traffic estimation endpoint optional; fail gracefully
     }
   }
 

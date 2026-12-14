@@ -3,7 +3,7 @@ import { SpendCapExceededError } from "@/lib/cache";
 import { runPillarEvaluation } from "@/lib/pillars/runner";
 import type { PillarQueryPlan } from "@/lib/types";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(
   request: Request,

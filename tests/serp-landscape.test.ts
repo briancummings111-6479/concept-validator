@@ -1,16 +1,19 @@
 import { createClient } from "@libsql/client";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureDbReady, resetDbForTests } from "@/db";
-import { setCachedPayload } from "@/lib/cache";
+import { getCachedPayload, setCachedPayload } from "@/lib/cache";
 import {
   EST_KEYWORD_BATCH_COST_USD,
   EST_SERP_BUNDLE_COST_USD,
   SERP_LANDSCAPE_CACHE_ENDPOINT,
   estimateDataForSeoPlanCost,
   extractSerpLandscapeFromRaw,
+  fetchKeywordMetrics,
+  fetchSerpAndDomainStrength,
   type RawDataForSeoSerpItem,
   type SerpDomainRow,
 } from "@/lib/clients/dataforseo";
+import { readApiJson } from "@/lib/http";
 
 beforeEach(async () => {
   const client = createClient({ url: ":memory:" });
@@ -270,5 +273,156 @@ describe("Pillar 4 SERP + keyword cost estimation & versioned cache hits", () =>
     expect(cached.liveCallsCount).toBe(0);
     expect(cached.cachedCallsCount).toBe(4);
     expect(cached.estimatedCostUsd).toBe(0);
+  });
+});
+
+describe("DataForSEO task-error handling & non-JSON client safety", () => {
+  const originalLogin = process.env.DATAFORSEO_LOGIN;
+  const originalPassword = process.env.DATAFORSEO_PASSWORD;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (originalLogin === undefined) delete process.env.DATAFORSEO_LOGIN;
+    else process.env.DATAFORSEO_LOGIN = originalLogin;
+    if (originalPassword === undefined) delete process.env.DATAFORSEO_PASSWORD;
+    else process.env.DATAFORSEO_PASSWORD = originalPassword;
+  });
+
+  it("surfaces task-level DataForSEO 40207 IP whitelist errors without caching empty results", async () => {
+    process.env.DATAFORSEO_LOGIN = "test-login";
+    process.env.DATAFORSEO_PASSWORD = "test-password";
+
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          status_code: 20000,
+          status_message: "Ok.",
+          cost: 0,
+          tasks: [
+            {
+              status_code: 40207,
+              status_message:
+                "Access denied. Your IP is not whitelisted. You can modify your IP whitelist in the user panel.",
+              result: null,
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const kwRes = await fetchKeywordMetrics({
+      keywords: ["cottage food laws by state"],
+      offline: false,
+    });
+    expect(kwRes.metrics).toEqual([]);
+    expect(kwRes.costUsd).toBe(0);
+    expect(kwRes.warning).toContain("40207");
+    expect(
+      await getCachedPayload("dataforseo", "keywords_volume_batch", {
+        keywords: ["cottage food laws by state"],
+        location_code: 2840,
+      })
+    ).toBeNull();
+
+    const serpRes = await fetchSerpAndDomainStrength({
+      query: "cottage food laws by state",
+      offline: false,
+    });
+    expect(serpRes.items).toEqual([]);
+    expect(serpRes.costUsd).toBe(0);
+    expect(serpRes.warning).toContain("40207");
+    expect(
+      await getCachedPayload("dataforseo", SERP_LANDSCAPE_CACHE_ENDPOINT, {
+        keyword: "cottage food laws by state",
+        location_code: 2840,
+      })
+    ).toBeNull();
+  });
+
+  it("bypasses previously poisoned all-empty SERP cache rows automatically", async () => {
+    process.env.DATAFORSEO_LOGIN = "test-login";
+    process.env.DATAFORSEO_PASSWORD = "test-password";
+
+    await setCachedPayload({
+      provider: "dataforseo",
+      endpoint: SERP_LANDSCAPE_CACHE_ENDPOINT,
+      payload: { keyword: "cottage food laws by state", location_code: 2840 },
+      requestSummary: "poisoned empty row",
+      responseData: extractSerpLandscapeFromRaw("cottage food laws by state", [], []),
+      costUsd: 0,
+    });
+
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const target = String(url);
+      if (target.includes("serp/google/organic/live/advanced")) {
+        return new Response(
+          JSON.stringify({
+            status_code: 20000,
+            cost: 0.004,
+            tasks: [
+              {
+                status_code: 20000,
+                result: [
+                  {
+                    items: [
+                      {
+                        type: "organic",
+                        rank_group: 1,
+                        domain: "forrager.com",
+                        url: "https://forrager.com/laws/",
+                        title: "Cottage Food Laws By State",
+                        description: "State-by-state rules.",
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ status_code: 20000, cost: 0.001, tasks: [{ status_code: 20000, result: [{ items: [] }] }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const serpRes = await fetchSerpAndDomainStrength({
+      query: "cottage food laws by state",
+      offline: false,
+    });
+    expect(serpRes.fromCache).toBe(false);
+    expect(serpRes.items).toHaveLength(1);
+    expect(serpRes.items[0].domain).toBe("forrager.com");
+  });
+
+  it("turns plain-text Vercel 504 timeout responses into readable errors via readApiJson", async () => {
+    const res504 = new Response(
+      "An error occurred with your deployment\n\nFUNCTION_INVOCATION_TIMEOUT",
+      { status: 504, headers: { "Content-Type": "text/plain" } }
+    );
+    await expect(readApiJson(res504, "Pillar run failed.")).rejects.toThrow(
+      /timed out on the server \(HTTP 504\)/i
+    );
+
+    const res402 = new Response(
+      JSON.stringify({ error: "DataForSEO monthly spend cap exceeded." }),
+      { status: 402, headers: { "Content-Type": "application/json" } }
+    );
+    await expect(readApiJson(res402, "Pillar run failed.")).rejects.toThrow(
+      "DataForSEO monthly spend cap exceeded."
+    );
+
+    const res200 = new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+    await expect(readApiJson<{ ok: boolean }>(res200)).resolves.toEqual({
+      ok: true,
+    });
   });
 });

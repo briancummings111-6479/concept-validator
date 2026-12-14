@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getConceptById } from "@/lib/concepts";
 import { planPillarQueries } from "@/lib/pillars/runner";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(
   request: Request,

@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
+import { readApiJson } from "@/lib/http";
 import { PILLAR_TITLES } from "@/lib/pillars/definitions";
 
 interface ChatMsg {
@@ -80,19 +81,25 @@ export function ChallengerDrawer({
           body: JSON.stringify({ message: trimmed }),
         }
       );
-      const json = await res.json();
-      if (res.ok && json.messages) {
+      const json = await readApiJson<{ messages?: ChatMsg[] }>(
+        res,
+        "Could not get challenger response."
+      );
+      if (json.messages) {
         setMessages(json.messages);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `err-${Date.now()}`,
-            role: "assistant",
-            content: json.error || "Could not get challenger response.",
-          },
-        ]);
       }
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: "assistant",
+          content:
+            err instanceof Error
+              ? err.message
+              : "Could not get challenger response.",
+        },
+      ]);
     } finally {
       setSending(false);
     }

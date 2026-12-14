@@ -29,6 +29,7 @@ import {
   FOUNDER_DESIGNATIONS,
   getDesignationMeta,
 } from "@/lib/designations";
+import { readApiJson } from "@/lib/http";
 import {
   ARCHETYPE_LABELS,
   PILLAR_DEFINITIONS,
@@ -233,13 +234,19 @@ export function WorkspaceClient({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      const msg = json.error || "Failed to update concept.";
+    let json: { concept: HydratedConcept };
+    try {
+      json = await readApiJson<{ concept: HydratedConcept }>(
+        res,
+        "Failed to update concept."
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to update concept.";
       setErrorMsg(msg);
-      throw new Error(msg);
+      throw err;
     }
-    const next = json.concept as HydratedConcept;
+    const next = json.concept;
     setConcept(next);
     syncStep0FromConcept(next);
     return next;
@@ -258,13 +265,19 @@ export function WorkspaceClient({
         body: JSON.stringify(body),
       }
     );
-    const json = await res.json();
-    if (!res.ok) {
-      const msg = json.error || "Failed to save pillar judgment.";
+    let json: { concept: HydratedConcept };
+    try {
+      json = await readApiJson<{ concept: HydratedConcept }>(
+        res,
+        "Failed to save pillar judgment."
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to save pillar judgment.";
       setErrorMsg(msg);
-      throw new Error(msg);
+      throw err;
     }
-    const next = json.concept as HydratedConcept;
+    const next = json.concept;
     setConcept(next);
     return next;
   }
@@ -335,9 +348,11 @@ export function WorkspaceClient({
           rawIntakeNote: `Split from "${concept.title}" during Pillar 1 Focus & Scope Check. Why distinct: ${wedge.why_distinct}`,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to save wedge.");
-      const forked = json.concept as HydratedConcept;
+      const json = await readApiJson<{ concept: HydratedConcept }>(
+        res,
+        "Failed to save wedge."
+      );
+      const forked = json.concept;
       setForkedLink({ id: forked.id, title: forked.title });
       showToast(`Saved "${forked.title}" to Portfolio Backlog.`);
     } catch (err) {
@@ -372,9 +387,11 @@ export function WorkspaceClient({
             : undefined,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to fork pivot.");
-      const forked = json.concept as HydratedConcept;
+      const json = await readApiJson<{ concept: HydratedConcept }>(
+        res,
+        "Failed to fork pivot."
+      );
+      const forked = json.concept;
       router.push(`/concepts/${forked.id}`);
     } catch (err) {
       setErrorMsg(
