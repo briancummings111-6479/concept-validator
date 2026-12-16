@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { spendCapErrorResponse } from "@/lib/api-errors";
 import { runSmartIntake } from "@/lib/pillars/runner";
 
 export const maxDuration = 60;
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   } catch (err) {
     console.error("POST /api/intake error:", err);
+    const capResponse = spendCapErrorResponse(err);
+    if (capResponse) return capResponse;
     return NextResponse.json(
       {
         error:

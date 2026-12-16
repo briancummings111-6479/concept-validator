@@ -1,5 +1,15 @@
 import crypto from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
+import {
+  SpendCapExceededError,
+  assertWithinGeminiSpendCap,
+  calculateGeminiInteractionCostUsd,
+  getCachedPayload,
+  projectGeminiCallCostUsd,
+  setCachedPayload,
+  type GeminiUsageLike,
+} from "@/lib/cache";
+import { getMonthlyGeminiSpendCapUsd } from "@/lib/settings";
 import type { DiscoveryFileCitation, EvidenceItem } from "@/lib/types";
 
 export const DEFAULT_FAST_MODEL =
@@ -45,13 +55,63 @@ interface GeminiClientLike {
 
 let _aiClient: GeminiClientLike | null = null;
 let _retryDelayMs = 600;
+let _useCacheAndCapInTests = false;
 
 export function setGeminiClientForTests(
   client: GeminiClientLike | null,
-  retryDelayMs = 0
+  retryDelayMs = 0,
+  options?: { enforceCacheAndCap?: boolean }
 ) {
   _aiClient = client;
   _retryDelayMs = retryDelayMs;
+  _useCacheAndCapInTests = Boolean(options?.enforceCacheAndCap);
+}
+
+function shouldUseCacheAndSpendGuard(): boolean {
+  return _aiClient === null || _useCacheAndCapInTests;
+}
+
+async function assertGeminiBudget(params: {
+  model: string;
+  systemInstructionChars: number;
+  promptChars: number;
+  thinkingLevel?: "low" | "medium" | "high";
+  pendingSpendUsd?: number;
+}): Promise<void> {
+  if (!shouldUseCacheAndSpendGuard()) return;
+  const capUsd = await getMonthlyGeminiSpendCapUsd();
+  const projectedCostUsd = projectGeminiCallCostUsd({
+    model: params.model,
+    systemInstructionChars: params.systemInstructionChars,
+    promptChars: params.promptChars,
+    thinkingLevel: params.thinkingLevel,
+  });
+  await assertWithinGeminiSpendCap(
+    projectedCostUsd,
+    capUsd,
+    params.pendingSpendUsd ?? 0
+  );
+}
+
+async function recordGeminiSpendEntry(params: {
+  endpoint: string;
+  payload: unknown;
+  requestSummary: string;
+  responseData: unknown;
+  costUsd: number;
+  accumulateMonthCost?: boolean;
+}): Promise<void> {
+  if (!shouldUseCacheAndSpendGuard()) return;
+  await setCachedPayload({
+    provider: "gemini",
+    endpoint: params.endpoint,
+    payload: params.payload,
+    requestSummary: params.requestSummary,
+    responseData: params.responseData,
+    costUsd: params.costUsd,
+    ttlDays: 30,
+    accumulateMonthCost: params.accumulateMonthCost,
+  });
 }
 
 export function isGeminiConfigured(): boolean {
@@ -100,6 +160,9 @@ export function extractTextFromInteraction(
 }
 
 function isNonRetryableClientError(err: unknown): boolean {
+  if (err instanceof SpendCapExceededError) {
+    return true;
+  }
   const status = Number(
     (err as { status?: number; code?: number })?.status ??
       (err as { status?: number; code?: number })?.code ??
@@ -254,6 +317,8 @@ export async function generateStructuredJson<T>(params: {
   fileSearchStoreNames?: string[];
   thinkingLevel?: "low" | "medium" | "high";
   attemptTimeoutMs?: number;
+  forceRefresh?: boolean;
+  skipCache?: boolean;
 }): Promise<{
   data: T;
   citations: EvidenceItem[];
@@ -262,7 +327,7 @@ export async function generateStructuredJson<T>(params: {
   const client = getClient();
   const modelChain =
     params.tier === "reasoning" && DEFAULT_REASONING_MODEL !== DEFAULT_FAST_MODEL
-      ? [DEFAULT_REASONING_MODEL, DEFAULT_REASONING_MODEL, DEFAULT_FAST_MODEL]
+      ? [DEFAULT_REASONING_MODEL, DEFAULT_FAST_MODEL]
       : [DEFAULT_FAST_MODEL, DEFAULT_FAST_MODEL];
 
   const cleanFileStores = (params.fileSearchStoreNames ?? [])
@@ -279,11 +344,64 @@ export async function generateStructuredJson<T>(params: {
     });
   }
 
+  const cachePayload = {
+    modelChain,
+    thinkingLevel: params.thinkingLevel ?? null,
+    useGoogleSearch: Boolean(params.useGoogleSearch),
+    fileSearchStoreNames: cleanFileStores,
+    systemInstruction: params.systemInstruction,
+    prompt: params.prompt,
+  };
+
+  if (shouldUseCacheAndSpendGuard() && !params.skipCache) {
+    const cached = await getCachedPayload<{
+      data: T;
+      citations: EvidenceItem[];
+      fileCitations: DiscoveryFileCitation[];
+    }>(
+      "gemini",
+      "interactions.create.json",
+      cachePayload,
+      Boolean(params.forceRefresh)
+    );
+    if (cached) {
+      return cached;
+    }
+  }
+
+  await assertGeminiBudget({
+    model: modelChain[0],
+    systemInstructionChars: params.systemInstruction.length,
+    promptChars: params.prompt.length,
+    thinkingLevel: params.thinkingLevel,
+  });
+
   let lastFailureDetail = "empty response";
+  let accumulatedSpendUsd = 0;
 
   for (let i = 0; i < modelChain.length; i++) {
     const model = modelChain[i];
     if (i > 0) {
+      try {
+        await assertGeminiBudget({
+          model,
+          systemInstructionChars: params.systemInstruction.length,
+          promptChars: params.prompt.length,
+          thinkingLevel: params.thinkingLevel,
+          pendingSpendUsd: accumulatedSpendUsd,
+        });
+      } catch (budgetErr) {
+        if (accumulatedSpendUsd > 0) {
+          await recordGeminiSpendEntry({
+            endpoint: "interactions.create.failed",
+            payload: { nonce: crypto.randomUUID(), modelChain, partial: true },
+            requestSummary: `${model} aborted retry (cap reached)`,
+            responseData: { error: lastFailureDetail },
+            costUsd: accumulatedSpendUsd,
+          });
+        }
+        throw budgetErr;
+      }
       await sleep(_retryDelayMs * i);
     }
 
@@ -304,6 +422,14 @@ export async function generateStructuredJson<T>(params: {
       );
 
       const rawText = extractTextFromInteraction(interaction);
+      accumulatedSpendUsd += calculateGeminiInteractionCostUsd({
+        model,
+        usage: interaction.usage as GeminiUsageLike | undefined,
+        fallbackPromptChars:
+          params.systemInstruction.length + params.prompt.length,
+        fallbackOutputChars: rawText.length,
+      });
+
       if (
         !rawText.trim() ||
         interaction.status === "failed" ||
@@ -326,7 +452,23 @@ export async function generateStructuredJson<T>(params: {
         const parsed = JSON.parse(jsonCandidate) as T;
         const citations = extractCitationsFromInteraction(interaction);
         const fileCitations = extractFileCitationsFromInteraction(interaction);
-        return { data: parsed, citations, fileCitations };
+        const result = { data: parsed, citations, fileCitations };
+
+        const cacheKeyPayload = params.skipCache
+          ? { nonce: crypto.randomUUID(), model }
+          : cachePayload;
+        await recordGeminiSpendEntry({
+          endpoint: "interactions.create.json",
+          payload: cacheKeyPayload,
+          requestSummary: `${model} ${params.tier ?? "fast"}: ${params.prompt
+            .replace(/\s+/g, " ")
+            .slice(0, 120)}`,
+          responseData: params.skipCache ? { skippedCache: true } : result,
+          costUsd: accumulatedSpendUsd,
+          accumulateMonthCost: !params.skipCache,
+        });
+
+        return result;
       } catch (parseErr) {
         lastFailureDetail = `model=${model}, invalid JSON (${
           parseErr instanceof Error ? parseErr.message : "parse error"
@@ -341,6 +483,17 @@ export async function generateStructuredJson<T>(params: {
       }
     } catch (err) {
       if (isNonRetryableClientError(err)) {
+        if (accumulatedSpendUsd > 0) {
+          await recordGeminiSpendEntry({
+            endpoint: "interactions.create.failed",
+            payload: { nonce: crypto.randomUUID(), model },
+            requestSummary: `${model} failed (non-retryable)`,
+            responseData: {
+              error: err instanceof Error ? err.message : String(err),
+            },
+            costUsd: accumulatedSpendUsd,
+          });
+        }
         throw err;
       }
       lastFailureDetail = `model=${model}, ${
@@ -353,6 +506,16 @@ export async function generateStructuredJson<T>(params: {
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  if (accumulatedSpendUsd > 0) {
+    await recordGeminiSpendEntry({
+      endpoint: "interactions.create.failed",
+      payload: { nonce: crypto.randomUUID(), modelChain },
+      requestSummary: `${modelChain[0]} failed after retries`,
+      responseData: { error: lastFailureDetail },
+      costUsd: accumulatedSpendUsd,
+    });
   }
 
   throw new Error(
@@ -379,8 +542,37 @@ export async function generateChallengerReply(params: {
     ? `PRIOR DISCUSSION ON THIS PILLAR:\n${transcript}\n\nFOUNDER'S NEW MESSAGE:\n${params.userMessage}`
     : `FOUNDER'S MESSAGE:\n${params.userMessage}`;
 
+  await assertGeminiBudget({
+    model: DEFAULT_FAST_MODEL,
+    systemInstructionChars: params.systemInstruction.length,
+    promptChars: input.length,
+  });
+
+  let accumulatedSpendUsd = 0;
+
   for (let i = 0; i < 2; i++) {
-    if (i > 0) await sleep(_retryDelayMs);
+    if (i > 0) {
+      try {
+        await assertGeminiBudget({
+          model: DEFAULT_FAST_MODEL,
+          systemInstructionChars: params.systemInstruction.length,
+          promptChars: input.length,
+          pendingSpendUsd: accumulatedSpendUsd,
+        });
+      } catch (budgetErr) {
+        if (accumulatedSpendUsd > 0) {
+          await recordGeminiSpendEntry({
+            endpoint: "interactions.create.chat.failed",
+            payload: { nonce: crypto.randomUUID() },
+            requestSummary: `${DEFAULT_FAST_MODEL} chat aborted (cap reached)`,
+            responseData: { aborted: true },
+            costUsd: accumulatedSpendUsd,
+          });
+        }
+        throw budgetErr;
+      }
+      await sleep(_retryDelayMs);
+    }
     try {
       const interaction = await client.interactions.create({
         model: DEFAULT_FAST_MODEL,
@@ -399,11 +591,27 @@ export async function generateChallengerReply(params: {
           : {}),
       });
       const text = extractTextFromInteraction(interaction).trim();
+      accumulatedSpendUsd += calculateGeminiInteractionCostUsd({
+        model: DEFAULT_FAST_MODEL,
+        usage: interaction.usage as GeminiUsageLike | undefined,
+        fallbackPromptChars: params.systemInstruction.length + input.length,
+        fallbackOutputChars: text.length,
+      });
+
       if (
         text &&
         interaction.status !== "failed" &&
         interaction.status !== "cancelled"
       ) {
+        await recordGeminiSpendEntry({
+          endpoint: "interactions.create.chat",
+          payload: { nonce: crypto.randomUUID() },
+          requestSummary: `${DEFAULT_FAST_MODEL} chat: ${params.userMessage
+            .replace(/\s+/g, " ")
+            .slice(0, 120)}`,
+          responseData: { replyChars: text.length },
+          costUsd: accumulatedSpendUsd,
+        });
         return text;
       }
       console.warn("Gemini challenger empty/failed interaction, retrying:", {
@@ -412,9 +620,30 @@ export async function generateChallengerReply(params: {
       });
     } catch (err) {
       if (isNonRetryableClientError(err) || i === 1) {
+        if (accumulatedSpendUsd > 0) {
+          await recordGeminiSpendEntry({
+            endpoint: "interactions.create.chat.failed",
+            payload: { nonce: crypto.randomUUID() },
+            requestSummary: `${DEFAULT_FAST_MODEL} chat error`,
+            responseData: {
+              error: err instanceof Error ? err.message : String(err),
+            },
+            costUsd: accumulatedSpendUsd,
+          });
+        }
         throw err;
       }
     }
+  }
+
+  if (accumulatedSpendUsd > 0) {
+    await recordGeminiSpendEntry({
+      endpoint: "interactions.create.chat.failed",
+      payload: { nonce: crypto.randomUUID() },
+      requestSummary: `${DEFAULT_FAST_MODEL} chat empty after retries`,
+      responseData: { empty: true },
+      costUsd: accumulatedSpendUsd,
+    });
   }
 
   return "I could not generate a response right now. Please try sending your question again.";

@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Database,
   ExternalLink,
   FileEdit,
   Globe,
@@ -25,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
+import { DirectoryPlaysScout } from "@/components/DirectoryPlaysScout";
 import {
   COMPLIANCE_TOLERANCE_OPTIONS,
   DISCOVERY_STRATEGY_OPTIONS,
@@ -52,6 +54,9 @@ interface DiscoveryClientProps {
   existingConceptCount: number;
   offlineDemoMode: boolean;
   fileSearchConfig?: FileSearchConfig;
+  directoryPlaysConnected?: boolean;
+  directoryPlaysKeyPreview?: string | null;
+  initialMode?: "ai" | "directoryplays";
 }
 
 const DISMISS_REASON_CHIPS = [
@@ -104,10 +109,16 @@ export function DiscoveryClient({
   existingConceptCount,
   offlineDemoMode,
   fileSearchConfig,
+  directoryPlaysConnected = false,
+  directoryPlaysKeyPreview = null,
+  initialMode = "ai",
 }: DiscoveryClientProps) {
   const router = useRouter();
   const { isMobile } = useDevice();
 
+  const [discoverMode, setDiscoverMode] = useState<"ai" | "directoryplays">(
+    initialMode
+  );
   const [store, setStore] = useState<DiscoveryStore>(initialDiscoveryStore);
   const [selectedProfileId, setSelectedProfileId] = useState<string>(
     profileStore.activeProfileId
@@ -383,20 +394,69 @@ export function DiscoveryClient({
         </Link>
       </div>
 
-      {statusBanner && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{statusBanner}</span>
-        </div>
-      )}
+      {/* Discovery Source Switcher */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setDiscoverMode("ai")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            discoverMode === "ai"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          AI Single-Wedge Scout
+        </button>
+        <button
+          type="button"
+          onClick={() => setDiscoverMode("directoryplays")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            discoverMode === "directoryplays"
+              ? "bg-sky-700 text-white shadow-xs"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Database className="h-4 w-4" />
+          Scout DirectoryPlays (1,490 Plays)
+          {directoryPlaysConnected && (
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                discoverMode === "directoryplays"
+                  ? "bg-white/20 text-white"
+                  : "bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              Connected
+            </span>
+          )}
+        </button>
+      </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {discoverMode === "directoryplays" ? (
+        <DirectoryPlaysScout
+          selectedProfileId={selectedProfile.id}
+          selectedProfileLabel={selectedProfile.label}
+          selectedProfileSkills={selectedProfile.skills_summary}
+          directoryPlaysConnected={directoryPlaysConnected}
+          directoryPlaysKeyPreview={directoryPlaysKeyPreview}
+        />
+      ) : (
+        <>
+          {statusBanner && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{statusBanner}</span>
+            </div>
+          )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Discovery Controls & Saved Runs */}
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
@@ -1269,6 +1329,8 @@ export function DiscoveryClient({
           )}
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

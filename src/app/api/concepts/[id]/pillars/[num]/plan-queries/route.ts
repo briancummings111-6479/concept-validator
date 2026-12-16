@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { spendCapErrorResponse } from "@/lib/api-errors";
 import { getConceptById } from "@/lib/concepts";
 import { planPillarQueries } from "@/lib/pillars/runner";
 
@@ -25,17 +26,21 @@ export async function POST(
 
     const body = (await request.json().catch(() => ({}))) as {
       founderContextInput?: string | null;
+      forceRefresh?: boolean;
     };
 
     const plan = await planPillarQueries({
       concept,
       pillarNumber,
       founderContextInput: body.founderContextInput,
+      forceRefresh: Boolean(body.forceRefresh),
     });
 
     return NextResponse.json({ queryPlan: plan });
   } catch (err) {
     console.error("POST plan-queries error:", err);
+    const capResponse = spendCapErrorResponse(err);
+    if (capResponse) return capResponse;
     return NextResponse.json(
       {
         error:

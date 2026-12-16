@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { spendCapErrorResponse } from "@/lib/api-errors";
 import { ensureDbReady } from "@/db";
 import { pillarMessages } from "@/db/schema";
 import { getConceptById, getPillarMessages } from "@/lib/concepts";
@@ -125,6 +126,8 @@ export async function POST(
     return NextResponse.json({ reply, messages });
   } catch (err) {
     console.error("POST pillar chat error:", err);
+    const capResponse = spendCapErrorResponse(err);
+    if (capResponse) return capResponse;
     return NextResponse.json(
       {
         error:

@@ -7,6 +7,7 @@ import {
   setDirectoryBuilderUrl,
   setFileSearchConfig,
   setGoogleDriveFolderId,
+  setMonthlyGeminiSpendCapUsd,
   setMonthlySpendCapUsd,
   setOfflineDemoMode,
 } from "@/lib/settings";
@@ -37,6 +38,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as {
       founderProfile?: FounderProfile;
       monthlySpendCapUsd?: number;
+      monthlyGeminiSpendCapUsd?: number;
       offlineDemoMode?: boolean;
       defaultWeights?: Partial<ScorecardWeights>;
       googleDriveFolderId?: string;
@@ -49,6 +51,9 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.monthlySpendCapUsd === "number") {
       await setMonthlySpendCapUsd(body.monthlySpendCapUsd);
+    }
+    if (typeof body.monthlyGeminiSpendCapUsd === "number") {
+      await setMonthlyGeminiSpendCapUsd(body.monthlyGeminiSpendCapUsd);
     }
     if (typeof body.offlineDemoMode === "boolean") {
       await setOfflineDemoMode(body.offlineDemoMode);

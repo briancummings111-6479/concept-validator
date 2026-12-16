@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   FolderUp,
+  KeyRound,
   Loader2,
   Plus,
   RefreshCw,
@@ -33,16 +34,21 @@ interface SettingsPayload {
   activeProfileLabel: string;
   savedProfilesCount: number;
   monthlySpendCapUsd: number;
+  monthlyGeminiSpendCapUsd: number;
   offlineDemoMode: boolean;
   defaultWeights: ScorecardWeights;
   googleDriveConnected: boolean;
   googleDriveFolderId: string;
   fileSearchConfig: FileSearchConfig;
   directoryBuilderUrl: string;
+  directoryPlaysConnected: boolean;
+  directoryPlaysKeySource: "settings" | "env" | "none";
+  directoryPlaysKeyPreview: string | null;
   envStatus: {
     geminiConfigured: boolean;
     dataforseoConfigured: boolean;
     googleOauthConfigured: boolean;
+    directoryPlaysConfigured: boolean;
     tursoRemote: boolean;
   };
   cacheStats: {
@@ -50,7 +56,9 @@ interface SettingsPayload {
     activeEntries: number;
     dataforseoEntries: number;
     arcticShiftEntries: number;
+    geminiEntries: number;
     monthlyDataForSeoSpendUsd: number;
+    monthlyGeminiSpendUsd: number;
   };
 }
 
@@ -94,6 +102,9 @@ export function SettingsClient({
   const [spendCap, setSpendCap] = useState<number>(
     initialData.monthlySpendCapUsd
   );
+  const [geminiSpendCap, setGeminiSpendCap] = useState<number>(
+    initialData.monthlyGeminiSpendCapUsd
+  );
   const [offlineMode, setOfflineMode] = useState<boolean>(
     initialData.offlineDemoMode
   );
@@ -112,6 +123,17 @@ export function SettingsClient({
   const [directoryBuilderUrl, setDirectoryBuilderUrl] = useState<string>(
     initialData.directoryBuilderUrl || "http://localhost:5173"
   );
+  const [dpConnected, setDpConnected] = useState<boolean>(
+    initialData.directoryPlaysConnected
+  );
+  const [dpKeySource, setDpKeySource] = useState<"settings" | "env" | "none">(
+    initialData.directoryPlaysKeySource
+  );
+  const [dpKeyPreview, setDpKeyPreview] = useState<string | null>(
+    initialData.directoryPlaysKeyPreview
+  );
+  const [dpKeyInput, setDpKeyInput] = useState<string>("");
+  const [dpBusy, setDpBusy] = useState<boolean>(false);
   const [fsStores, setFsStores] = useState<FileSearchStoreItem[]>([]);
   const [fsActiveStore, setFsActiveStore] =
     useState<FileSearchStoreItem | null>(null);
@@ -166,6 +188,7 @@ export function SettingsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           monthlySpendCapUsd: Number(spendCap),
+          monthlyGeminiSpendCapUsd: Number(geminiSpendCap),
           offlineDemoMode: offlineMode,
           defaultWeights: weights,
           googleDriveFolderId: folderId,
@@ -175,6 +198,12 @@ export function SettingsClient({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Save failed");
+      if (typeof json.monthlySpendCapUsd === "number") {
+        setSpendCap(json.monthlySpendCapUsd);
+      }
+      if (typeof json.monthlyGeminiSpendCapUsd === "number") {
+        setGeminiSpendCap(json.monthlyGeminiSpendCapUsd);
+      }
       setWeights(json.defaultWeights);
       setCacheStats(json.cacheStats);
       if (json.fileSearchConfig) {
@@ -212,6 +241,102 @@ export function SettingsClient({
     if (res.ok) {
       setDriveConnected(false);
       setMessage("Disconnected Google Drive.");
+    }
+  }
+
+  async function handleSaveDirectoryPlaysKey() {
+    if (!dpKeyInput.trim()) {
+      setError(
+        "Paste your DirectoryPlays dp_... API key or SKILL.md prompt link first."
+      );
+      return;
+    }
+    setDpBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/integrations/directoryplays", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_key",
+          apiKey: dpKeyInput.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save API key.");
+      setDpConnected(Boolean(json.connected));
+      setDpKeySource(json.source ?? "settings");
+      setDpKeyPreview(json.maskedPreview ?? null);
+      setDpKeyInput("");
+      const sampleNote = json.testResult?.sampleTitle
+        ? ` Verified live connection (sample: "${json.testResult.sampleTitle}").`
+        : " Connection verified.";
+      setMessage(`DirectoryPlays API key encrypted & saved.${sampleNote}`);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to verify and save DirectoryPlays API key."
+      );
+    } finally {
+      setDpBusy(false);
+    }
+  }
+
+  async function handleTestDirectoryPlaysKey() {
+    setDpBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/integrations/directoryplays", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "test_key",
+          apiKey: dpKeyInput.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Connection test failed.");
+      setMessage(
+        `DirectoryPlays API connected cleanly${json.sampleTitle ? ` (sample play: "${json.sampleTitle}")` : ""}.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "DirectoryPlays connection test failed."
+      );
+    } finally {
+      setDpBusy(false);
+    }
+  }
+
+  async function handleClearDirectoryPlaysKey() {
+    setDpBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/integrations/directoryplays", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clear_key" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to disconnect.");
+      setDpConnected(Boolean(json.connected));
+      setDpKeySource(json.source ?? "none");
+      setDpKeyPreview(json.maskedPreview ?? null);
+      setMessage("Removed saved DirectoryPlays API key.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to clear DirectoryPlays key."
+      );
+    } finally {
+      setDpBusy(false);
     }
   }
 
@@ -417,6 +542,7 @@ export function SettingsClient({
                 { href: "#google-drive", label: "3. Google Drive Export" },
                 { href: "#directory-kb", label: "4. Directory Knowledge Base" },
                 { href: "#directory-builder", label: "5. Directory Builder URL" },
+                { href: "#directory-plays", label: "6. DirectoryPlays API" },
               ].map((item) => (
                 <a
                   key={item.href}
@@ -447,6 +573,10 @@ export function SettingsClient({
                 {
                   label: "Google OAuth Env",
                   ok: initialData.envStatus.googleOauthConfigured,
+                },
+                {
+                  label: "DirectoryPlays API",
+                  ok: dpConnected,
                 },
                 {
                   label: initialData.envStatus.tursoRemote
@@ -532,15 +662,24 @@ export function SettingsClient({
               1. API Spend Guardrails, Cache &amp; Offline Demo Mode
             </h2>
             <p className="text-xs text-slate-500">
-              Arctic Shift is free; DataForSEO responses cache for 30 days in
-              Turso so repeat runs cost $0.00.
+              Arctic Shift is free; DataForSEO &amp; Gemini calls cache for 30
+              days in Turso so identical repeat runs cost $0.00.
             </p>
           </div>
-          <div className="rounded-lg bg-slate-100 px-3 py-1.5 text-left text-xs sm:text-right">
-            <div className="text-slate-500">Month-to-Date DataForSEO</div>
-            <div className="font-semibold text-slate-900">
-              ${cacheStats.monthlyDataForSeoSpendUsd.toFixed(4)} / $
-              {Number(spendCap).toFixed(2)}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="rounded-lg bg-slate-100 px-3 py-1.5 text-left text-xs sm:text-right">
+              <div className="text-slate-500">Month-to-Date DataForSEO</div>
+              <div className="font-semibold text-slate-900">
+                ${cacheStats.monthlyDataForSeoSpendUsd.toFixed(4)} / $
+                {Number(spendCap).toFixed(2)}
+              </div>
+            </div>
+            <div className="rounded-lg bg-violet-50 px-3 py-1.5 text-left text-xs sm:text-right">
+              <div className="text-violet-700">Month-to-Date Gemini</div>
+              <div className="font-semibold text-violet-950">
+                ${cacheStats.monthlyGeminiSpendUsd.toFixed(4)} / $
+                {Number(geminiSpendCap).toFixed(2)}
+              </div>
             </div>
           </div>
         </div>
@@ -560,7 +699,21 @@ export function SettingsClient({
             />
           </div>
 
-          <label className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              Monthly Gemini Spend Cap (USD)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={geminiSpendCap}
+              onChange={(e) => setGeminiSpendCap(Number(e.target.value) || 0)}
+              className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <label className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3 sm:col-span-2">
             <input
               type="checkbox"
               checked={offlineMode}
@@ -586,6 +739,7 @@ export function SettingsClient({
             <span className="min-w-0 break-words">
               <strong>{cacheStats.activeEntries}</strong> active cached responses (
               {cacheStats.dataforseoEntries} DataForSEO ·{" "}
+              {cacheStats.geminiEntries} Gemini ·{" "}
               {cacheStats.arcticShiftEntries} Arctic Shift)
             </span>
           </div>
@@ -1088,6 +1242,135 @@ export function SettingsClient({
             can also adjust this right inside the Export to Directory Builder
             modal.
           </p>
+        </div>
+      </section>
+
+      {/* Section 6: DirectoryPlays Agent API */}
+      <section
+        id="directory-plays"
+        className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <KeyRound className="h-4 w-4 text-sky-700" />
+              6. DirectoryPlays Agent API (<code>dp_...</code>)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Connect your private DirectoryPlays coding-agent token to browse
+              all 1,490 plays inside <strong>Concept Discovery</strong> and
+              automatically upgrade CSV imports with full play briefs (30-day
+              Turso cache protects your 60 full plays/day quota).
+            </p>
+          </div>
+          <Link
+            href="/discover?mode=directoryplays"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+          >
+            Scout Plays
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {dpConnected && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
+              <div className="flex min-w-0 items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                <div className="min-w-0">
+                  <span className="font-semibold">Connected</span>{" "}
+                  {dpKeyPreview && (
+                    <code className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[11px] text-emerald-950">
+                      {dpKeyPreview}
+                    </code>
+                  )}{" "}
+                  <span className="text-[11px] text-emerald-800">
+                    (
+                    {dpKeySource === "settings"
+                      ? "AES-256-GCM encrypted in Turso"
+                      : "from DIRECTORYPLAYS_API_KEY env"}
+                    )
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={dpBusy}
+                  onClick={() => void handleTestDirectoryPlaysKey()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+                >
+                  {dpBusy ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  Test Connection
+                </button>
+                {dpKeySource === "settings" && (
+                  <button
+                    type="button"
+                    disabled={dpBusy}
+                    onClick={() => void handleClearDirectoryPlaysKey()}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    <Unplug className="h-3 w-3" />
+                    Disconnect
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              {dpConnected
+                ? "Replace Saved DirectoryPlays Key"
+                : "DirectoryPlays Private Key or SKILL.md Prompt"}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="password"
+                value={dpKeyInput}
+                onChange={(e) => setDpKeyInput(e.target.value)}
+                placeholder="dp_... or paste 'Fetch https://directoryplays.com/a/dp_.../SKILL.md ...'"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 sm:text-sm"
+              />
+              <button
+                type="button"
+                disabled={dpBusy || !dpKeyInput.trim()}
+                onClick={() => void handleSaveDirectoryPlaysKey()}
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50 sm:min-h-0"
+              >
+                {dpBusy ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Save &amp; Test Key
+                  </>
+                )}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+              Find this on{" "}
+              <a
+                href="https://directoryplays.com/plays/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-blue-700 underline"
+              >
+                directoryplays.com/plays/
+              </a>{" "}
+              under <strong>Use this database in Claude Code</strong> →{" "}
+              <em>Copy key only</em> (or paste the full prompt—the{" "}
+              <code>dp_...</code> token is extracted automatically and never
+              sent back to the browser).
+            </p>
+          </div>
         </div>
       </section>
         </div>

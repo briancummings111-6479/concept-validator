@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createConceptRecord, listAllConcepts } from "@/lib/concepts";
 import { getCacheStats } from "@/lib/cache";
-import { getMonthlySpendCapUsd, getOfflineDemoMode } from "@/lib/settings";
+import {
+  getMonthlyGeminiSpendCapUsd,
+  getMonthlySpendCapUsd,
+  getOfflineDemoMode,
+} from "@/lib/settings";
 import { isFounderDesignation } from "@/lib/designations";
 import type {
   BusinessArchetype,
@@ -12,17 +16,25 @@ import type {
 
 export async function GET() {
   try {
-    const [items, cacheStats, monthlySpendCapUsd, offlineDemoMode] =
-      await Promise.all([
-        listAllConcepts(),
-        getCacheStats(),
-        getMonthlySpendCapUsd(),
-        getOfflineDemoMode(),
-      ]);
+    const [
+      items,
+      cacheStats,
+      monthlySpendCapUsd,
+      monthlyGeminiSpendCapUsd,
+      offlineDemoMode,
+    ] = await Promise.all([
+      listAllConcepts(),
+      getCacheStats(),
+      getMonthlySpendCapUsd(),
+      getMonthlyGeminiSpendCapUsd(),
+      getOfflineDemoMode(),
+    ]);
     return NextResponse.json({
       concepts: items,
       monthlyDataForSeoSpendUsd: cacheStats.monthlyDataForSeoSpendUsd,
       monthlySpendCapUsd,
+      monthlyGeminiSpendUsd: cacheStats.monthlyGeminiSpendUsd,
+      monthlyGeminiSpendCapUsd,
       offlineDemoMode,
     });
   } catch (err) {

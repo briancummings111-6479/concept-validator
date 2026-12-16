@@ -2,6 +2,7 @@ import { TopNav } from "@/components/TopNav";
 import { IntakeClient, type IntakePrefill } from "@/components/IntakeClient";
 import {
   findDiscoveryIdea,
+  getDirectoryPlaysKeyStatus,
   getFounderProfilesState,
   getOfflineDemoMode,
 } from "@/lib/settings";
@@ -12,13 +13,15 @@ export default async function NewConceptPage(props: {
   searchParams?: Promise<{ discoveryId?: string; ideaId?: string }>;
 }) {
   const searchParams = (await props.searchParams) ?? {};
-  const [profileStore, offlineDemoMode, discoveryMatch] = await Promise.all([
-    getFounderProfilesState(),
-    getOfflineDemoMode(),
-    searchParams.discoveryId && searchParams.ideaId
-      ? findDiscoveryIdea(searchParams.discoveryId, searchParams.ideaId)
-      : Promise.resolve(null),
-  ]);
+  const [profileStore, offlineDemoMode, discoveryMatch, dpStatus] =
+    await Promise.all([
+      getFounderProfilesState(),
+      getOfflineDemoMode(),
+      searchParams.discoveryId && searchParams.ideaId
+        ? findDiscoveryIdea(searchParams.discoveryId, searchParams.ideaId)
+        : Promise.resolve(null),
+      getDirectoryPlaysKeyStatus(),
+    ]);
 
   let initialPrefill: IntakePrefill | undefined;
   if (discoveryMatch) {
@@ -46,6 +49,7 @@ export default async function NewConceptPage(props: {
       <IntakeClient
         profileStore={profileStore}
         initialPrefill={initialPrefill}
+        directoryPlaysConnected={dpStatus.connected}
       />
     </div>
   );

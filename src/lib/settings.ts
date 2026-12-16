@@ -19,6 +19,10 @@ import {
   type SavedFounderProfile,
   type ScorecardWeights,
 } from "./types";
+import {
+  extractDirectoryPlaysApiKey,
+  maskDirectoryPlaysApiKey,
+} from "./directoryplays-parser";
 import { sanitizeDiscoveryPreferences } from "./discovery-options";
 import { normalizeWeights } from "./scoring";
 
@@ -27,12 +31,14 @@ const KEYS = {
   FOUNDER_PROFILES: "founder_profiles",
   ACTIVE_FOUNDER_PROFILE_ID: "active_founder_profile_id",
   MONTHLY_SPEND_CAP: "monthly_spend_cap_usd",
+  MONTHLY_GEMINI_SPEND_CAP: "monthly_gemini_spend_cap_usd",
   OFFLINE_DEMO_MODE: "offline_demo_mode",
   DEFAULT_WEIGHTS: "default_weights",
   GDRIVE_REFRESH_TOKEN: "gdrive_refresh_token_enc",
   GDRIVE_FOLDER_ID: "gdrive_folder_id",
   FILE_SEARCH_CONFIG: "gemini_file_search_config",
   DIRECTORY_BUILDER_URL: "directory_builder_url",
+  DIRECTORYPLAYS_API_KEY: "directoryplays_api_key_enc",
   DISCOVERY_SESSIONS: "concept_discovery_sessions",
   DISCOVERY_DISMISSED: "concept_discovery_dismissed",
 } as const;
@@ -41,6 +47,7 @@ const MAX_DISCOVERY_SESSIONS = 10;
 const MAX_DISMISSED_IDEAS = 60;
 
 const DEFAULT_MONTHLY_SPEND_CAP_USD = 5.0;
+const DEFAULT_MONTHLY_GEMINI_SPEND_CAP_USD = 20.0;
 
 async function getRawSetting(key: string): Promise<{ valueJson: string; isEncrypted: boolean } | null> {
   const db = await ensureDbReady();
@@ -411,17 +418,47 @@ export async function deleteFounderProfilePreset(
   return nextStore;
 }
 
-export async function getMonthlySpendCapUsd(): Promise<number> {
-  const row = await getRawSetting(KEYS.MONTHLY_SPEND_CAP);
-  if (!row) return DEFAULT_MONTHLY_SPEND_CAP_USD;
+async function getNumericCapSetting(
+  key: string,
+  fallbackUsd: number
+): Promise<number> {
+  const row = await getRawSetting(key);
+  if (!row) return fallbackUsd;
   const val = Number(JSON.parse(row.valueJson));
-  return Number.isFinite(val) && val >= 0 ? val : DEFAULT_MONTHLY_SPEND_CAP_USD;
+  return Number.isFinite(val) && val >= 0 ? val : fallbackUsd;
+}
+
+async function setNumericCapSetting(
+  key: string,
+  capUsd: number
+): Promise<number> {
+  const safe = Math.max(0, Number(capUsd.toFixed(2)));
+  await setRawSetting(key, safe, false);
+  return safe;
+}
+
+export async function getMonthlySpendCapUsd(): Promise<number> {
+  return getNumericCapSetting(
+    KEYS.MONTHLY_SPEND_CAP,
+    DEFAULT_MONTHLY_SPEND_CAP_USD
+  );
 }
 
 export async function setMonthlySpendCapUsd(capUsd: number): Promise<number> {
-  const safe = Math.max(0, Number(capUsd.toFixed(2)));
-  await setRawSetting(KEYS.MONTHLY_SPEND_CAP, safe, false);
-  return safe;
+  return setNumericCapSetting(KEYS.MONTHLY_SPEND_CAP, capUsd);
+}
+
+export async function getMonthlyGeminiSpendCapUsd(): Promise<number> {
+  return getNumericCapSetting(
+    KEYS.MONTHLY_GEMINI_SPEND_CAP,
+    DEFAULT_MONTHLY_GEMINI_SPEND_CAP_USD
+  );
+}
+
+export async function setMonthlyGeminiSpendCapUsd(
+  capUsd: number
+): Promise<number> {
+  return setNumericCapSetting(KEYS.MONTHLY_GEMINI_SPEND_CAP, capUsd);
 }
 
 export async function getOfflineDemoMode(): Promise<boolean> {
@@ -473,6 +510,79 @@ export async function getGoogleDriveRefreshToken(): Promise<string | null> {
 export async function clearGoogleDriveConnection(): Promise<void> {
   const db = await ensureDbReady();
   await db.delete(appSettings).where(eq(appSettings.key, KEYS.GDRIVE_REFRESH_TOKEN));
+}
+
+export async function saveDirectoryPlaysApiKey(rawInput: string): Promise<{
+  maskedPreview: string;
+}> {
+  const extracted = extractDirectoryPlaysApiKey(rawInput);
+  if (!extracted) {
+    throw new Error(
+      "Could not find a valid DirectoryPlays API key (expected a dp_... token or the DirectoryPlays SKILL.md link)."
+    );
+  }
+  await setRawSetting(KEYS.DIRECTORYPLAYS_API_KEY, extracted, true);
+  return { maskedPreview: maskDirectoryPlaysApiKey(extracted) };
+}
+
+export async function getDirectoryPlaysApiKey(): Promise<string | null> {
+  const row = await getRawSetting(KEYS.DIRECTORYPLAYS_API_KEY);
+  if (row) {
+    try {
+      const decrypted = row.isEncrypted
+        ? decryptSecret(row.valueJson)
+        : String(JSON.parse(row.valueJson) ?? "");
+      if (decrypted.trim()) return decrypted.trim();
+    } catch {
+      // fall through to env
+    }
+  }
+  const envKey = process.env.DIRECTORYPLAYS_API_KEY?.trim();
+  if (envKey) {
+    return extractDirectoryPlaysApiKey(envKey) ?? envKey;
+  }
+  return null;
+}
+
+export async function clearDirectoryPlaysApiKey(): Promise<void> {
+  const db = await ensureDbReady();
+  await db
+    .delete(appSettings)
+    .where(eq(appSettings.key, KEYS.DIRECTORYPLAYS_API_KEY));
+}
+
+export async function getDirectoryPlaysKeyStatus(): Promise<{
+  connected: boolean;
+  source: "settings" | "env" | "none";
+  maskedPreview: string | null;
+}> {
+  const row = await getRawSetting(KEYS.DIRECTORYPLAYS_API_KEY);
+  if (row) {
+    try {
+      const decrypted = row.isEncrypted
+        ? decryptSecret(row.valueJson)
+        : String(JSON.parse(row.valueJson) ?? "");
+      if (decrypted.trim()) {
+        return {
+          connected: true,
+          source: "settings",
+          maskedPreview: maskDirectoryPlaysApiKey(decrypted.trim()),
+        };
+      }
+    } catch {
+      // ignore corrupted encrypted row and fall back to env
+    }
+  }
+  const envKey = process.env.DIRECTORYPLAYS_API_KEY?.trim();
+  if (envKey) {
+    const clean = extractDirectoryPlaysApiKey(envKey) ?? envKey;
+    return {
+      connected: true,
+      source: "env",
+      maskedPreview: maskDirectoryPlaysApiKey(clean),
+    };
+  }
+  return { connected: false, source: "none", maskedPreview: null };
 }
 
 export async function getGoogleDriveFolderId(): Promise<string> {
@@ -754,21 +864,25 @@ export async function getAllSettingsSnapshot() {
   const [
     profileStore,
     monthlySpendCapUsd,
+    monthlyGeminiSpendCapUsd,
     offlineDemoMode,
     defaultWeights,
     driveToken,
     driveFolderId,
     fileSearchConfig,
     directoryBuilderUrl,
+    directoryPlaysStatus,
   ] = await Promise.all([
     getFounderProfilesState(),
     getMonthlySpendCapUsd(),
+    getMonthlyGeminiSpendCapUsd(),
     getOfflineDemoMode(),
     getDefaultWeights(),
     getGoogleDriveRefreshToken(),
     getGoogleDriveFolderId(),
     getFileSearchConfig(),
     getDirectoryBuilderUrl(),
+    getDirectoryPlaysKeyStatus(),
   ]);
 
   const activeProfile =
@@ -780,12 +894,16 @@ export async function getAllSettingsSnapshot() {
     activeProfileLabel: activeProfile.label,
     savedProfilesCount: profileStore.profiles.length,
     monthlySpendCapUsd,
+    monthlyGeminiSpendCapUsd,
     offlineDemoMode,
     defaultWeights,
     googleDriveConnected: Boolean(driveToken),
     googleDriveFolderId: driveFolderId,
     fileSearchConfig,
     directoryBuilderUrl,
+    directoryPlaysConnected: directoryPlaysStatus.connected,
+    directoryPlaysKeySource: directoryPlaysStatus.source,
+    directoryPlaysKeyPreview: directoryPlaysStatus.maskedPreview,
     envStatus: {
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       dataforseoConfigured: Boolean(
@@ -794,6 +912,7 @@ export async function getAllSettingsSnapshot() {
       googleOauthConfigured: Boolean(
         process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ),
+      directoryPlaysConfigured: directoryPlaysStatus.connected,
       tursoRemote: Boolean(
         process.env.TURSO_DATABASE_URL &&
           !process.env.TURSO_DATABASE_URL.startsWith("file:")

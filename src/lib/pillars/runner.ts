@@ -447,6 +447,7 @@ export async function planPillarQueries(params: {
   concept: HydratedConcept;
   pillarNumber: number;
   founderContextInput?: string | null;
+  forceRefresh?: boolean;
 }): Promise<PillarQueryPlan> {
   const def = getPillarDefinition(params.pillarNumber);
   const brief = params.concept.brief;
@@ -527,6 +528,7 @@ Return ONLY valid JSON:
       prompt,
       thinkingLevel: "low",
       attemptTimeoutMs: 40_000,
+      forceRefresh: params.forceRefresh,
     });
 
     const p4SerpQueries =
@@ -743,6 +745,7 @@ export async function runPillarEvaluation(params: {
       concept,
       pillarNumber: params.pillarNumber,
       founderContextInput: founderContext,
+      forceRefresh: params.forceRefresh,
     }));
 
   const activePlan: PillarQueryPlan = {
@@ -1212,6 +1215,7 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
         : undefined,
       thinkingLevel: "medium",
       attemptTimeoutMs: 75_000,
+      forceRefresh: params.forceRefresh,
     });
 
     aiScore = Math.max(0, Math.min(100, Math.round(Number(data.ai_score ?? 50))));

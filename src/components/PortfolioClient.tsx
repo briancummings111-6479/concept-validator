@@ -36,6 +36,8 @@ interface PortfolioClientProps {
   initialConcepts: HydratedConcept[];
   monthlySpendUsd: number;
   monthlyCapUsd: number;
+  monthlyGeminiSpendUsd?: number;
+  monthlyGeminiCapUsd?: number;
   offlineDemoMode: boolean;
 }
 
@@ -84,6 +86,8 @@ export function PortfolioClient({
   initialConcepts,
   monthlySpendUsd,
   monthlyCapUsd,
+  monthlyGeminiSpendUsd = 0,
+  monthlyGeminiCapUsd = 20,
   offlineDemoMode,
 }: PortfolioClientProps) {
   const router = useRouter();
@@ -208,6 +212,13 @@ export function PortfolioClient({
     monthlyCapUsd > 0
       ? Math.min(100, Math.round((monthlySpendUsd / monthlyCapUsd) * 100))
       : 0;
+  const geminiSpendPct =
+    monthlyGeminiCapUsd > 0
+      ? Math.min(
+          100,
+          Math.round((monthlyGeminiSpendUsd / monthlyGeminiCapUsd) * 100)
+        )
+      : 0;
 
   const hasMobileCompareBar = isMobile && selectedIds.length >= 1;
 
@@ -233,21 +244,42 @@ export function PortfolioClient({
           {/* Spend Pill */}
           <Link
             href="/settings"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs hover:border-slate-300 sm:w-auto sm:py-2"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs shadow-2xs hover:border-slate-300 sm:w-auto"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-              <span className="text-slate-500">DataForSEO Month Spend</span>
-              <span className="font-semibold text-slate-900">
-                ${monthlySpendUsd.toFixed(3)} / ${monthlyCapUsd.toFixed(2)}
-              </span>
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:w-44">
-              <div
-                className={`h-full rounded-full ${
-                  spendPct >= 85 ? "bg-red-500" : "bg-blue-600"
-                }`}
-                style={{ width: `${spendPct}%` }}
-              />
+            <div className="space-y-1.5">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+                  <span className="text-slate-500">DataForSEO Month Spend</span>
+                  <span className="font-semibold text-slate-900">
+                    ${monthlySpendUsd.toFixed(3)} / ${monthlyCapUsd.toFixed(2)}
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:w-52">
+                  <div
+                    className={`h-full rounded-full ${
+                      spendPct >= 85 ? "bg-red-500" : "bg-blue-600"
+                    }`}
+                    style={{ width: `${spendPct}%` }}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+                  <span className="text-slate-500">Gemini Month Spend</span>
+                  <span className="font-semibold text-slate-900">
+                    ${monthlyGeminiSpendUsd.toFixed(3)} / $
+                    {monthlyGeminiCapUsd.toFixed(2)}
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:w-52">
+                  <div
+                    className={`h-full rounded-full ${
+                      geminiSpendPct >= 85 ? "bg-red-500" : "bg-violet-600"
+                    }`}
+                    style={{ width: `${geminiSpendPct}%` }}
+                  />
+                </div>
+              </div>
             </div>
           </Link>
 

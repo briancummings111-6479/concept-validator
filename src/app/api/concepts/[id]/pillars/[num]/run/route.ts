@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SpendCapExceededError } from "@/lib/cache";
+import { spendCapErrorResponse } from "@/lib/api-errors";
 import { runPillarEvaluation } from "@/lib/pillars/runner";
 import type { PillarQueryPlan } from "@/lib/types";
 
@@ -36,18 +36,8 @@ export async function POST(
     return NextResponse.json(result);
   } catch (err) {
     console.error("POST pillar run error:", err);
-    if (err instanceof SpendCapExceededError) {
-      return NextResponse.json(
-        {
-          error: err.message,
-          code: "SPEND_CAP_EXCEEDED",
-          currentSpendUsd: err.currentSpendUsd,
-          estimatedCostUsd: err.estimatedCostUsd,
-          capUsd: err.capUsd,
-        },
-        { status: 402 }
-      );
-    }
+    const capResponse = spendCapErrorResponse(err);
+    if (capResponse) return capResponse;
     return NextResponse.json(
       {
         error:

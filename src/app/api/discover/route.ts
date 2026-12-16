@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { spendCapErrorResponse } from "@/lib/api-errors";
 import { createConceptRecord } from "@/lib/concepts";
 import { runConceptDiscovery } from "@/lib/discovery";
 import {
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     console.error("POST /api/discover error:", err);
+    const capResponse = spendCapErrorResponse(err);
+    if (capResponse) return capResponse;
     return NextResponse.json(
       {
         error:

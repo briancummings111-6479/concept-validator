@@ -11,6 +11,8 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
+import { DirectoryPlaysImporter } from "@/components/DirectoryPlaysImporter";
+import type { DirectoryPlaysConceptDraft } from "@/lib/directoryplays-parser";
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
 import type {
   BusinessArchetype,
@@ -29,11 +31,13 @@ export interface IntakePrefill {
 interface IntakeClientProps {
   profileStore: FounderProfileStore;
   initialPrefill?: IntakePrefill;
+  directoryPlaysConnected?: boolean;
 }
 
 export function IntakeClient({
   profileStore,
   initialPrefill,
+  directoryPlaysConnected = false,
 }: IntakeClientProps) {
   const router = useRouter();
   const initialProfileId =
@@ -96,6 +100,19 @@ export function IntakeClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasParsedOnce, setHasParsedOnce] = useState(false);
+
+  function handleLoadDirectoryPlaysDraft(draft: DirectoryPlaysConceptDraft) {
+    setTitle(draft.title);
+    setArchetype(draft.businessArchetype);
+    setRawNotes(draft.rawIntakeText);
+    setFounderOverride(draft.founderOverrideText);
+    setBrief({
+      ...draft.brief,
+      founder_profile_id: selectedProfile.id,
+    });
+    setHasParsedOnce(true);
+    setError(null);
+  }
 
   async function runProbingPass(extraUserAnswer?: string) {
     if (!rawNotes.trim()) {
@@ -213,6 +230,13 @@ export function IntakeClient({
           {error}
         </div>
       )}
+
+      <DirectoryPlaysImporter
+        selectedProfileId={selectedProfile.id}
+        selectedProfileSkills={selectedProfile.skills_summary}
+        directoryPlaysConnected={directoryPlaysConnected}
+        onLoadIntoEditor={handleLoadDirectoryPlaysDraft}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Brain Dump & Follow-Up Probing */}

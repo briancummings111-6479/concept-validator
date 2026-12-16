@@ -32,7 +32,7 @@ describe("Gemini client retry and fallback resilience", () => {
     const createMock = vi.fn(async (req: Record<string, unknown>) => {
       const model = String(req.model);
       calledModels.push(model);
-      if (calledModels.length <= 2) {
+      if (calledModels.length === 1) {
         return { status: "failed", steps: [] };
       }
       return {
@@ -52,7 +52,6 @@ describe("Gemini client retry and fallback resilience", () => {
 
     expect(res.data).toEqual({ ai_score: 81 });
     expect(calledModels).toEqual([
-      DEFAULT_REASONING_MODEL,
       DEFAULT_REASONING_MODEL,
       DEFAULT_FAST_MODEL,
     ]);
