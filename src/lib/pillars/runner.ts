@@ -1105,9 +1105,13 @@ CORE RULES:
 
 ${pillarGuidance}${
       useDirectoryFileSearch
-        ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
-            fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
-          }"):\nUse the file_search tool to cross-check this directory concept against the founder's Niche Directory Playbook criteria, traffic/monetization benchmarks, and pitfalls.`
+        ? def.usesGeminiGrounding
+          ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+              fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+            }"):\nCross-check this directory concept against the retrieved Directory Knowledge Base notes included in the prompt alongside live Google Search grounding.`
+          : `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+              fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+            }"):\nUse the file_search tool to cross-check this directory concept against the founder's Niche Directory Playbook criteria, traffic/monetization benchmarks, and pitfalls.`
         : ""
     }
 

@@ -249,9 +249,13 @@ export async function runConceptDiscovery(params: {
       : defaultFileSearchEnabled);
 
   const fileSearchInstruction = useFileSearch
-    ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
-        fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
-      }"):\n- You have access to the founder's curated Niche Directory Knowledge Base via the file_search tool.\n- Query file_search before finalizing concepts so every proposed directory aligns with the playbook's niche selection filters, data-seeding sources, SERP weakness signals, monetization playbooks, and pitfalls.\n- Mention concrete takeaways or rules pulled from the knowledge base inside each idea's "grounding_notes".`
+    ? useWebGrounding
+      ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+          fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+        }"):\n- Pre-retrieved insights from the founder's curated Niche Directory Knowledge Base are included in the prompt below alongside Google Search grounding.\n- Ensure every proposed directory aligns with the playbook's niche selection filters, data-seeding sources, SERP weakness signals, monetization playbooks, and pitfalls.\n- Mention concrete takeaways or rules pulled from the knowledge base inside each idea's "grounding_notes".`
+      : `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
+          fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
+        }"):\n- You have access to the founder's curated Niche Directory Knowledge Base via the file_search tool.\n- Query file_search before finalizing concepts so every proposed directory aligns with the playbook's niche selection filters, data-seeding sources, SERP weakness signals, monetization playbooks, and pitfalls.\n- Mention concrete takeaways or rules pulled from the knowledge base inside each idea's "grounding_notes".`
     : "";
 
   const systemInstruction = `You are a sharp, plain-English business opportunity scout helping a solo founder discover high-conviction, realistic business concepts tailored strictly to their profile and operating constraints.

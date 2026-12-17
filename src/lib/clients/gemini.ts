@@ -309,6 +309,161 @@ function withTimeout<T>(
   });
 }
 
+const FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION = `You are a research assistant querying the attached File Search knowledge base (file_search tool).
+Extract concise, factual rules, benchmarks, niche filters, and pitfalls from the knowledge base that directly inform the task and concept below.
+Cite document names where possible and do NOT invent facts outside the files. Return a concise bulleted brief (under 600 words).`;
+
+function dedupeFileCitations(
+  citations: DiscoveryFileCitation[]
+): DiscoveryFileCitation[] {
+  const seen = new Set<string>();
+  const out: DiscoveryFileCitation[] = [];
+  for (const fc of citations) {
+    const key = `${fc.fileName}::${fc.pageNumber ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(fc);
+  }
+  return out;
+}
+
+async function retrieveFileSearchContext(params: {
+  client: GeminiClientLike;
+  fileSearchStoreNames: string[];
+  prompt: string;
+  attemptTimeoutMs?: number;
+  forceRefresh?: boolean;
+  skipCache?: boolean;
+}): Promise<{
+  notes: string;
+  fileCitations: DiscoveryFileCitation[];
+}> {
+  const promptExcerpt =
+    params.prompt.length > 8000
+      ? `${params.prompt.slice(0, 6500)}\n...\n${params.prompt.slice(-1500)}`
+      : params.prompt;
+
+  const cachePayload = {
+    model: DEFAULT_FAST_MODEL,
+    fileSearchStoreNames: params.fileSearchStoreNames,
+    promptExcerpt,
+  };
+
+  if (shouldUseCacheAndSpendGuard() && !params.skipCache) {
+    const cached = await getCachedPayload<{
+      notes: string;
+      fileCitations: DiscoveryFileCitation[];
+    }>(
+      "gemini",
+      "interactions.create.file_search_prepass",
+      cachePayload,
+      Boolean(params.forceRefresh)
+    );
+    if (cached) {
+      return cached;
+    }
+  }
+
+  await assertGeminiBudget({
+    model: DEFAULT_FAST_MODEL,
+    systemInstructionChars: FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION.length,
+    promptChars: promptExcerpt.length,
+    thinkingLevel: "low",
+  });
+
+  const prepassTimeoutMs = Math.min(
+    params.attemptTimeoutMs && params.attemptTimeoutMs > 0
+      ? params.attemptTimeoutMs
+      : 35_000,
+    35_000
+  );
+
+  try {
+    const interaction = await withTimeout(
+      params.client.interactions.create({
+        model: DEFAULT_FAST_MODEL,
+        system_instruction: FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION,
+        input: promptExcerpt,
+        store: false,
+        tools: [
+          {
+            type: "file_search",
+            file_search_store_names: params.fileSearchStoreNames,
+          },
+        ],
+        generation_config: { thinking_level: "low" },
+      }),
+      prepassTimeoutMs,
+      `Gemini File Search (${DEFAULT_FAST_MODEL})`
+    );
+
+    const notes = extractTextFromInteraction(interaction).trim();
+    const costUsd = calculateGeminiInteractionCostUsd({
+      model: DEFAULT_FAST_MODEL,
+      usage: interaction.usage as GeminiUsageLike | undefined,
+      fallbackPromptChars:
+        FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION.length + promptExcerpt.length,
+      fallbackOutputChars: notes.length,
+    });
+
+    if (
+      !notes ||
+      interaction.status === "failed" ||
+      interaction.status === "cancelled"
+    ) {
+      if (costUsd > 0) {
+        await recordGeminiSpendEntry({
+          endpoint: "interactions.create.file_search_prepass.failed",
+          payload: { nonce: crypto.randomUUID(), model: DEFAULT_FAST_MODEL },
+          requestSummary: `${DEFAULT_FAST_MODEL} file_search prepass empty/failed`,
+          responseData: { status: interaction.status ?? "empty" },
+          costUsd,
+        });
+      }
+      console.warn(
+        "Gemini File Search pre-pass returned empty/failed response; continuing with Google Search only.",
+        { status: interaction.status ?? "empty" }
+      );
+      return { notes: "", fileCitations: [] };
+    }
+
+    const fileCitations = extractFileCitationsFromInteraction(interaction);
+    const result = { notes, fileCitations };
+
+    await recordGeminiSpendEntry({
+      endpoint: "interactions.create.file_search_prepass",
+      payload: params.skipCache
+        ? { nonce: crypto.randomUUID(), model: DEFAULT_FAST_MODEL }
+        : cachePayload,
+      requestSummary: `${DEFAULT_FAST_MODEL} file_search prepass: ${promptExcerpt
+        .replace(/\s+/g, " ")
+        .slice(0, 100)}`,
+      responseData: params.skipCache ? { skippedCache: true } : result,
+      costUsd,
+      accumulateMonthCost: !params.skipCache,
+    });
+
+    return result;
+  } catch (err) {
+    if (err instanceof SpendCapExceededError) {
+      throw err;
+    }
+    const status = Number(
+      (err as { status?: number; code?: number })?.status ??
+        (err as { status?: number; code?: number })?.code ??
+        0
+    );
+    if (status === 401 || status === 403) {
+      throw err;
+    }
+    console.warn(
+      "Gemini File Search pre-pass errored; continuing with Google Search only:",
+      err instanceof Error ? err.message : String(err)
+    );
+    return { notes: "", fileCitations: [] };
+  }
+}
+
 export async function generateStructuredJson<T>(params: {
   tier?: "fast" | "reasoning";
   systemInstruction: string;
@@ -333,11 +488,17 @@ export async function generateStructuredJson<T>(params: {
   const cleanFileStores = (params.fileSearchStoreNames ?? [])
     .map((s) => s.trim())
     .filter(Boolean);
+
+  // Gemini Interactions API rejects combining google_search and file_search in the
+  // same request (HTTP 400). When both are requested, run a focused file_search
+  // pre-pass first and inject its findings into the google_search-grounded call.
+  const needsSplitSearch =
+    Boolean(params.useGoogleSearch) && cleanFileStores.length > 0;
+
   const tools: Array<Record<string, unknown>> = [];
   if (params.useGoogleSearch) {
     tools.push({ type: "google_search" });
-  }
-  if (cleanFileStores.length > 0) {
+  } else if (cleanFileStores.length > 0) {
     tools.push({
       type: "file_search",
       file_search_store_names: cleanFileStores,
@@ -369,10 +530,27 @@ export async function generateStructuredJson<T>(params: {
     }
   }
 
+  let prepassFileCitations: DiscoveryFileCitation[] = [];
+  let effectivePrompt = params.prompt;
+  if (needsSplitSearch) {
+    const prepass = await retrieveFileSearchContext({
+      client,
+      fileSearchStoreNames: cleanFileStores,
+      prompt: params.prompt,
+      attemptTimeoutMs: params.attemptTimeoutMs,
+      forceRefresh: params.forceRefresh,
+      skipCache: params.skipCache,
+    });
+    prepassFileCitations = prepass.fileCitations;
+    if (prepass.notes) {
+      effectivePrompt = `${params.prompt}\n\nDIRECTORY KNOWLEDGE BASE FINDINGS (already retrieved via Gemini File Search — incorporate these rules/benchmarks alongside your Google Search grounding; do NOT attempt to call a file_search tool):\n${prepass.notes}`;
+    }
+  }
+
   await assertGeminiBudget({
     model: modelChain[0],
     systemInstructionChars: params.systemInstruction.length,
-    promptChars: params.prompt.length,
+    promptChars: effectivePrompt.length,
     thinkingLevel: params.thinkingLevel,
   });
 
@@ -386,7 +564,7 @@ export async function generateStructuredJson<T>(params: {
         await assertGeminiBudget({
           model,
           systemInstructionChars: params.systemInstruction.length,
-          promptChars: params.prompt.length,
+          promptChars: effectivePrompt.length,
           thinkingLevel: params.thinkingLevel,
           pendingSpendUsd: accumulatedSpendUsd,
         });
@@ -410,7 +588,7 @@ export async function generateStructuredJson<T>(params: {
         client.interactions.create({
           model,
           system_instruction: `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`,
-          input: params.prompt,
+          input: effectivePrompt,
           store: false,
           ...(tools.length > 0 ? { tools } : {}),
           ...(params.thinkingLevel
@@ -426,7 +604,7 @@ export async function generateStructuredJson<T>(params: {
         model,
         usage: interaction.usage as GeminiUsageLike | undefined,
         fallbackPromptChars:
-          params.systemInstruction.length + params.prompt.length,
+          params.systemInstruction.length + effectivePrompt.length,
         fallbackOutputChars: rawText.length,
       });
 
@@ -451,7 +629,10 @@ export async function generateStructuredJson<T>(params: {
       try {
         const parsed = JSON.parse(jsonCandidate) as T;
         const citations = extractCitationsFromInteraction(interaction);
-        const fileCitations = extractFileCitationsFromInteraction(interaction);
+        const fileCitations = dedupeFileCitations([
+          ...prepassFileCitations,
+          ...extractFileCitationsFromInteraction(interaction),
+        ]);
         const result = { data: parsed, citations, fileCitations };
 
         const cacheKeyPayload = params.skipCache
