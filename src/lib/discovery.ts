@@ -348,7 +348,8 @@ Generate ${ideaCount} sharp, distinct, strictly single-wedge business concepts n
         ? [fileSearchConfig.storeName]
         : undefined,
       thinkingLevel: "low",
-      attemptTimeoutMs: 75_000,
+      attemptTimeoutMs: 85_000,
+      retryTimeoutMs: 65_000,
     });
 
   const rawIdeas = Array.isArray(data?.ideas) ? data.ideas : [];

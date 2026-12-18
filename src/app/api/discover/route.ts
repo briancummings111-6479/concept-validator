@@ -12,7 +12,7 @@ import {
 } from "@/lib/settings";
 import type { DiscoveryStrategyMode } from "@/lib/types";
 
-export const maxDuration = 180;
+export const maxDuration = 240;
 
 export async function GET() {
   try {

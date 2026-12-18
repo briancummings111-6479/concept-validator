@@ -232,7 +232,7 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 ![Pillar 3 Real Customer Pain Workspace Layout](/images/manual/pillar3-customer-pain.svg "Pillar 3 (/concepts/[id]): Expanded Arctic Shift ($0) Target Subreddits and lookback preview, Founder Score Override slider with rationale, and Raw Evidence panel showing Founder Field Notes alongside Reddit posts.")
 
 - **Validation Theory:** Customer interviews often produce polite lies ("Yeah, I'd totally use that!"). Unprompted complaints on public forums do not lie. Pillar 3 carries the **highest weight (`25%`)** because urgent, recurring pain paired with clumsy workarounds (spreadsheets, manual copy-pasting, overpriced agencies) is the bedrock of demand. If buyers aren't spending time or money trying to fix the problem today, they won't pay you tomorrow.
-- **Research Sources:** Arctic Shift Reddit API (`$0` free archive across up to 5 subreddits and 5 natural-language complaint phrases, with `1y` / `2y` / `all` lookback) + Founder Field Notes.
+- **Research Sources:** Arctic Shift Reddit API (`$0` free archive across up to 3 target subreddits and 3 concise 1–2 word search terms, with `1y` / `2y` / `all` lookback, automatic recent-post fallback on archive timeouts, and automatic Live Web Research fallback on Reddit threads when archive coverage is sparse) + Founder Field Notes.
 - **What It Evaluates:**
   1. **Verbatim Customer Complaints:** Exact quotes and threads showing recurring pain (never fabricated—sparse results produce an explicit `[DATA GAP]`).
   2. **Emotional Drivers & Pricing Pushback:** What makes buyers skeptical, burned out, or resistant to paying for software/services in this niche.

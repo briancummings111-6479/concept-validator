@@ -47,9 +47,20 @@ interface InteractionLike {
   usage?: unknown;
 }
 
+interface GeminiRequestOptions {
+  timeout_ms?: number;
+  maxRetries?: number;
+  fetch_options?: {
+    signal?: AbortSignal;
+  };
+}
+
 interface GeminiClientLike {
   interactions: {
-    create: (params: Record<string, unknown>) => Promise<InteractionLike>;
+    create: (
+      params: Record<string, unknown>,
+      options?: GeminiRequestOptions
+    ) => Promise<InteractionLike>;
   };
 }
 
@@ -164,12 +175,45 @@ function isNonRetryableClientError(err: unknown): boolean {
     return true;
   }
   const status = Number(
-    (err as { status?: number; code?: number })?.status ??
-      (err as { status?: number; code?: number })?.code ??
+    (err as { status?: number; statusCode?: number; code?: number })?.status ??
+      (err as { status?: number; statusCode?: number; code?: number })
+        ?.statusCode ??
+      (err as { status?: number; statusCode?: number; code?: number })?.code ??
       0
   );
   // 401/403/400 are config/auth/bad-request errors; 429 & 5xx are transient
   return status === 400 || status === 401 || status === 403;
+}
+
+function isTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (
+    /timeout|abort/i.test(err.name) ||
+    /timed out|timeout|aborted/i.test(err.message)
+  );
+}
+
+function createAttemptRequestControl(
+  timeoutMs: number | undefined,
+  maxRetries: number
+): {
+  abortController?: AbortController;
+  requestOptions: GeminiRequestOptions;
+} {
+  if (timeoutMs && timeoutMs > 0) {
+    const abortController = new AbortController();
+    return {
+      abortController,
+      requestOptions: {
+        timeout_ms: timeoutMs,
+        maxRetries,
+        fetch_options: { signal: abortController.signal },
+      },
+    };
+  }
+  return {
+    requestOptions: { maxRetries },
+  };
 }
 
 function extractJsonString(raw: string): string {
@@ -295,12 +339,14 @@ function extractFileCitationsFromInteraction(
 function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number | undefined,
-  label: string
+  label: string,
+  abortController?: AbortController
 ): Promise<T> {
   if (!timeoutMs || timeoutMs <= 0) return promise;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
+      abortController?.abort();
       reject(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`));
     }, timeoutMs);
   });
@@ -374,27 +420,35 @@ async function retrieveFileSearchContext(params: {
   const prepassTimeoutMs = Math.min(
     params.attemptTimeoutMs && params.attemptTimeoutMs > 0
       ? params.attemptTimeoutMs
-      : 35_000,
-    35_000
+      : 30_000,
+    30_000
+  );
+  const { abortController, requestOptions } = createAttemptRequestControl(
+    prepassTimeoutMs,
+    0
   );
 
   try {
     const interaction = await withTimeout(
-      params.client.interactions.create({
-        model: DEFAULT_FAST_MODEL,
-        system_instruction: FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION,
-        input: promptExcerpt,
-        store: false,
-        tools: [
-          {
-            type: "file_search",
-            file_search_store_names: params.fileSearchStoreNames,
-          },
-        ],
-        generation_config: { thinking_level: "low" },
-      }),
+      params.client.interactions.create(
+        {
+          model: DEFAULT_FAST_MODEL,
+          system_instruction: FILE_SEARCH_PREPASS_SYSTEM_INSTRUCTION,
+          input: promptExcerpt,
+          store: false,
+          tools: [
+            {
+              type: "file_search",
+              file_search_store_names: params.fileSearchStoreNames,
+            },
+          ],
+          generation_config: { thinking_level: "low" },
+        },
+        requestOptions
+      ),
       prepassTimeoutMs,
-      `Gemini File Search (${DEFAULT_FAST_MODEL})`
+      `Gemini File Search (${DEFAULT_FAST_MODEL})`,
+      abortController
     );
 
     const notes = extractTextFromInteraction(interaction).trim();
@@ -472,6 +526,7 @@ export async function generateStructuredJson<T>(params: {
   fileSearchStoreNames?: string[];
   thinkingLevel?: "low" | "medium" | "high";
   attemptTimeoutMs?: number;
+  retryTimeoutMs?: number;
   forceRefresh?: boolean;
   skipCache?: boolean;
 }): Promise<{
@@ -555,17 +610,56 @@ export async function generateStructuredJson<T>(params: {
   });
 
   let lastFailureDetail = "empty response";
+  let lastAttemptTimedOut = false;
   let accumulatedSpendUsd = 0;
 
   for (let i = 0; i < modelChain.length; i++) {
     const model = modelChain[i];
+    const isRetryAfterTimeout = i > 0 && lastAttemptTimedOut;
+    const attemptThinkingLevel = isRetryAfterTimeout
+      ? "low"
+      : params.thinkingLevel;
+    const dropFileSearchOnRetry =
+      isRetryAfterTimeout && tools.some((t) => t.type === "file_search");
+    const attemptTools = dropFileSearchOnRetry
+      ? tools.filter((t) => t.type !== "file_search")
+      : tools;
+    const effectiveTimeoutMs =
+      i === 0
+        ? params.attemptTimeoutMs
+        : (params.retryTimeoutMs ??
+          (params.attemptTimeoutMs
+            ? Math.min(params.attemptTimeoutMs, 75_000)
+            : undefined));
+
+    if (dropFileSearchOnRetry) {
+      console.warn(
+        "Gemini timed out with file_search attached; retrying with thinking_level=low and without file_search.",
+        { attempt: i + 1, model }
+      );
+    }
+
+    let attemptSystemInstruction = `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`;
+    if (isRetryAfterTimeout) {
+      if (dropFileSearchOnRetry) {
+        attemptSystemInstruction +=
+          "\n\nSPEED GUARDRAIL (RETRY AFTER TIMEOUT): File Search was skipped on this retry due to timeout — do NOT attempt to call file_search. Keep reasoning and bullets concise and return valid JSON immediately.";
+      } else if (attemptTools.some((t) => t.type === "google_search")) {
+        attemptSystemInstruction +=
+          "\n\nSPEED GUARDRAIL (RETRY AFTER TIMEOUT): Execute at most 1 quick, targeted Google Search (do not loop across multiple searches), keep bullets concise, and return valid JSON immediately.";
+      } else {
+        attemptSystemInstruction +=
+          "\n\nSPEED GUARDRAIL (RETRY AFTER TIMEOUT): Keep reasoning and bullets concise and return valid JSON immediately.";
+      }
+    }
+
     if (i > 0) {
       try {
         await assertGeminiBudget({
           model,
           systemInstructionChars: params.systemInstruction.length,
           promptChars: effectivePrompt.length,
-          thinkingLevel: params.thinkingLevel,
+          thinkingLevel: attemptThinkingLevel,
           pendingSpendUsd: accumulatedSpendUsd,
         });
       } catch (budgetErr) {
@@ -583,20 +677,29 @@ export async function generateStructuredJson<T>(params: {
       await sleep(_retryDelayMs * i);
     }
 
+    const { abortController, requestOptions } = createAttemptRequestControl(
+      effectiveTimeoutMs,
+      isRetryAfterTimeout ? 0 : 1
+    );
+
     try {
       const interaction = await withTimeout(
-        client.interactions.create({
-          model,
-          system_instruction: `${params.systemInstruction}\n\nSTRICT OUTPUT RULE: Return ONLY valid JSON matching the requested schema. Do not wrap in commentary outside the JSON object.`,
-          input: effectivePrompt,
-          store: false,
-          ...(tools.length > 0 ? { tools } : {}),
-          ...(params.thinkingLevel
-            ? { generation_config: { thinking_level: params.thinkingLevel } }
-            : {}),
-        }),
-        params.attemptTimeoutMs,
-        `Gemini (${model})`
+        client.interactions.create(
+          {
+            model,
+            system_instruction: attemptSystemInstruction,
+            input: effectivePrompt,
+            store: false,
+            ...(attemptTools.length > 0 ? { tools: attemptTools } : {}),
+            ...(attemptThinkingLevel
+              ? { generation_config: { thinking_level: attemptThinkingLevel } }
+              : {}),
+          },
+          requestOptions
+        ),
+        effectiveTimeoutMs,
+        `Gemini (${model})`,
+        abortController
       );
 
       const rawText = extractTextFromInteraction(interaction);
@@ -613,6 +716,7 @@ export async function generateStructuredJson<T>(params: {
         interaction.status === "failed" ||
         interaction.status === "cancelled"
       ) {
+        lastAttemptTimedOut = false;
         lastFailureDetail = `model=${model}, status=${interaction.status ?? "unknown"}`;
         console.warn("Gemini empty/failed interaction, retrying:", {
           attempt: i + 1,
@@ -651,6 +755,7 @@ export async function generateStructuredJson<T>(params: {
 
         return result;
       } catch (parseErr) {
+        lastAttemptTimedOut = false;
         lastFailureDetail = `model=${model}, invalid JSON (${
           parseErr instanceof Error ? parseErr.message : "parse error"
         })`;
@@ -677,14 +782,23 @@ export async function generateStructuredJson<T>(params: {
         }
         throw err;
       }
-      lastFailureDetail = `model=${model}, ${
-        err instanceof Error ? err.message : "request error"
-      }`;
+      const timedOut = isTimeoutError(err);
+      lastAttemptTimedOut = timedOut;
+      const errDetail =
+        timedOut && effectiveTimeoutMs && effectiveTimeoutMs > 0
+          ? `timed out after ${Math.round(effectiveTimeoutMs / 1000)}s`
+          : err instanceof Error
+            ? err.message
+            : "request error";
+      lastFailureDetail = `model=${model}, ${errDetail}`;
       console.warn("Gemini request error, retrying:", {
         attempt: i + 1,
         totalAttempts: modelChain.length,
         model,
-        error: err instanceof Error ? err.message : String(err),
+        timedOut,
+        thinkingLevel: attemptThinkingLevel ?? "default",
+        toolTypes: attemptTools.map((t) => t.type),
+        error: errDetail,
       });
     }
   }
@@ -727,9 +841,11 @@ export async function generateChallengerReply(params: {
     model: DEFAULT_FAST_MODEL,
     systemInstructionChars: params.systemInstruction.length,
     promptChars: input.length,
+    thinkingLevel: "low",
   });
 
   let accumulatedSpendUsd = 0;
+  let lastAttemptTimedOut = false;
 
   for (let i = 0; i < 2; i++) {
     if (i > 0) {
@@ -738,6 +854,7 @@ export async function generateChallengerReply(params: {
           model: DEFAULT_FAST_MODEL,
           systemInstructionChars: params.systemInstruction.length,
           promptChars: input.length,
+          thinkingLevel: "low",
           pendingSpendUsd: accumulatedSpendUsd,
         });
       } catch (budgetErr) {
@@ -754,23 +871,42 @@ export async function generateChallengerReply(params: {
       }
       await sleep(_retryDelayMs);
     }
+
+    const attemptTimeoutMs = i === 0 ? 30_000 : 22_000;
+    const dropFileSearchOnRetry =
+      i > 0 && lastAttemptTimedOut && cleanFileStores.length > 0;
+    const attemptFileStores = dropFileSearchOnRetry ? [] : cleanFileStores;
+    const { abortController, requestOptions } = createAttemptRequestControl(
+      attemptTimeoutMs,
+      i === 0 ? 1 : 0
+    );
+
     try {
-      const interaction = await client.interactions.create({
-        model: DEFAULT_FAST_MODEL,
-        system_instruction: params.systemInstruction,
-        input,
-        store: false,
-        ...(cleanFileStores.length > 0
-          ? {
-              tools: [
-                {
-                  type: "file_search" as const,
-                  file_search_store_names: cleanFileStores,
-                },
-              ],
-            }
-          : {}),
-      });
+      const interaction = await withTimeout(
+        client.interactions.create(
+          {
+            model: DEFAULT_FAST_MODEL,
+            system_instruction: params.systemInstruction,
+            input,
+            store: false,
+            generation_config: { thinking_level: "low" },
+            ...(attemptFileStores.length > 0
+              ? {
+                  tools: [
+                    {
+                      type: "file_search" as const,
+                      file_search_store_names: attemptFileStores,
+                    },
+                  ],
+                }
+              : {}),
+          },
+          requestOptions
+        ),
+        attemptTimeoutMs,
+        `Gemini (${DEFAULT_FAST_MODEL}) chat`,
+        abortController
+      );
       const text = extractTextFromInteraction(interaction).trim();
       accumulatedSpendUsd += calculateGeminiInteractionCostUsd({
         model: DEFAULT_FAST_MODEL,
@@ -795,11 +931,13 @@ export async function generateChallengerReply(params: {
         });
         return text;
       }
+      lastAttemptTimedOut = false;
       console.warn("Gemini challenger empty/failed interaction, retrying:", {
         attempt: i + 1,
         status: interaction.status,
       });
     } catch (err) {
+      lastAttemptTimedOut = isTimeoutError(err);
       if (isNonRetryableClientError(err) || i === 1) {
         if (accumulatedSpendUsd > 0) {
           await recordGeminiSpendEntry({
@@ -814,6 +952,11 @@ export async function generateChallengerReply(params: {
         }
         throw err;
       }
+      console.warn("Gemini challenger request error, retrying:", {
+        attempt: i + 1,
+        timedOut: lastAttemptTimedOut,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

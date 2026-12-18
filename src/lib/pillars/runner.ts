@@ -33,6 +33,8 @@ import {
   ADAPTIVE_PILLAR5_GUIDANCE,
   ARCHETYPE_LABELS,
   getPillarDefinition,
+  MAX_ARCTIC_SHIFT_QUERIES,
+  MAX_ARCTIC_SHIFT_SUBREDDITS,
   PILLAR_TITLES,
 } from "@/lib/pillars/definitions";
 import {
@@ -168,6 +170,9 @@ Return JSON with this exact shape:
     tier: "fast",
     systemInstruction,
     prompt,
+    thinkingLevel: "low",
+    attemptTimeoutMs: 28_000,
+    retryTimeoutMs: 22_000,
   });
 
   return data;
@@ -197,6 +202,7 @@ function extractPillar3CustomerLanguage(concept: HydratedConcept): {
     .filter(
       (e) =>
         e.source_type === "arctic_shift_reddit" ||
+        e.source_type === "gemini_web_grounding" ||
         e.source_type === "founder_field_note"
     )
     .slice(0, 5);
@@ -208,6 +214,66 @@ function extractPillar3CustomerLanguage(concept: HydratedConcept): {
     summaryText: lines.join("\n"),
     hasCustomerVoice: lines.length > 0,
   };
+}
+
+function buildRedditFallbackGroundingAngles(
+  plan: PillarQueryPlan,
+  concept: HydratedConcept
+): string[] {
+  const cleanSubs = Array.from(
+    new Set(
+      (plan.subreddits ?? [])
+        .map((s) =>
+          s
+            .trim()
+            .replace(/^\/?r\//i, "")
+            .replace(/[^a-zA-Z0-9_]/g, "")
+        )
+        .filter(Boolean)
+    )
+  ).slice(0, MAX_ARCTIC_SHIFT_SUBREDDITS);
+
+  const rawQueries = Array.from(
+    new Set((plan.reddit_queries ?? []).map((q) => q.trim()).filter(Boolean))
+  ).slice(0, MAX_ARCTIC_SHIFT_QUERIES);
+
+  const queries =
+    rawQueries.length > 0
+      ? rawQueries
+      : [
+          concept.title
+            .replace(/[^a-zA-Z0-9\s-]/g, " ")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 4)
+            .join(" ") || "customer complaints",
+        ];
+
+  const angles: string[] = [];
+  const seen = new Set<string>();
+
+  if (cleanSubs.length > 0) {
+    const count = Math.min(3, Math.max(cleanSubs.length, queries.length));
+    for (let i = 0; i < count; i++) {
+      const sub = cleanSubs[i % cleanSubs.length];
+      const q = queries[i % queries.length];
+      const angle = `Search site:reddit.com/r/${sub} for "${q}" complaints, hidden costs, scams, pricing pushback, and DIY workarounds`;
+      if (!seen.has(angle)) {
+        seen.add(angle);
+        angles.push(angle);
+      }
+    }
+  } else {
+    for (const q of queries.slice(0, 3)) {
+      const angle = `Search site:reddit.com for "${q}" complaints, hidden costs, pricing pushback, and DIY workarounds`;
+      if (!seen.has(angle)) {
+        seen.add(angle);
+        angles.push(angle);
+      }
+    }
+  }
+
+  return angles;
 }
 
 const VALID_SERVICE_BALANCES = new Set<MarketServiceBalance>([
@@ -484,7 +550,7 @@ export async function planPillarQueries(params: {
   } else {
     const systemInstruction = `You are a research query planner for Pillar ${params.pillarNumber}: ${def.title}.
 Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargon or pitch-deck buzzwords) based on the Concept Brief, Founder Context, and any prior customer language provided.
-- If Pillar 3 (Real Customer Pain / Reddit Research): return 2–4 real, active subreddits (without 'r/' prefix) and 2–4 short natural-language complaint phrases buyers actually type on Reddit.
+- If Pillar 3 (Real Customer Pain / Reddit Research): return 2–3 real, active subreddits (without 'r/' prefix, ordered most relevant first) and 2–3 concise 1–2 word core search terms buyers actually use in Reddit posts (e.g., "cdl school", "cdl training", "tuition contract" — NEVER 4+ word sentences or founder jargon, because Reddit archive search requires every word to match).
 - If Pillar 4 (Competition & Standout Advantage):
   * Return EXACTLY 3 distinct buyer-authentic Google searches in "serp_queries" in this exact order:
     1. Problem / workaround search (how a frustrated buyer searches BEFORE knowing a paid tool exists, e.g., spreadsheet/template/how-to phrasing grounded in Pillar 3 buyer voice if provided)
@@ -527,7 +593,8 @@ Return ONLY valid JSON:
       systemInstruction,
       prompt,
       thinkingLevel: "low",
-      attemptTimeoutMs: 40_000,
+      attemptTimeoutMs: 35_000,
+      retryTimeoutMs: 25_000,
       forceRefresh: params.forceRefresh,
     });
 
@@ -544,9 +611,11 @@ Return ONLY valid JSON:
           : undefined;
 
     plan = {
-      subreddits: def.usesArcticShift ? (data.subreddits ?? []).slice(0, 5) : undefined,
+      subreddits: def.usesArcticShift
+        ? (data.subreddits ?? []).slice(0, MAX_ARCTIC_SHIFT_SUBREDDITS)
+        : undefined,
       reddit_queries: def.usesArcticShift
-        ? (data.reddit_queries ?? []).slice(0, 5)
+        ? (data.reddit_queries ?? []).slice(0, MAX_ARCTIC_SHIFT_QUERIES)
         : undefined,
       reddit_lookback: def.usesArcticShift ? data.reddit_lookback || "2y" : undefined,
       serp_queries: p4SerpQueries,
@@ -770,6 +839,16 @@ export async function runPillarEvaluation(params: {
     collectedEvidence.push(...asResult.evidence);
     collectorWarnings.push(...asResult.warnings);
   }
+
+  const arcticShiftCount = collectedEvidence.filter(
+    (e) => e.source_type === "arctic_shift_reddit"
+  ).length;
+  const useRedditWebGroundingFallback =
+    !useOffline &&
+    Boolean(def.usesRedditGroundingFallback) &&
+    arcticShiftCount < 3;
+  const effectiveUseGoogleSearch =
+    def.usesGeminiGrounding || useRedditWebGroundingFallback;
 
   if (def.usesDataForSeo) {
     const nowIso = new Date().toISOString();
@@ -1002,10 +1081,24 @@ export async function runPillarEvaluation(params: {
   } else {
     const carryForward = buildCarryForwardSummaries(concept, params.pillarNumber);
     const founderStr = formatFounderContext(profile, concept.founderOverrideText);
-    const pillarGuidance = getPillarSpecificPromptInstructions(
+    const basePillarGuidance = getPillarSpecificPromptInstructions(
       params.pillarNumber,
       concept.businessArchetype
     );
+    const fallbackRedditAngles = useRedditWebGroundingFallback
+      ? buildRedditFallbackGroundingAngles(activePlan, concept)
+      : [];
+    const effectiveWebGroundingAngles = useRedditWebGroundingFallback
+      ? Array.from(
+          new Set([
+            ...(activePlan.web_grounding_angles ?? []),
+            ...fallbackRedditAngles,
+          ])
+        )
+      : activePlan.web_grounding_angles ?? [];
+    const pillarGuidance = useRedditWebGroundingFallback
+      ? `${basePillarGuidance}\n\nARCTIC SHIFT SPARSE-RESULT FALLBACK ACTIVE: Direct Reddit archive returned ${arcticShiftCount} item(s). Live Google Search Grounding is enabled for this run — execute 2 to 3 targeted \`site:reddit.com\` searches (prioritizing the target subreddits and search terms above) to extract real verbatim Reddit complaints, pricing pushback, and DIY workarounds. Put verified quotes with exact \`https://www.reddit.com/...\` URLs into "web_evidence_items" (never fabricate quotes or links), and emit the final JSON immediately (do not loop across many searches).`
+      : basePillarGuidance;
 
     const extraPillar7Schema =
       params.pillarNumber === 7
@@ -1095,17 +1188,23 @@ export async function runPillarEvaluation(params: {
   }`
         : "";
 
+    const toolDisciplineRule = effectiveUseGoogleSearch
+      ? `\n6. TOOL & LATENCY DISCIPLINE: Run at most 2–3 focused Google Search queries total (never loop across exhaustive searches), keep findings crisp (2–4 concise bullets per section), and emit the final JSON immediately.`
+      : useDirectoryFileSearch
+        ? `\n6. TOOL & LATENCY DISCIPLINE: Run at most 1–2 quick file_search lookups, keep findings crisp (2–4 concise bullets per section), and emit the final JSON immediately.`
+        : "";
+
     const systemInstruction = `You are a rigorous, evidence-first venture underwriter executing Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
 CORE RULES:
 1. NO CONFIRMATION BIAS: Actively look for reasons the idea could fail (free alternatives, high Customer Acquisition Cost (CAC), platform risk, weak willingness to pay, sales-model mismatch).
 2. EVIDENCE-FIRST RIGOR: Never fabricate statistics, review quotes, or pricing numbers. Cite exact URLs from the supplied evidence or Google Search Grounding. If evidence is thin or missing, add an explicit entry to "data_gaps".
 3. SEPARATE EXTERNAL EVIDENCE FROM FOUNDER JUDGMENT: Respect and engage directly with the founder's pre-run hypothesis, manual field notes, and carry-forward decisions—while clearly tagging each finding section as "external_evidence", "founder_assumption", or "mixed".
 4. DIRECT, CRISP WRITING: Concrete specifics, active voice, zero hype or AI filler.
-5. PLAIN-ENGLISH REFERENCES: Never output internal system IDs or codes (e.g., rf-..., dg-..., dfs-..., gem-..., as-...). Refer to prior flags, gaps, or evidence by their human-readable title, topic, or source name.
+5. PLAIN-ENGLISH REFERENCES: Never output internal system IDs or codes (e.g., rf-..., dg-..., dfs-..., gem-..., as-...). Refer to prior flags, gaps, or evidence by their human-readable title, topic, or source name.${toolDisciplineRule}
 
 ${pillarGuidance}${
       useDirectoryFileSearch
-        ? def.usesGeminiGrounding
+        ? effectiveUseGoogleSearch
           ? `\n\nDIRECTORY KNOWLEDGE BASE (FILE SEARCH ENABLED — "${
               fileSearchConfig.storeDisplayName || "Niche Directory Playbook"
             }"):\nCross-check this directory concept against the retrieved Directory Knowledge Base notes included in the prompt alongside live Google Search grounding.`
@@ -1177,7 +1276,7 @@ WEB GROUNDING ANGLES / COMPETITORS TO CHECK:
 ${JSON.stringify(
   {
     competitor_names: activePlan.competitor_names ?? [],
-    web_grounding_angles: activePlan.web_grounding_angles ?? [],
+    web_grounding_angles: effectiveWebGroundingAngles,
   },
   null,
   2
@@ -1213,12 +1312,13 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
       tier: "reasoning",
       systemInstruction,
       prompt,
-      useGoogleSearch: def.usesGeminiGrounding,
+      useGoogleSearch: effectiveUseGoogleSearch,
       fileSearchStoreNames: useDirectoryFileSearch
         ? [fileSearchConfig.storeName]
         : undefined,
       thinkingLevel: "medium",
-      attemptTimeoutMs: 75_000,
+      attemptTimeoutMs: 105_000,
+      retryTimeoutMs: 75_000,
       forceRefresh: params.forceRefresh,
     });
 
@@ -1307,12 +1407,14 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
 
   // Add unique collector warnings as visible data gaps if any API failed cleanly
   for (const warn of Array.from(new Set(collectorWarnings))) {
+    const isArcticShiftWarn = warn.toLowerCase().includes("arctic shift");
     dataGaps.push({
       id: `dg-warn-${crypto.randomUUID().slice(0, 8)}`,
       topic: "External Research Source Notice",
       reason: warn,
-      suggested_manual_check:
-        "Check API access/credentials (e.g., DataForSEO IP whitelist), retry with broader keywords, or add a manual Founder Field Note.",
+      suggested_manual_check: isArcticShiftWarn
+        ? "Verify subreddit names, keep Reddit search terms to 1–2 words, check 'Bypass 30-day API cache' on re-run, or add a manual Founder Field Note."
+        : "Check API access/credentials (e.g., DataForSEO IP whitelist), retry with broader keywords, or add a manual Founder Field Note.",
       disposition: "active",
     });
   }

@@ -1,5 +1,8 @@
 import type { BusinessArchetype } from "@/lib/types";
 
+export const MAX_ARCTIC_SHIFT_SUBREDDITS = 3;
+export const MAX_ARCTIC_SHIFT_QUERIES = 3;
+
 export interface PillarDefinition {
   number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   title: string;
@@ -9,6 +12,7 @@ export interface PillarDefinition {
   usesArcticShift: boolean;
   usesDataForSeo: boolean;
   usesGeminiGrounding: boolean;
+  usesRedditGroundingFallback?: boolean;
   defaultWeight: number;
   founderPromptPlaceholder: string;
 }
@@ -63,6 +67,7 @@ export const PILLAR_DEFINITIONS: PillarDefinition[] = [
     usesArcticShift: true,
     usesDataForSeo: false,
     usesGeminiGrounding: false,
+    usesRedditGroundingFallback: true,
     defaultWeight: 25,
     founderPromptPlaceholder:
       "Optional: Share what real buyers have already told you in conversations, or specific workarounds you've seen...",

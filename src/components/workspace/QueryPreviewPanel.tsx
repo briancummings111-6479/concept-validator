@@ -10,7 +10,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { readApiJson } from "@/lib/http";
-import type { PillarDefinition } from "@/lib/pillars/definitions";
+import {
+  MAX_ARCTIC_SHIFT_QUERIES,
+  MAX_ARCTIC_SHIFT_SUBREDDITS,
+  type PillarDefinition,
+} from "@/lib/pillars/definitions";
 import type { PillarQueryPlan } from "@/lib/types";
 
 interface QueryPreviewPanelProps {
@@ -263,6 +267,11 @@ export function QueryPreviewPanel({
                   Arctic Shift ($0)
                 </span>
               )}
+              {def.usesRedditGroundingFallback && (
+                <span className="max-w-full break-words rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
+                  Web Fallback (Reddit)
+                </span>
+              )}
               {def.usesDataForSeo && (
                 <span className="inline-flex max-w-full flex-wrap items-center gap-0.5 break-words rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-800">
                   <DollarSign className="h-3 w-3 shrink-0" />
@@ -302,45 +311,74 @@ export function QueryPreviewPanel({
 
           {plan ? (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {def.usesArcticShift && (
-                <>
-                  <div className="min-w-0">
-                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                      Target Subreddits (comma-separated, without r/)
-                    </label>
-                    <input
-                      type="text"
-                      value={subredditsText}
-                      onChange={(e) => setSubredditsText(e.target.value)}
-                      className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                      Reddit Search Phrases (comma-separated)
-                    </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <input
-                        type="text"
-                        value={redditQueriesText}
-                        onChange={(e) => setRedditQueriesText(e.target.value)}
-                        className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:flex-1"
-                      />
-                      <select
-                        value={lookback}
-                        onChange={(e) =>
-                          setLookback(e.target.value as "1y" | "2y" | "all")
-                        }
-                        className="w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs sm:w-auto"
-                      >
-                        <option value="1y">1 yr</option>
-                        <option value="2y">2 yrs</option>
-                        <option value="all">All</option>
-                      </select>
-                    </div>
-                  </div>
-                </>
-              )}
+              {def.usesArcticShift &&
+                (() => {
+                  const enteredSubs = csvToList(subredditsText);
+                  const enteredQueries = csvToList(redditQueriesText);
+                  const hasLongQuery = enteredQueries
+                    .slice(0, MAX_ARCTIC_SHIFT_QUERIES)
+                    .some((q) => q.split(/\s+/).filter(Boolean).length >= 4);
+
+                  return (
+                    <>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Target Subreddits (up to {MAX_ARCTIC_SHIFT_SUBREDDITS} per run, comma-separated, without r/)
+                        </label>
+                        <input
+                          type="text"
+                          value={subredditsText}
+                          onChange={(e) => setSubredditsText(e.target.value)}
+                          className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                        {enteredSubs.length === 0 && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            Add at least 1 subreddit — Arctic Shift requires a subreddit filter for keyword searches.
+                          </p>
+                        )}
+                        {enteredSubs.length > MAX_ARCTIC_SHIFT_SUBREDDITS && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            Only the first {MAX_ARCTIC_SHIFT_SUBREDDITS} subreddits run per Pillar 3 check — put your top communities first.
+                          </p>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Reddit Search Terms (1–2 word phrases work best, up to {MAX_ARCTIC_SHIFT_QUERIES} per run)
+                        </label>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="text"
+                            value={redditQueriesText}
+                            onChange={(e) => setRedditQueriesText(e.target.value)}
+                            className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:flex-1"
+                          />
+                          <select
+                            value={lookback}
+                            onChange={(e) =>
+                              setLookback(e.target.value as "1y" | "2y" | "all")
+                            }
+                            className="w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs sm:w-auto"
+                          >
+                            <option value="1y">1 yr</option>
+                            <option value="2y">2 yrs</option>
+                            <option value="all">All</option>
+                          </select>
+                        </div>
+                        {enteredQueries.length > MAX_ARCTIC_SHIFT_QUERIES && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            Only the first {MAX_ARCTIC_SHIFT_QUERIES} search phrases run per Pillar 3 check — put your highest-signal terms first.
+                          </p>
+                        )}
+                        {hasLongQuery && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            Tip: 1–2 word phrases (e.g., &ldquo;cdl school&rdquo;) return far more matches than long sentences.
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
               {def.number === 4 && (
                 <div className="min-w-0 sm:col-span-2">
