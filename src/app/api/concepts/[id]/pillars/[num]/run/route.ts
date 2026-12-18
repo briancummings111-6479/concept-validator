@@ -23,6 +23,9 @@ export async function POST(
       founderContextInput?: string | null;
       queryPlanOverride?: Partial<PillarQueryPlan>;
       forceRefresh?: boolean;
+      reuseExistingEvidence?: boolean;
+      regenerateQueries?: boolean;
+      clearPriorScoreOverride?: boolean;
     };
 
     const result = await runPillarEvaluation({
@@ -31,6 +34,9 @@ export async function POST(
       founderContextInput: body.founderContextInput,
       queryPlanOverride: body.queryPlanOverride,
       forceRefresh: Boolean(body.forceRefresh),
+      reuseExistingEvidence: Boolean(body.reuseExistingEvidence),
+      regenerateQueries: Boolean(body.regenerateQueries),
+      clearPriorScoreOverride: Boolean(body.clearPriorScoreOverride),
     });
 
     return NextResponse.json(result);

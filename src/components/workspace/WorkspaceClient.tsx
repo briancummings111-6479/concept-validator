@@ -10,18 +10,23 @@ import {
   Ban,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Circle,
   CircleDot,
   FileText,
   GitBranch,
   HelpCircle,
+  History,
   MessageSquareWarning,
+  RefreshCw,
   Save,
   ShieldAlert,
   Split,
   Star,
   Workflow,
 } from "lucide-react";
+import { ConceptGoalsEditor } from "@/components/ConceptGoalsEditor";
 import { DirectoryHandoffModal } from "@/components/DirectoryHandoffModal";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept, HydratedPillar } from "@/lib/concepts";
@@ -31,6 +36,10 @@ import {
 } from "@/lib/designations";
 import { readApiJson } from "@/lib/http";
 import {
+  buildChannelPivotPreset,
+  diffConceptModel,
+} from "@/lib/model-adaptation";
+import {
   ARCHETYPE_LABELS,
   PILLAR_DEFINITIONS,
   PILLAR_TITLES,
@@ -39,17 +48,23 @@ import {
 import type {
   BusinessArchetype,
   ConceptBrief,
+  ConceptGoals,
   ConceptStatus,
   DataGapItem,
   FlagDisposition,
   FounderConviction,
   FounderDesignation,
+  FounderProfileStore,
   Pillar7Synthesis,
   RedFlagItem,
   ScorecardWeights,
   VerdictValue,
   WedgeCandidate,
 } from "@/lib/types";
+import {
+  AdaptBusinessModelModal,
+  type AdaptModalPreset,
+} from "./AdaptBusinessModelModal";
 import { QueryPreviewPanel } from "./QueryPreviewPanel";
 import { EvidenceTabsPanel } from "./EvidenceTabsPanel";
 import { FounderJudgmentPanel } from "./FounderJudgmentPanel";
@@ -61,6 +76,7 @@ import { ChallengerDrawer } from "./ChallengerDrawer";
 interface WorkspaceClientProps {
   initialConcept: HydratedConcept;
   offlineDemoMode: boolean;
+  profileStore: FounderProfileStore;
   initialPillar?: number;
 }
 
@@ -139,6 +155,7 @@ function DesignationIcon({
 export function WorkspaceClient({
   initialConcept,
   offlineDemoMode,
+  profileStore,
   initialPillar = 1,
 }: WorkspaceClientProps) {
   const router = useRouter();
@@ -149,6 +166,13 @@ export function WorkspaceClient({
   );
   const [challengerOpen, setChallengerOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
+  const [adaptModalOpen, setAdaptModalOpen] = useState(false);
+  const [adaptModalMode, setAdaptModalMode] = useState<"in_place" | "fork">("in_place");
+  const [adaptModalIntent, setAdaptModalIntent] = useState("");
+  const [adaptModalPreset, setAdaptModalPreset] = useState<AdaptModalPreset | null>(null);
+  const [clearOverrideOnRerun, setClearOverrideOnRerun] = useState(false);
+  const [showPivotHistory, setShowPivotHistory] = useState(false);
+  const [step0Reason, setStep0Reason] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [toastMsg, setToastMsg] = useState("");
   const [forkedLink, setForkedLink] = useState<{
@@ -177,6 +201,9 @@ export function WorkspaceClient({
   );
   const [editOverrideText, setEditOverrideText] = useState(
     initialConcept.founderOverrideText ?? ""
+  );
+  const [editGoals, setEditGoals] = useState<ConceptGoals | null>(
+    initialConcept.goals
   );
   const [savingBrief, setSavingBrief] = useState(false);
 
@@ -225,6 +252,98 @@ export function WorkspaceClient({
       }
     );
     setEditOverrideText(next.founderOverrideText ?? "");
+    setEditGoals(next.goals);
+    setStep0Reason("");
+  }
+
+  const activeInheritedProfile =
+    profileStore.profiles.find((p) => p.id === editBrief.founder_profile_id) ??
+    profileStore.profiles.find((p) => p.id === profileStore.activeProfileId) ??
+    profileStore.profiles[0];
+
+  const step0Diff = diffConceptModel(
+    {
+      title: concept.title,
+      businessArchetype: concept.businessArchetype,
+      brief: concept.brief,
+      goals: concept.goals,
+      founderOverrideText: concept.founderOverrideText,
+    },
+    {
+      title: editTitle,
+      businessArchetype: editArchetype,
+      brief: editBrief,
+      goals: editGoals,
+      founderOverrideText: editOverrideText || null,
+    }
+  );
+  const step0ImpactedRunPillars = step0Diff.recommendedAffectedPillars.filter(
+    (num) => {
+      const p = concept.pillars.find((x) => x.pillarNumber === num);
+      return p && (p.synthesis !== null || p.aiScore !== null);
+    }
+  );
+
+  function openAdaptModal(options?: {
+    mode?: "in_place" | "fork";
+    intent?: string;
+    preset?: AdaptModalPreset | null;
+  }) {
+    setAdaptModalMode(options?.mode ?? "in_place");
+    setAdaptModalIntent(options?.intent ?? "");
+    setAdaptModalPreset(options?.preset ?? null);
+    setAdaptModalOpen(true);
+  }
+
+  async function handleRunPillarAction(
+    pillarNumber: number,
+    options: {
+      reuseExistingEvidence?: boolean;
+      regenerateQueries?: boolean;
+      clearPriorScoreOverride?: boolean;
+    }
+  ) {
+    setBusyAction(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(
+        `/api/concepts/${concept.id}/pillars/${pillarNumber}/run`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            founderContextInput:
+              concept.pillars.find((p) => p.pillarNumber === pillarNumber)
+                ?.founderContextInput ?? undefined,
+            reuseExistingEvidence: Boolean(options.reuseExistingEvidence),
+            regenerateQueries: Boolean(options.regenerateQueries),
+            clearPriorScoreOverride: Boolean(options.clearPriorScoreOverride),
+          }),
+        }
+      );
+      const json = await readApiJson<{
+        concept: HydratedConcept;
+        actualDataForSeoCost: number;
+        offlineModeUsed: boolean;
+      }>(res, `Failed to re-evaluate Pillar ${pillarNumber}.`);
+      setConcept(json.concept);
+      syncStep0FromConcept(json.concept);
+      setClearOverrideOnRerun(false);
+      const costStr = options.reuseExistingEvidence
+        ? "Existing evidence reused ($0 DataForSEO)"
+        : json.offlineModeUsed
+          ? "Offline Demo ($0)"
+          : `DataForSEO $${Number(json.actualDataForSeoCost || 0).toFixed(3)}`;
+      showToast(`Pillar ${pillarNumber} updated (${costStr}).`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : `Failed to re-evaluate Pillar ${pillarNumber}.`
+      );
+    } finally {
+      setBusyAction(false);
+    }
   }
 
   async function patchConcept(body: Record<string, unknown>) {
@@ -291,9 +410,17 @@ export function WorkspaceClient({
         founderDesignation: editDesignation,
         businessArchetype: editArchetype,
         brief: editBrief,
+        goals: editGoals,
         founderOverrideText: editOverrideText || null,
+        adaptationReason: step0Reason.trim() || undefined,
       });
-      showToast("Concept brief saved.");
+      showToast(
+        step0Diff.hasMaterialChange && step0ImpactedRunPillars.length > 0
+          ? `Brief saved (Rev ${concept.modelRevision + 1}). Flagged Pillar${
+              step0ImpactedRunPillars.length === 1 ? "" : "s"
+            } ${step0ImpactedRunPillars.join(", ")} for re-check.`
+          : "Concept brief saved."
+      );
     } finally {
       setSavingBrief(false);
     }
@@ -319,10 +446,12 @@ export function WorkspaceClient({
         ...(concept.brief ?? editBrief),
         target_customer: wedge.target_customer,
         delivery_mechanism: wedge.delivery_and_monetization,
+        monetization_model: wedge.delivery_and_monetization,
       };
       await patchConcept({
         title: wedge.name,
         brief: nextBrief,
+        adaptationReason: `Adopted Wedge "${wedge.name}" during Pillar 1 Focus & Scope Check`,
       });
       showToast(`Adopted "${wedge.name}" as the primary concept focus.`);
     } finally {
@@ -456,8 +585,13 @@ export function WorkspaceClient({
                 <h1 className="break-words text-sm font-bold leading-snug text-slate-900">
                   {concept.title}
                 </h1>
-                <div className="mt-0.5 text-[11px] text-slate-500">
-                  {ARCHETYPE_LABELS[concept.businessArchetype]}
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                  <span>{ARCHETYPE_LABELS[concept.businessArchetype]}</span>
+                  {concept.modelRevision > 1 && (
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                      Rev {concept.modelRevision}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
@@ -541,11 +675,20 @@ export function WorkspaceClient({
                 <button
                   type="button"
                   disabled={busyAction}
-                  onClick={() => handleForkPivot()}
+                  onClick={() => openAdaptModal({ mode: "in_place" })}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-900 hover:bg-blue-100 disabled:opacity-60"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Adapt
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => openAdaptModal({ mode: "fork" })}
                   className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                 >
                   <GitBranch className="h-3.5 w-3.5" />
-                  Pivot
+                  Fork
                 </button>
               </div>
             </div>
@@ -624,6 +767,14 @@ export function WorkspaceClient({
                     <span>
                       {def.number}. {def.shortTitle}
                     </span>
+                    {p?.isStale && (
+                      <span
+                        className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] leading-none font-bold text-amber-950"
+                        title="Evaluated under a prior business model"
+                      >
+                        *
+                      </span>
+                    )}
                     {activeFatals > 0 && (
                       <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                         !
@@ -664,8 +815,13 @@ export function WorkspaceClient({
                   {statusLabel(concept.status)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500">
-                {ARCHETYPE_LABELS[concept.businessArchetype]}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                <span>{ARCHETYPE_LABELS[concept.businessArchetype]}</span>
+                {concept.modelRevision > 1 && (
+                  <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                    Rev {concept.modelRevision}
+                  </span>
+                )}
               </div>
 
               {/* Quick Founder Designation */}
@@ -812,6 +968,14 @@ export function WorkspaceClient({
                     </span>
 
                     <span className="flex shrink-0 items-center gap-1">
+                      {p?.isStale && (
+                        <span
+                          className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-bold text-amber-900"
+                          title="Evaluated under a prior business model"
+                        >
+                          Old
+                        </span>
+                      )}
                       {activeFatals > 0 && (
                         <span
                           className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-bold text-red-800"
@@ -876,6 +1040,15 @@ export function WorkspaceClient({
                   Export to Directory Builder
                 </button>
               )}
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => openAdaptModal({ mode: "in_place" })}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-60"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Adapt Model &amp; Goals
+              </button>
               <Link
                 href={`/concepts/${concept.id}/memo`}
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -886,11 +1059,11 @@ export function WorkspaceClient({
               <button
                 type="button"
                 disabled={busyAction}
-                onClick={() => handleForkPivot()}
+                onClick={() => openAdaptModal({ mode: "fork" })}
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
               >
                 <GitBranch className="h-3.5 w-3.5" />
-                Create Pivot Copy (v2)
+                Fork Variant (Keep Research)
               </button>
             </div>
           </div>
@@ -919,6 +1092,16 @@ export function WorkspaceClient({
             </div>
 
             <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+              {activeStep >= 1 && (
+                <button
+                  type="button"
+                  onClick={() => openAdaptModal({ mode: "in_place" })}
+                  className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-semibold text-blue-900 shadow-2xs transition hover:bg-blue-100 sm:min-h-0"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                  Adapt Model
+                </button>
+              )}
               <Link
                 href={activeManualHref}
                 className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 sm:min-h-0"
@@ -1094,6 +1277,130 @@ export function WorkspaceClient({
                     className="w-full rounded-lg border border-violet-200 bg-violet-50/30 px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
+
+                {/* Linked Founder Profile Preset */}
+                <div className="min-w-0">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Linked Founder Profile Preset
+                  </label>
+                  <select
+                    value={editBrief.founder_profile_id ?? activeInheritedProfile.id}
+                    onChange={(e) =>
+                      setEditBrief({
+                        ...editBrief,
+                        founder_profile_id: e.target.value,
+                      })
+                    }
+                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    {profileStore.profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                        {p.id === profileStore.activeProfileId
+                          ? " (Active Default)"
+                          : ""}{" "}
+                        — {p.time_budget_hours_wk}h/wk, $
+                        {p.capital_budget_usd.toLocaleString()}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Concept Goals & Monetization Flexibility */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <h3 className="mb-3 text-xs font-bold tracking-wide text-slate-700 uppercase">
+                    Concept Goals &amp; Profile Overrides
+                  </h3>
+                  <ConceptGoalsEditor
+                    value={editGoals}
+                    onChange={setEditGoals}
+                    inheritedProfile={activeInheritedProfile}
+                    compact
+                  />
+                </div>
+
+                {/* Live Impact Notice when editing Step 0 midstream */}
+                {step0Diff.hasMaterialChange && (
+                  <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs">
+                    <div className="font-semibold text-amber-950">
+                      Model Changed — Saving will advance to Rev{" "}
+                      {concept.modelRevision + 1}
+                    </div>
+                    <p className="text-[11px] text-amber-900">
+                      {step0Diff.changesSummary}
+                      {step0ImpactedRunPillars.length > 0
+                        ? ` · Will flag Pillar${
+                            step0ImpactedRunPillars.length === 1 ? "" : "s"
+                          } ${step0ImpactedRunPillars.join(", ")} for re-check.`
+                        : ""}
+                    </p>
+                    <input
+                      type="text"
+                      value={step0Reason}
+                      onChange={(e) => setStep0Reason(e.target.value)}
+                      placeholder="Optional 1-line reason for this shift (recorded in Evolution Log)..."
+                      className="w-full min-w-0 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                  </div>
+                )}
+
+                {/* Collapsible Business Model Evolution Log */}
+                {concept.pivotHistory.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setShowPivotHistory((v) => !v)}
+                      className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <History className="h-3.5 w-3.5 text-blue-700" />
+                        Business Model Evolution Log ({concept.pivotHistory.length}{" "}
+                        revision{concept.pivotHistory.length === 1 ? "" : "s"})
+                      </span>
+                      {showPivotHistory ? (
+                        <ChevronUp className="h-4 w-4 text-slate-400" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                      )}
+                    </button>
+                    {showPivotHistory && (
+                      <div className="space-y-2 border-t border-slate-200 p-3.5 text-xs">
+                        {[...concept.pivotHistory].reverse().map((entry) => (
+                          <div
+                            key={entry.id}
+                            className="rounded-lg border border-slate-200 bg-slate-50/60 p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-900">
+                                Rev {entry.revision}
+                                {entry.trigger_pillar
+                                  ? ` · From Pillar ${entry.trigger_pillar}`
+                                  : ""}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {new Date(entry.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-slate-800">
+                              <strong>Reason:</strong> {entry.reason}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-600">
+                              {entry.changes_summary}
+                            </p>
+                            {entry.affected_pillars.length > 0 && (
+                              <p className="mt-0.5 text-[11px] text-amber-800">
+                                Impacted Pillars:{" "}
+                                {entry.affected_pillars
+                                  .map((n) => `P${n}`)
+                                  .join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -1121,15 +1428,111 @@ export function WorkspaceClient({
           {/* PILLARS 1-7 */}
           {activeStep >= 1 && activePillar && (
             <>
+              {/* Stale Pillar Action Banner */}
+              {activePillar.isStale && (
+                <div className="min-w-0 space-y-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/80 p-4 text-xs shadow-2xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-amber-950">
+                        Evaluated under prior model (Rev{" "}
+                        {activePillar.evaluatedModelRevision ?? 1} &rarr; Rev{" "}
+                        {concept.modelRevision})
+                      </div>
+                      {activePillar.staleReason && (
+                        <p className="mt-0.5 break-words text-amber-900">
+                          {activePillar.staleReason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {activePillar.founderScoreOverride !== null && (
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-amber-200 bg-white/80 px-2.5 py-1.5 text-[11px] text-amber-950">
+                      <input
+                        type="checkbox"
+                        checked={clearOverrideOnRerun}
+                        onChange={(e) =>
+                          setClearOverrideOnRerun(e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 shrink-0 rounded border-amber-400"
+                      />
+                      <span>
+                        Clear prior score override (
+                        {activePillar.founderScoreOverride}/100) when re-running
+                        (unchecked preserves your override)
+                      </span>
+                    </label>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() =>
+                        handleRunPillarAction(activeStep, {
+                          regenerateQueries: true,
+                          clearPriorScoreOverride: clearOverrideOnRerun,
+                        })
+                      }
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:min-h-0"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Regenerate Queries &amp; Re-Run
+                    </button>
+                    {activePillar.evidence.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          handleRunPillarAction(activeStep, {
+                            reuseExistingEvidence: true,
+                            clearPriorScoreOverride: clearOverrideOnRerun,
+                          })
+                        }
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-400 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-100 disabled:opacity-60 sm:min-h-0"
+                      >
+                        Re-Evaluate Existing Evidence ($0)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={async () => {
+                        setBusyAction(true);
+                        try {
+                          await patchPillarJudgment(activeStep, {
+                            acknowledgeStale: true,
+                          });
+                          showToast(
+                            `Pillar ${activeStep} marked still valid for Rev ${concept.modelRevision}.`
+                          );
+                        } finally {
+                          setBusyAction(false);
+                        }
+                      }}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-0"
+                    >
+                      Mark Still Valid
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Pre-Run Founder Context + Editable Query Preview + Run Trigger */}
               <QueryPreviewPanel
                 conceptId={concept.id}
                 def={getPillarDefinition(activeStep)}
                 initialContext={activePillar.founderContextInput ?? ""}
                 initialPlan={
-                  activePillar.proposedQueries ?? activePillar.executedQueries
+                  activePillar.isStale && !activePillar.proposedQueries
+                    ? null
+                    : (activePillar.proposedQueries ??
+                      activePillar.executedQueries)
                 }
                 hasSynthesis={Boolean(activePillar.synthesis)}
+                hasEvidence={activePillar.evidence.length > 0}
+                isStale={activePillar.isStale}
                 offlineDemoMode={offlineDemoMode}
                 queuedBuyerTerm={activeStep === 4 ? queuedBuyerTerm : null}
                 onSaveContext={async (ctx) => {
@@ -1138,6 +1541,12 @@ export function WorkspaceClient({
                   });
                   showToast("Founder context saved.");
                 }}
+                onReevaluateExisting={() =>
+                  handleRunPillarAction(activeStep, {
+                    reuseExistingEvidence: true,
+                    clearPriorScoreOverride: clearOverrideOnRerun,
+                  })
+                }
                 onRunComplete={(payload) => {
                   const nextConcept = payload.concept as HydratedConcept;
                   setConcept(nextConcept);
@@ -1250,7 +1659,24 @@ export function WorkspaceClient({
                       `Official Founder Call (${verdict}) recorded.`
                     );
                   }}
-                  onForkPivot={handleForkPivot}
+                  onAdaptSuggestion={(suggestion) =>
+                    openAdaptModal({
+                      mode: "in_place",
+                      intent: suggestion,
+                      preset: { reason: suggestion },
+                    })
+                  }
+                  onForkPivot={(suggestion) => {
+                    if (suggestion) {
+                      openAdaptModal({
+                        mode: "fork",
+                        intent: suggestion,
+                        preset: { reason: suggestion },
+                      });
+                    } else {
+                      openAdaptModal({ mode: "fork" });
+                    }
+                  }}
                 />
               )}
 
@@ -1274,6 +1700,23 @@ export function WorkspaceClient({
                 activePillar.synthesis?.monetization_likelihood && (
                   <MonetizationLikelihoodCard
                     snapshot={activePillar.synthesis.monetization_likelihood}
+                    onPivotToModel={({ channel }) => {
+                      const preset = buildChannelPivotPreset({
+                        channel,
+                        snapshot: activePillar.synthesis!.monetization_likelihood!,
+                        currentArchetype: concept.businessArchetype,
+                      });
+                      openAdaptModal({
+                        mode: "in_place",
+                        intent: preset.intent,
+                        preset: {
+                          archetype: preset.suggestedArchetype,
+                          monetizationModel: preset.monetizationModel,
+                          goalsPatch: preset.goalsPatch,
+                          reason: preset.reason,
+                        },
+                      });
+                    }}
                   />
                 )}
 
@@ -1537,6 +1980,7 @@ export function WorkspaceClient({
                   initialOverride={activePillar.founderScoreOverride}
                   initialOverrideReason={activePillar.overrideReason ?? ""}
                   status={activePillar.status}
+                  isStale={activePillar.isStale}
                   onSaveJudgment={async (payload: {
                     operatorTakeawayMd: string;
                     founderConviction: FounderConviction;
@@ -1635,6 +2079,25 @@ export function WorkspaceClient({
         onClose={() => setHandoffOpen(false)}
         conceptId={concept.id}
         conceptTitle={concept.title}
+      />
+
+      <AdaptBusinessModelModal
+        isOpen={adaptModalOpen}
+        onClose={() => setAdaptModalOpen(false)}
+        concept={concept}
+        profileStore={profileStore}
+        initialMode={adaptModalMode}
+        triggerPillar={activeStep >= 1 ? activeStep : null}
+        initialIntent={adaptModalIntent}
+        initialPreset={adaptModalPreset}
+        onAdapted={(updated, msg) => {
+          setConcept(updated);
+          syncStep0FromConcept(updated);
+          showToast(msg);
+        }}
+        onForked={(forked) => {
+          router.push(`/concepts/${forked.id}`);
+        }}
       />
     </div>
   );

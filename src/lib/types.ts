@@ -1,7 +1,8 @@
 export type ConceptStatus = "backlog" | "in_progress" | "go" | "pivot" | "no_go";
 export type FounderDesignation = "promising" | "approved" | "rejected";
 export type VerdictValue = "GO" | "PIVOT" | "NO-GO";
-export type ForkReason = "wedge_split" | "pivot_v2" | null;
+export type ForkReason = "wedge_split" | "pivot_v2" | "model_pivot" | null;
+export type MonetizationFlexibility = "open_to_evidence" | "committed";
 export type PillarStatus = "ready" | "draft" | "reviewed";
 export type FounderConviction = "high" | "uncertain" | "red_flag" | null;
 export type RedFlagSeverity = "warning" | "fatal";
@@ -140,6 +141,37 @@ export interface ConceptBrief {
   founder_profile_id?: string;
 }
 
+export interface ConceptGoals {
+  monetization_flexibility?: MonetizationFlexibility;
+  income_goal?: IncomeGoalOption | null;
+  payback_horizon?: PaybackHorizonOption | null;
+  target_billing_models?: BillingModelKey[] | null;
+  target_product_shapes?: ProductShapeKey[] | null;
+  sales_willingness_overrides?: Partial<SalesWillingnessProfile> | null;
+  custom_goal_statement?: string;
+}
+
+export interface ModelSnapshot {
+  title: string;
+  businessArchetype: BusinessArchetype;
+  brief: ConceptBrief | null;
+  goals: ConceptGoals | null;
+  founderOverrideText: string | null;
+}
+
+export interface ModelPivotEntry {
+  id: string;
+  revision: number;
+  created_at: number;
+  trigger_pillar: number | null;
+  reason: string;
+  changes_summary: string;
+  changed_fields: string[];
+  affected_pillars: number[];
+  before: ModelSnapshot;
+  after: ModelSnapshot;
+}
+
 export interface ScorecardWeights {
   1: number;
   2: number;
@@ -240,6 +272,8 @@ export interface MarketServiceQueryBreakdown {
   has_ai_overview: boolean;
   has_local_pack?: boolean;
   low_dr_count?: number;
+  strong_low_dr_count?: number;
+  list_directory_count?: number;
   forum_count: number;
   dominant_result_type: string;
 }
@@ -252,6 +286,7 @@ export interface MarketServiceSnapshot {
   ai_answer_summary: string;
   queries_tested: MarketServiceQueryBreakdown[];
   discovered_buyer_terms: string[];
+  non_aggregator_advertisers?: string[];
 }
 
 export interface WedgeCandidate {
@@ -295,6 +330,9 @@ export interface MonetizationLikelihoodSnapshot {
   recommended_primary_model: string;
   summary: string;
   channels: MonetizationChannelAssessment[];
+  recommends_model_shift?: boolean;
+  suggested_archetype?: BusinessArchetype;
+  suggested_monetization_text?: string;
 }
 
 export interface PillarSynthesis {
@@ -351,6 +389,8 @@ export interface PillarSummaryForCarryForward {
   founder_field_notes: EvidenceItem[];
   headline: string | null;
   summary: string | null;
+  evaluated_under_prior_model?: boolean;
+  stale_reason?: string | null;
 }
 
 export interface ScorecardBreakdown {
@@ -364,6 +404,7 @@ export interface ScorecardBreakdown {
   active_fatal_flags: number;
   active_warning_flags: number;
   mitigated_flags: number;
+  is_stale?: boolean;
 }
 
 export interface ComputedScorecard {
@@ -508,6 +549,8 @@ export interface DirectoryBuilderManifest {
     };
     has_listed_websites_for_badges: boolean;
   };
+  advertiser_prospects?: string[];
+  tool_or_magnet_ideas?: string[];
 }
 
 export const DEFAULT_DIRECTORY_BUILDER_URL = "http://localhost:5173";

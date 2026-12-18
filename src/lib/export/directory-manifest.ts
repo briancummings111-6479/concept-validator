@@ -377,6 +377,87 @@ function inferDefaultSweatyAttributes(
   ];
 }
 
+function extractAdvertiserProspects(concept: HydratedConcept): string[] {
+  const p4 = concept.pillars.find((p) => p.pillarNumber === 4);
+  if (!p4) return [];
+
+  const deduped = new Map<string, string>();
+  const addDomain = (raw: string) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!deduped.has(key)) {
+      deduped.set(key, clean.slice(0, 80));
+    }
+  };
+
+  for (const ad of p4.synthesis?.market_service_snapshot?.non_aggregator_advertisers ?? []) {
+    addDomain(ad);
+  }
+
+  for (const ev of p4.evidence) {
+    const rawAds = ev.metadata?.non_aggregator_advertisers;
+    if (typeof rawAds === "string" && rawAds.trim()) {
+      for (const part of rawAds.split(",")) {
+        addDomain(part);
+      }
+    }
+  }
+
+  return Array.from(deduped.values()).slice(0, 8);
+}
+
+const TOOL_MAGNET_SIGNAL_RE =
+  /\b(calculator|lookup|tool|link magnet|cost by state|salary by state|comparison|vs\.?|data report)\b/i;
+
+function clipSnippet(raw: string, maxLen = 100): string {
+  const normalized = raw.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLen) return normalized;
+  return `${normalized.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function extractToolOrMagnetIdeas(concept: HydratedConcept): string[] {
+  const p6 = concept.pillars.find((p) => p.pillarNumber === 6);
+  const p4 = concept.pillars.find((p) => p.pillarNumber === 4);
+  const deduped = new Map<string, string>();
+
+  const considerText = (raw: string) => {
+    if (!TOOL_MAGNET_SIGNAL_RE.test(raw)) return;
+    const snippet = clipSnippet(raw, 100);
+    if (!snippet) return;
+    const key = snippet.toLowerCase();
+    if (!deduped.has(key)) {
+      deduped.set(key, snippet);
+    }
+  };
+
+  for (const pillar of [p6, p4]) {
+    if (!pillar?.synthesis?.key_findings) continue;
+    for (const kf of pillar.synthesis.key_findings) {
+      const headingMatches = TOOL_MAGNET_SIGNAL_RE.test(kf.heading);
+      if (headingMatches) {
+        for (const bullet of kf.bullets ?? []) {
+          const snippet = clipSnippet(bullet, 100);
+          if (snippet) {
+            const key = snippet.toLowerCase();
+            if (!deduped.has(key)) deduped.set(key, snippet);
+          }
+          if (deduped.size >= 3) break;
+        }
+      } else {
+        for (const bullet of kf.bullets ?? []) {
+          considerText(bullet);
+          if (deduped.size >= 3) break;
+        }
+      }
+      if (deduped.size >= 3) break;
+    }
+    if (deduped.size >= 3) break;
+  }
+
+  return Array.from(deduped.values()).slice(0, 3);
+}
+
 export function sanitizeDirectoryManifest(
   raw: Partial<DirectoryBuilderManifest>,
   fallback: DirectoryBuilderManifest
@@ -469,6 +550,40 @@ export function sanitizeDirectoryManifest(
 
   const targetCountNum = Number(raw.mvd_scope?.target_listing_count ?? 0);
 
+  const sanitizeStringList = (
+    input: unknown,
+    fallbackList: string[] | undefined,
+    maxItemLen: number,
+    maxCount: number
+  ): string[] => {
+    const source = Array.isArray(input) ? input : fallbackList ?? [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const rawItem of source) {
+      const trimmed = String(rawItem ?? "").trim();
+      if (!trimmed || trimmed.length > maxItemLen) continue;
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(trimmed);
+      if (out.length >= maxCount) break;
+    }
+    return out;
+  };
+
+  const cleanAdvertisers = sanitizeStringList(
+    raw.advertiser_prospects,
+    fallback.advertiser_prospects,
+    80,
+    8
+  );
+  const cleanMagnets = sanitizeStringList(
+    raw.tool_or_magnet_ideas,
+    fallback.tool_or_magnet_ideas,
+    120,
+    5
+  );
+
   return {
     project_slug: toDirectorySlug(raw.project_slug || fallback.project_slug),
     title: String(raw.title ?? "").trim() || fallback.title,
@@ -504,6 +619,12 @@ export function sanitizeDirectoryManifest(
           ? raw.offer_configs.has_listed_websites_for_badges
           : fallback.offer_configs.has_listed_websites_for_badges,
     },
+    ...(cleanAdvertisers.length > 0
+      ? { advertiser_prospects: cleanAdvertisers }
+      : {}),
+    ...(cleanMagnets.length > 0
+      ? { tool_or_magnet_ideas: cleanMagnets }
+      : {}),
   };
 }
 
@@ -527,19 +648,29 @@ export function buildDeterministicDirectoryManifest(
 
   if (enabledChannels.length === 0) {
     const monText = `${concept.brief?.monetization_model ?? ""} ${
-      concept.title
-    }`.toLowerCase();
-    if (/\b(ads?|rpm|mediavine|traffic)\b/.test(monText)) {
+      concept.goals?.custom_goal_statement ?? ""
+    } ${concept.title}`.toLowerCase();
+    const billing = concept.goals?.target_billing_models ?? [];
+    if (
+      /\b(ads?|rpm|mediavine|traffic)\b/.test(monText) ||
+      billing.includes("ads_affiliate_listings")
+    ) {
       enabledChannels.push("display_ads");
     }
     if (
       /\b(affiliates?|booking|vrbo|viator|ancestry|partners?|chewy|amazon)\b/.test(
         monText
-      )
+      ) ||
+      billing.includes("ads_affiliate_listings")
     ) {
       enabledChannels.push("affiliate");
     }
-    if (/\b(guides?|pdfs?|cheat\s*sheets?|ebooks?|toolkits?|workbooks?)\b/.test(monText)) {
+    if (
+      /\b(guides?|pdfs?|cheat\s*sheets?|ebooks?|toolkits?|workbooks?)\b/.test(
+        monText
+      ) ||
+      billing.includes("one_time_purchase")
+    ) {
       enabledChannels.push("digital_guide");
     }
     if (/\b(leads?|featured|listings?|vets?|contractors?|claims?)\b/.test(monText)) {
@@ -559,6 +690,8 @@ export function buildDeterministicDirectoryManifest(
   const monetizationPlay = mapPlayMode(ml?.monetization_play, enabledChannels);
   const mvdScope = extractMvdRegionAndCount(concept);
   const digitalGuide = inferDigitalGuideConfig(concept, enabledChannels);
+  const advertiserProspects = extractAdvertiserProspects(concept);
+  const toolOrMagnetIdeas = extractToolOrMagnetIdeas(concept);
 
   return {
     project_slug: toDirectorySlug(concept.title || concept.slug),
@@ -576,6 +709,12 @@ export function buildDeterministicDirectoryManifest(
       ...(digitalGuide ? { digital_guide: digitalGuide } : {}),
       has_listed_websites_for_badges: detectHasListedWebsitesForBadges(concept),
     },
+    ...(advertiserProspects.length > 0
+      ? { advertiser_prospects: advertiserProspects }
+      : {}),
+    ...(toolOrMagnetIdeas.length > 0
+      ? { tool_or_magnet_ideas: toolOrMagnetIdeas }
+      : {}),
   };
 }
 
@@ -622,6 +761,8 @@ STRICT OUTPUT RULES:
 - "offer_configs.digital_guide": include if "digital_guide" is in enabled_channels, with realistic price_usd ($9–$39).
 - "offer_configs.has_listed_websites_for_badges": true if listed entities are businesses/venues that typically have websites (so BaaS HTML badges work), false for unmanned public landmarks/trails/registries.
 - "mvd_scope": 1-state or 1-region initial launch scope from Pillar 7 / Brief (100–300 listings).
+- "advertiser_prospects" (optional): up to 8 non-aggregator Google Ads buyer domains surfaced in Pillar 4 / Pillar 5 for featured-listing or sponsor outreach.
+- "tool_or_magnet_ideas" (optional): 1–3 concise non-listing tool, calculator, comparison, or link-magnet page ideas from Pillar 4 / Pillar 6.
 
 JSON SCHEMA:
 {
@@ -643,13 +784,18 @@ JSON SCHEMA:
     "affiliate_partners": ["string"],
     "digital_guide": { "title": "string", "price_usd": number },
     "has_listed_websites_for_badges": boolean
-  }
+  },
+  "advertiser_prospects": ["optional domain string"],
+  "tool_or_magnet_ideas": ["optional concise page idea string"]
 }`;
 
   const prompt = `CONCEPT TITLE: ${concept.title}
 SLUG: ${concept.slug}
 STEP 0 CONCEPT BRIEF:
 ${JSON.stringify(sanitizeBriefForPrompt(concept.brief), null, 2)}
+
+CONCEPT GOALS & OVERRIDES:
+${JSON.stringify(concept.goals ?? {}, null, 2)}
 
 PILLAR 4 SYNTHESIS (Competition, Standout Edge & Sweaty Data):
 ${JSON.stringify(p4?.synthesis ?? null, null, 2)}

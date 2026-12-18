@@ -3,6 +3,7 @@ import type {
   DataGapItem,
   EvidenceItem,
   EvidenceSourceType,
+  ModelPivotEntry,
   Pillar7Synthesis,
   PillarSummaryForCarryForward,
   PillarSynthesis,
@@ -152,6 +153,27 @@ export function formatCarryForwardForPrompt(
     })),
     headline: p.headline,
     summary: p.summary,
+    ...(p.evaluated_under_prior_model
+      ? {
+          evaluated_under_prior_model: true,
+          stale_reason: p.stale_reason ?? "Business model or goals changed after this pillar ran.",
+        }
+      : {}),
+  }));
+}
+
+export function formatPivotHistoryForPrompt(
+  pivotHistory: ModelPivotEntry[] | null | undefined
+) {
+  if (!pivotHistory || pivotHistory.length === 0) return [];
+  return pivotHistory.slice(-5).map((entry) => ({
+    revision: `Rev ${entry.revision}`,
+    date: new Date(entry.created_at).toISOString().slice(0, 10),
+    trigger_pillar:
+      entry.trigger_pillar !== null ? `Pillar ${entry.trigger_pillar}` : "Step 0 / Manual",
+    reason: entry.reason,
+    changes_summary: entry.changes_summary,
+    affected_pillars: entry.affected_pillars.map((n) => `Pillar ${n}`),
   }));
 }
 

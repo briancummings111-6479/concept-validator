@@ -1,7 +1,13 @@
 "use client";
 
-import { AlertTriangle, BadgeDollarSign, TrendingUp } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  BadgeDollarSign,
+  TrendingUp,
+} from "lucide-react";
 import type {
+  MonetizationChannelAssessment,
   MonetizationLikelihoodLevel,
   MonetizationLikelihoodSnapshot,
   MonetizationPlayMode,
@@ -17,6 +23,10 @@ const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
 
 interface MonetizationLikelihoodCardProps {
   snapshot: MonetizationLikelihoodSnapshot;
+  onPivotToModel?: (selection: {
+    channel?: MonetizationChannelAssessment;
+    useRecommended?: boolean;
+  }) => void;
 }
 
 const LEVEL_STYLES: Record<
@@ -42,6 +52,7 @@ const LEVEL_STYLES: Record<
 
 export function MonetizationLikelihoodCard({
   snapshot,
+  onPivotToModel,
 }: MonetizationLikelihoodCardProps) {
   const overallStyle =
     LEVEL_STYLES[snapshot.overall_likelihood] ?? LEVEL_STYLES.medium;
@@ -73,7 +84,13 @@ export function MonetizationLikelihoodCard({
           </div>
         </div>
 
-        <div className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs break-words">
+        <div
+          className={`min-w-0 max-w-full rounded-lg border px-3 py-1.5 text-xs break-words ${
+            snapshot.recommends_model_shift
+              ? "border-emerald-300 bg-emerald-50/70"
+              : "border-slate-200 bg-slate-50"
+          }`}
+        >
           <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
             <TrendingUp className="h-3 w-3 shrink-0 text-blue-700" />
             Recommended Primary Model
@@ -81,6 +98,22 @@ export function MonetizationLikelihoodCard({
           <div className="mt-0.5 font-semibold text-slate-900">
             {snapshot.recommended_primary_model}
           </div>
+          {onPivotToModel && (
+            <button
+              type="button"
+              onClick={() => onPivotToModel({ useRecommended: true })}
+              className={`mt-1.5 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                snapshot.recommends_model_shift
+                  ? "bg-emerald-700 text-white hover:bg-emerald-800"
+                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <ArrowRightLeft className="h-3 w-3 shrink-0" />
+              {snapshot.recommends_model_shift
+                ? "Shift Concept to Recommended Model"
+                : "Adopt This Model"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -128,11 +161,23 @@ export function MonetizationLikelihoodCard({
                     </p>
                   </div>
 
-                  <div className="mt-2.5 flex items-start gap-1.5 border-t border-slate-200/80 pt-2 text-[11px] text-amber-900">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
-                    <span className="min-w-0 break-words">
-                      <strong>Watch:</strong> {ch.key_blocker}
-                    </span>
+                  <div className="mt-2.5 space-y-2 border-t border-slate-200/80 pt-2">
+                    <div className="flex items-start gap-1.5 text-[11px] text-amber-900">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span className="min-w-0 break-words">
+                        <strong>Watch:</strong> {ch.key_blocker}
+                      </span>
+                    </div>
+                    {onPivotToModel && (
+                      <button
+                        type="button"
+                        onClick={() => onPivotToModel({ channel: ch })}
+                        className="inline-flex min-h-[34px] w-full items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-900 sm:min-h-0"
+                      >
+                        <ArrowRightLeft className="h-3 w-3 shrink-0" />
+                        Shift to This Model
+                      </button>
+                    )}
                   </div>
                 </div>
               );

@@ -13,6 +13,7 @@ interface FounderJudgmentPanelProps {
   initialOverride: number | null;
   initialOverrideReason: string;
   status: string;
+  isStale?: boolean;
   onSaveJudgment: (payload: {
     operatorTakeawayMd: string;
     founderConviction: FounderConviction;
@@ -32,6 +33,7 @@ export function FounderJudgmentPanel({
   initialOverride,
   initialOverrideReason,
   status,
+  isStale = false,
   onSaveJudgment,
   onGoNext,
 }: FounderJudgmentPanelProps) {
@@ -201,6 +203,12 @@ export function FounderJudgmentPanel({
 
         {overrideEnabled && (
           <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
+            {isStale && initialOverride !== null && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-950">
+                This score override was recorded under an earlier business model.
+                Review or reset it after re-evaluating this pillar.
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="range"

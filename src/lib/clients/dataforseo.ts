@@ -99,6 +99,82 @@ function isForumDomainOrUrl(domain: string, url?: string): boolean {
   );
 }
 
+const UGC_DOMAINS = [
+  "reddit.com",
+  "quora.com",
+  "facebook.com",
+  "youtube.com",
+  "tiktok.com",
+  "instagram.com",
+  "pinterest.com",
+];
+
+const AGGREGATOR_AD_DOMAINS = [
+  "indeed.com",
+  "ziprecruiter.com",
+  "glassdoor.com",
+  "jooble.org",
+  "flexjobs.com",
+  "monster.com",
+  "careerbuilder.com",
+  "simplyhired.com",
+  "yelp.com",
+  "tripadvisor.com",
+  "amazon.com",
+  "ebay.com",
+  "walmart.com",
+  "angi.com",
+  "thumbtack.com",
+  "yellowpages.com",
+  "bbb.org",
+  "nextdoor.com",
+  "linkedin.com",
+  "facebook.com",
+  "instagram.com",
+  "tiktok.com",
+  "youtube.com",
+  "google.com",
+  "g2.com",
+  "capterra.com",
+  "trustpilot.com",
+  "expedia.com",
+  "booking.com",
+  "airbnb.com",
+  "vrbo.com",
+  "zillow.com",
+  "realtor.com",
+  "apartments.com",
+];
+
+function matchesDomainList(domain: string, list: string[]): boolean {
+  const clean = normalizeDomain(domain);
+  if (!clean) return false;
+  return list.some((entry) => clean === entry || clean.endsWith(`.${entry}`));
+}
+
+export function isUgcDomain(domain: string): boolean {
+  return matchesDomainList(domain, UGC_DOMAINS);
+}
+
+export function isAggregatorAdDomain(domain: string): boolean {
+  return matchesDomainList(domain, AGGREGATOR_AD_DOMAINS);
+}
+
+const LIST_DIRECTORY_URL_RE =
+  /\/(jobs|search|directory|near-me|listings?|companies|browse|find|locations?|providers?|state|city)\b|(?:^|\/\/)(?:careers|jobs)\.|indeed\.|ziprecruiter\.|linkedin\.com\/jobs|glassdoor\.|yelp\.|tripadvisor\.|bringfido\.|hipcamp\.|alltrails\.|zocdoc\.|psychologytoday\.|healthgrades\./i;
+
+const LIST_DIRECTORY_TITLE_RE =
+  /\b\d[\d,]*\s+.{0,30}(?:jobs?|listings?|results|places|providers|cabins|clinics|vets|shops|sites|companies)\b|\b(?:jobs?|best .+|top \d+.+)\s+(?:in|near)\b|\b(?:directory|finder|locator|hiring now)\b/i;
+
+export function isListOrDirectoryResult(
+  item: Pick<SerpDomainRow, "domain" | "url" | "title">
+): boolean {
+  if (isUgcDomain(item.domain)) return false;
+  const url = (item.url || "").toLowerCase();
+  const title = (item.title || "").toLowerCase();
+  return LIST_DIRECTORY_URL_RE.test(url) || LIST_DIRECTORY_TITLE_RE.test(title);
+}
+
 function cleanSnippet(raw: string, maxLen = 520): string {
   const normalized = raw
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
@@ -293,6 +369,23 @@ export function extractSerpLandscapeFromRaw(
   const momAndPopCount = organicRows.filter(
     (o) => o.domainRank > 0 && o.domainRank <= 25
   ).length;
+  const strongLowDrCount = organicRows.filter(
+    (o) =>
+      o.position <= 5 &&
+      o.domainRank > 0 &&
+      o.domainRank <= 15 &&
+      !isUgcDomain(o.domain)
+  ).length;
+  const listDirectoryResultCount = organicRows.filter((o) =>
+    isListOrDirectoryResult(o)
+  ).length;
+  const nonAggregatorPaidAdvertisers = Array.from(
+    new Set(
+      paidAds
+        .map((a) => a.domain)
+        .filter((d) => Boolean(d) && d !== "unknown" && !isAggregatorAdDomain(d))
+    )
+  ).slice(0, 8);
   const hasLocalPack =
     serpFeatureTypesSet.has("local_pack") ||
     serpFeatureTypesSet.has("maps") ||
@@ -321,6 +414,9 @@ export function extractSerpLandscapeFromRaw(
       nicheSiteCount,
       momAndPopCount,
       uniqueOrganicDomains,
+      strongLowDrCount,
+      listDirectoryResultCount,
+      nonAggregatorPaidAdvertisers,
     },
   };
 }

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import {
   concepts,
@@ -13,12 +13,15 @@ import {
   type BusinessArchetype,
   type ComputedScorecard,
   type ConceptBrief,
+  type ConceptGoals,
   type ConceptStatus,
   type DataGapItem,
   type EvidenceItem,
   type ForkReason,
   type FounderConviction,
   type FounderDesignation,
+  type ModelPivotEntry,
+  type ModelSnapshot,
   type Pillar7Synthesis,
   type PillarQueryPlan,
   type PillarStatus,
@@ -29,6 +32,7 @@ import {
   type VerdictValue,
 } from "./types";
 import { computeWeightedScorecard } from "./scoring";
+import { diffConceptModel, sanitizeConceptGoals } from "./model-adaptation";
 import { PILLAR_TITLES } from "./pillars/definitions";
 import { normalizeFounderDesignation } from "./designations";
 import { getDefaultWeights } from "./settings";
@@ -51,6 +55,9 @@ export interface HydratedPillar {
   aiScore: number | null;
   founderScoreOverride: number | null;
   overrideReason: string | null;
+  evaluatedModelRevision: number | null;
+  staleReason: string | null;
+  isStale: boolean;
   updatedAt: number;
 }
 
@@ -65,6 +72,9 @@ export interface HydratedConcept {
   forkReason: ForkReason;
   rawIntakeText: string;
   brief: ConceptBrief | null;
+  goals: ConceptGoals | null;
+  modelRevision: number;
+  pivotHistory: ModelPivotEntry[];
   founderOverrideText: string | null;
   scorecardWeights: ScorecardWeights;
   aiBaselineScore: number | null;
@@ -99,12 +109,31 @@ export function slugifyTitle(title: string): string {
   return base || "concept";
 }
 
-export function hydratePillarRow(row: PillarRunRow): HydratedPillar {
+export function hydratePillarRow(
+  row: PillarRunRow,
+  conceptModelRevision = 1
+): HydratedPillar {
+  const status = (row.status as PillarStatus) || "ready";
+  const synthesis = safeJsonParse<PillarSynthesis | Pillar7Synthesis | null>(
+    row.synthesisJson,
+    null
+  );
+  const aiScore = row.aiScore ?? null;
+  const evaluatedModelRevision = row.evaluatedModelRevision ?? null;
+  const staleReason = row.staleReason ?? null;
+  const hasRunContent =
+    synthesis !== null || aiScore !== null || status !== "ready";
+  const isStale =
+    hasRunContent &&
+    (Boolean(staleReason) ||
+      (evaluatedModelRevision !== null &&
+        evaluatedModelRevision < conceptModelRevision));
+
   return {
     id: row.id,
     conceptId: row.conceptId,
     pillarNumber: row.pillarNumber,
-    status: (row.status as PillarStatus) || "ready",
+    status,
     founderContextInput: row.founderContextInput ?? null,
     proposedQueries: safeJsonParse<PillarQueryPlan | null>(
       row.proposedQueriesJson,
@@ -115,17 +144,17 @@ export function hydratePillarRow(row: PillarRunRow): HydratedPillar {
       null
     ),
     evidence: safeJsonParse<EvidenceItem[]>(row.evidenceBundleJson, []),
-    synthesis: safeJsonParse<PillarSynthesis | Pillar7Synthesis | null>(
-      row.synthesisJson,
-      null
-    ),
+    synthesis,
     operatorTakeawayMd: row.operatorTakeawayMd ?? null,
     founderConviction: (row.founderConviction as FounderConviction) ?? null,
     redFlags: safeJsonParse<RedFlagItem[]>(row.redFlagsJson, []),
     dataGaps: safeJsonParse<DataGapItem[]>(row.dataGapsJson, []),
-    aiScore: row.aiScore ?? null,
+    aiScore,
     founderScoreOverride: row.founderScoreOverride ?? null,
     overrideReason: row.overrideReason ?? null,
+    evaluatedModelRevision,
+    staleReason,
+    isStale,
     updatedAt: row.updatedAt,
   };
 }
@@ -134,9 +163,14 @@ export function hydrateConcept(
   row: ConceptRow,
   pillarRows: PillarRunRow[]
 ): HydratedConcept {
+  const modelRevision =
+    typeof row.modelRevision === "number" && Number.isFinite(row.modelRevision)
+      ? Math.max(1, Math.round(row.modelRevision))
+      : 1;
+
   const sortedPillars = [...pillarRows]
     .sort((a, b) => a.pillarNumber - b.pillarNumber)
-    .map(hydratePillarRow);
+    .map((p) => hydratePillarRow(p, modelRevision));
 
   const weights = safeJsonParse<ScorecardWeights>(
     row.scorecardWeightsJson,
@@ -150,8 +184,18 @@ export function hydrateConcept(
       founderScoreOverride: p.founderScoreOverride,
       overrideReason: p.overrideReason,
       redFlags: p.redFlags,
+      isStale: p.isStale,
     })),
     weights
+  );
+
+  const parsedGoals = safeJsonParse<ConceptGoals | null>(
+    row.conceptGoalsJson,
+    null
+  );
+  const parsedPivotHistory = safeJsonParse<ModelPivotEntry[]>(
+    row.pivotHistoryJson,
+    []
   );
 
   return {
@@ -165,6 +209,9 @@ export function hydrateConcept(
     forkReason: (row.forkReason as ForkReason) ?? null,
     rawIntakeText: row.rawIntakeText,
     brief: safeJsonParse<ConceptBrief | null>(row.conceptBriefJson, null),
+    goals: sanitizeConceptGoals(parsedGoals),
+    modelRevision,
+    pivotHistory: Array.isArray(parsedPivotHistory) ? parsedPivotHistory : [],
     founderOverrideText: row.founderOverrideText ?? null,
     scorecardWeights: weights,
     aiBaselineScore: row.aiBaselineScore ?? scorecard.ai_baseline_score,
@@ -189,6 +236,8 @@ export async function createConceptRecord(params: {
   founderDesignation?: FounderDesignation | null;
   businessArchetype?: BusinessArchetype;
   brief?: ConceptBrief | null;
+  goals?: ConceptGoals | null;
+  pivotHistory?: ModelPivotEntry[];
   founderOverrideText?: string | null;
   parentConceptId?: string | null;
   forkReason?: ForkReason;
@@ -198,6 +247,7 @@ export async function createConceptRecord(params: {
   const now = Date.now();
   const weights = await getDefaultWeights();
   const shareToken = crypto.randomBytes(16).toString("hex");
+  const cleanGoals = sanitizeConceptGoals(params.goals);
 
   await db.insert(concepts).values({
     id,
@@ -210,6 +260,9 @@ export async function createConceptRecord(params: {
     forkReason: params.forkReason ?? null,
     rawIntakeText: params.rawIntakeText ?? "",
     conceptBriefJson: params.brief ? JSON.stringify(params.brief) : null,
+    conceptGoalsJson: cleanGoals ? JSON.stringify(cleanGoals) : null,
+    modelRevision: 1,
+    pivotHistoryJson: JSON.stringify(params.pivotHistory ?? []),
     founderOverrideText: params.founderOverrideText ?? null,
     scorecardWeightsJson: JSON.stringify(weights),
     shareToken,
@@ -342,6 +395,176 @@ export async function syncConceptScores(conceptId: string): Promise<ComputedScor
   return sc;
 }
 
+export async function applyConceptModelAdaptation(params: {
+  conceptId: string;
+  title?: string;
+  status?: ConceptStatus;
+  founderDesignation?: FounderDesignation | null;
+  businessArchetype?: BusinessArchetype;
+  rawIntakeText?: string;
+  brief?: ConceptBrief | null;
+  goals?: ConceptGoals | null;
+  founderOverrideText?: string | null;
+  reason?: string;
+  triggerPillar?: number | null;
+  affectedPillarsOverride?: number[];
+  clearStaleOverrides?: boolean;
+}): Promise<{
+  concept: HydratedConcept;
+  pivotEntry: ModelPivotEntry | null;
+  affectedPillars: number[];
+}> {
+  const existing = await getConceptById(params.conceptId);
+  if (!existing) throw new Error("Concept not found.");
+
+  const nextTitle =
+    typeof params.title === "string" && params.title.trim()
+      ? params.title.trim()
+      : existing.title;
+  const nextArchetype = params.businessArchetype ?? existing.businessArchetype;
+  const nextBrief = params.brief !== undefined ? params.brief : existing.brief;
+  const nextGoals =
+    params.goals !== undefined
+      ? sanitizeConceptGoals(params.goals)
+      : existing.goals;
+  const nextOverrideText =
+    params.founderOverrideText !== undefined
+      ? params.founderOverrideText
+      : existing.founderOverrideText;
+
+  const beforeSnapshot: ModelSnapshot = {
+    title: existing.title,
+    businessArchetype: existing.businessArchetype,
+    brief: existing.brief,
+    goals: existing.goals,
+    founderOverrideText: existing.founderOverrideText,
+  };
+  const afterSnapshot: ModelSnapshot = {
+    title: nextTitle,
+    businessArchetype: nextArchetype,
+    brief: nextBrief,
+    goals: nextGoals,
+    founderOverrideText: nextOverrideText,
+  };
+
+  const diff = diffConceptModel(beforeSnapshot, afterSnapshot);
+  const now = Date.now();
+  const db = await ensureDbReady();
+
+  const conceptUpdates: Record<string, unknown> = {
+    title: nextTitle,
+    slug: slugifyTitle(nextTitle),
+    businessArchetype: nextArchetype,
+    conceptBriefJson: nextBrief ? JSON.stringify(nextBrief) : null,
+    conceptGoalsJson: nextGoals ? JSON.stringify(nextGoals) : null,
+    founderOverrideText: nextOverrideText ?? null,
+    updatedAt: now,
+  };
+  if (params.status) conceptUpdates.status = params.status;
+  if (params.founderDesignation !== undefined) {
+    conceptUpdates.founderDesignation = normalizeFounderDesignation(
+      params.founderDesignation
+    );
+  }
+  if (typeof params.rawIntakeText === "string") {
+    conceptUpdates.rawIntakeText = params.rawIntakeText;
+  }
+
+  let pivotEntry: ModelPivotEntry | null = null;
+  let affectedPillars: number[] = [];
+
+  if (diff.hasMaterialChange) {
+    const nextRevision = existing.modelRevision + 1;
+    affectedPillars = Array.from(
+      new Set(
+        (params.affectedPillarsOverride ?? diff.recommendedAffectedPillars).filter(
+          (n) => Number.isInteger(n) && n >= 1 && n <= 7
+        )
+      )
+    ).sort((a, b) => a - b);
+
+    const reasonText =
+      params.reason?.trim() || diff.changesSummary || "Updated business model or goals.";
+
+    pivotEntry = {
+      id: `piv-${crypto.randomUUID().slice(0, 8)}`,
+      revision: nextRevision,
+      created_at: now,
+      trigger_pillar:
+        typeof params.triggerPillar === "number" ? params.triggerPillar : null,
+      reason: reasonText,
+      changes_summary: diff.changesSummary,
+      changed_fields: diff.changedFields,
+      affected_pillars: affectedPillars,
+      before: beforeSnapshot,
+      after: afterSnapshot,
+    };
+
+    const nextHistory = [...existing.pivotHistory, pivotEntry];
+    conceptUpdates.modelRevision = nextRevision;
+    conceptUpdates.pivotHistoryJson = JSON.stringify(nextHistory);
+
+    await db
+      .update(concepts)
+      .set(conceptUpdates)
+      .where(eq(concepts.id, params.conceptId));
+
+    const affectedSet = new Set(affectedPillars);
+    for (const p of existing.pillars) {
+      const hasRunContent =
+        p.synthesis !== null || p.aiScore !== null || p.status !== "ready";
+
+      if (affectedSet.has(p.pillarNumber)) {
+        const pUpdate: Record<string, unknown> = {
+          proposedQueriesJson: null,
+          updatedAt: now,
+        };
+        if (hasRunContent) {
+          pUpdate.staleReason = reasonText;
+          pUpdate.evaluatedModelRevision =
+            p.evaluatedModelRevision ?? existing.modelRevision;
+          if (params.clearStaleOverrides) {
+            pUpdate.founderScoreOverride = null;
+            pUpdate.overrideReason = null;
+          }
+        }
+        await db
+          .update(pillarRuns)
+          .set(pUpdate)
+          .where(
+            and(
+              eq(pillarRuns.conceptId, params.conceptId),
+              eq(pillarRuns.pillarNumber, p.pillarNumber)
+            )
+          );
+      } else if (hasRunContent && !p.isStale) {
+        await db
+          .update(pillarRuns)
+          .set({
+            evaluatedModelRevision: nextRevision,
+            staleReason: null,
+          })
+          .where(
+            and(
+              eq(pillarRuns.conceptId, params.conceptId),
+              eq(pillarRuns.pillarNumber, p.pillarNumber)
+            )
+          );
+      }
+    }
+  } else {
+    await db
+      .update(concepts)
+      .set(conceptUpdates)
+      .where(eq(concepts.id, params.conceptId));
+  }
+
+  await syncConceptScores(params.conceptId);
+  const updated = await getConceptById(params.conceptId);
+  if (!updated) throw new Error("Failed to reload updated concept.");
+  return { concept: updated, pivotEntry, affectedPillars };
+}
+
 export function buildCarryForwardSummaries(
   concept: HydratedConcept,
   excludePillarNumber: number
@@ -375,6 +598,12 @@ export function buildCarryForwardSummaries(
       ),
       headline: p.synthesis?.headline ?? null,
       summary: p.synthesis?.summary ?? null,
+      ...(p.isStale
+        ? {
+            evaluated_under_prior_model: true,
+            stale_reason: p.staleReason,
+          }
+        : {}),
     }));
 }
 
@@ -386,6 +615,9 @@ export function toMemoConceptData(concept: HydratedConcept): MemoConceptData {
     founderDesignation: concept.founderDesignation,
     businessArchetype: concept.businessArchetype,
     brief: concept.brief,
+    goals: concept.goals,
+    modelRevision: concept.modelRevision,
+    pivotHistory: concept.pivotHistory,
     founderOverrideText: concept.founderOverrideText,
     founderVerdict: concept.founderVerdict,
     founderConvictionMemo: concept.founderConvictionMemo,
@@ -404,6 +636,8 @@ export function toMemoConceptData(concept: HydratedConcept): MemoConceptData {
       evidence: p.evidence,
       redFlags: p.redFlags,
       dataGaps: p.dataGaps,
+      isStale: p.isStale,
+      staleReason: p.staleReason,
     })),
   };
 }

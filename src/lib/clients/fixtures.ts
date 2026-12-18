@@ -1,6 +1,7 @@
 import type {
   BusinessArchetype,
   ConceptBrief,
+  ConceptGoals,
   DataGapItem,
   DiscoveredConceptIdea,
   DiscoveryStrategyMode,
@@ -65,6 +66,9 @@ export interface OfflineSerpLandscapeMetrics {
   nicheSiteCount: number;
   momAndPopCount: number;
   uniqueOrganicDomains: number;
+  strongLowDrCount?: number;
+  listDirectoryResultCount?: number;
+  nonAggregatorPaidAdvertisers?: string[];
 }
 
 export interface OfflineSerpLandscape {
@@ -290,6 +294,9 @@ export function getOfflineDataForSeoSerpLandscape(
         nicheSiteCount: 0,
         momAndPopCount: 0,
         uniqueOrganicDomains: 4,
+        strongLowDrCount: 0,
+        listDirectoryResultCount: 0,
+        nonAggregatorPaidAdvertisers: ["webpt.com"],
       },
     };
   }
@@ -351,6 +358,9 @@ export function getOfflineDataForSeoSerpLandscape(
         nicheSiteCount: 1,
         momAndPopCount: 0,
         uniqueOrganicDomains: 4,
+        strongLowDrCount: 0,
+        listDirectoryResultCount: 0,
+        nonAggregatorPaidAdvertisers: ["promptemr.com", "jane.app"],
       },
     };
   }
@@ -422,6 +432,9 @@ export function getOfflineDataForSeoSerpLandscape(
       nicheSiteCount: 1,
       momAndPopCount: 0,
       uniqueOrganicDomains: 4,
+      strongLowDrCount: 0,
+      listDirectoryResultCount: 0,
+      nonAggregatorPaidAdvertisers: ["infinx.com", "webpt.com", "waystar.com"],
     },
   };
 }
@@ -1536,5 +1549,131 @@ export function getOfflineDiscoveryResult(params: {
       params.strategy
     }). Switch off Offline Demo Mode in Settings for live web-grounded discovery.`,
     ideas,
+  };
+}
+
+export function getOfflineModelAdaptationDraft(params: {
+  title: string;
+  businessArchetype: BusinessArchetype;
+  brief: ConceptBrief | null;
+  goals: ConceptGoals | null;
+  founderIntent: string;
+  triggerPillar?: number | null;
+}): {
+  suggested_title: string;
+  suggested_archetype: BusinessArchetype;
+  suggested_brief: ConceptBrief;
+  suggested_goals: ConceptGoals;
+  reason: string;
+  rationale: string;
+} {
+  const intent = params.founderIntent.trim();
+  const lower = intent.toLowerCase();
+  const baseBrief: ConceptBrief = params.brief ?? {
+    target_customer: "",
+    core_problem_hypothesis: "",
+    delivery_mechanism: "",
+    monetization_model: "",
+    founder_background: "",
+  };
+
+  const baseGoals: ConceptGoals = {
+    ...(params.goals ?? {}),
+    monetization_flexibility: "open_to_evidence",
+  };
+
+  if (/\b(ads?|display|rpm|traffic|affiliate|mediavine)\b/.test(lower)) {
+    return {
+      suggested_title: params.title,
+      suggested_archetype: "marketplace_directory",
+      suggested_brief: {
+        ...baseBrief,
+        delivery_mechanism:
+          "Free-to-user searchable hub and curated reference pages optimized for organic search and high-intent browsing.",
+        monetization_model:
+          "Display ads (Journey by Mediavine / Raptive RPMs) stacked with adjacent affiliate partnerships, keeping core content free to maximize traffic.",
+      },
+      suggested_goals: {
+        ...baseGoals,
+        payback_horizon: "compounding_seo",
+        target_billing_models: ["ads_affiliate_listings"],
+        sales_willingness_overrides: {
+          ...(baseGoals.sales_willingness_overrides ?? {}),
+          passive_affiliate_ads: true,
+        },
+        custom_goal_statement:
+          "Build compounding organic traffic monetized passively via display ads and adjacent affiliates.",
+      },
+      reason:
+        intent ||
+        "Evidence favors an ad + affiliate traffic play over direct product checkout.",
+      rationale:
+        "Offline Demo Draft: Shifted archetype to Marketplace / Niche Directory, enabled Passive Affiliate & Display Ads, and adjusted Payback Horizon to Compounding Organic (6–12+ months).",
+    };
+  }
+
+  if (/\b(guide|pdf|workbook|cheat\s*sheet|toolkit|one[- ]time)\b/.test(lower)) {
+    return {
+      suggested_title: params.title,
+      suggested_archetype:
+        params.businessArchetype === "marketplace_directory"
+          ? "marketplace_directory"
+          : "info_community",
+      suggested_brief: {
+        ...baseBrief,
+        monetization_model:
+          "One-time $19–$39 insider digital guide / practical toolkit sold via self-serve checkout to high-intent visitors.",
+      },
+      suggested_goals: {
+        ...baseGoals,
+        payback_horizon: "fast_cash",
+        target_billing_models: ["one_time_purchase"],
+        sales_willingness_overrides: {
+          ...(baseGoals.sales_willingness_overrides ?? {}),
+          inbound_self_serve: true,
+        },
+      },
+      reason:
+        intent || "Shifted monetization to a fast-cash digital guide / toolkit.",
+      rationale:
+        "Offline Demo Draft: Configured one-time purchase billing and fast-cash payback horizon for a low-friction digital guide.",
+    };
+  }
+
+  if (/\b(saas|subscription|recurring|monthly)\b/.test(lower)) {
+    return {
+      suggested_title: params.title,
+      suggested_archetype: "ai_saas",
+      suggested_brief: {
+        ...baseBrief,
+        monetization_model:
+          "Self-serve recurring SaaS subscription ($29–$99/mo) solving a repeating workflow problem.",
+      },
+      suggested_goals: {
+        ...baseGoals,
+        payback_horizon: "balanced",
+        target_billing_models: ["recurring_subscription"],
+        sales_willingness_overrides: {
+          ...(baseGoals.sales_willingness_overrides ?? {}),
+          inbound_self_serve: true,
+        },
+      },
+      reason: intent || "Shifted monetization to recurring SaaS subscription.",
+      rationale:
+        "Offline Demo Draft: Shifted archetype to AI / Software Product (SaaS) with recurring subscription billing.",
+    };
+  }
+
+  return {
+    suggested_title: params.title,
+    suggested_archetype: params.businessArchetype,
+    suggested_brief: {
+      ...baseBrief,
+      monetization_model: intent || baseBrief.monetization_model,
+    },
+    suggested_goals: baseGoals,
+    reason: intent || "Refined business model and concept goals.",
+    rationale:
+      "Offline Demo Draft: Applied your shift intent to Monetization Model while keeping monetization stance Open to Evidence.",
   };
 }

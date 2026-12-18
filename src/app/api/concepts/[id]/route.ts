@@ -3,15 +3,18 @@ import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import { concepts } from "@/db/schema";
 import {
+  applyConceptModelAdaptation,
   getConceptById,
   slugifyTitle,
   syncConceptScores,
 } from "@/lib/concepts";
 import { normalizeWeights } from "@/lib/scoring";
 import { isFounderDesignation } from "@/lib/designations";
+import { sanitizeConceptGoals } from "@/lib/model-adaptation";
 import type {
   BusinessArchetype,
   ConceptBrief,
+  ConceptGoals,
   ConceptStatus,
   FounderDesignation,
   ScorecardWeights,
@@ -56,65 +59,106 @@ export async function PATCH(
       businessArchetype?: BusinessArchetype;
       rawIntakeText?: string;
       brief?: ConceptBrief;
+      goals?: ConceptGoals | null;
       founderOverrideText?: string | null;
+      adaptationReason?: string;
+      affectedPillars?: number[];
+      clearStaleOverrides?: boolean;
       scorecardWeights?: Partial<ScorecardWeights>;
       founderVerdict?: VerdictValue | null;
       founderConvictionMemo?: string | null;
       shareEnabled?: boolean;
     };
 
-    const updates: Record<string, unknown> = {
-      updatedAt: Date.now(),
-    };
+    const hasModelFields =
+      body.businessArchetype !== undefined ||
+      body.brief !== undefined ||
+      body.goals !== undefined ||
+      body.founderOverrideText !== undefined;
 
-    if (typeof body.title === "string" && body.title.trim()) {
-      updates.title = body.title.trim();
-      updates.slug = slugifyTitle(body.title.trim());
-    }
-    if (body.status) updates.status = body.status;
-    if (body.founderDesignation !== undefined) {
-      if (
-        body.founderDesignation !== null &&
-        !isFounderDesignation(body.founderDesignation)
-      ) {
-        return NextResponse.json(
-          { error: "Invalid founderDesignation value." },
-          { status: 400 }
-        );
-      }
-      updates.founderDesignation = body.founderDesignation;
-    }
-    if (body.businessArchetype) updates.businessArchetype = body.businessArchetype;
-    if (typeof body.rawIntakeText === "string") {
-      updates.rawIntakeText = body.rawIntakeText;
-    }
-    if (body.brief) {
-      updates.conceptBriefJson = JSON.stringify(body.brief);
-    }
-    if (body.founderOverrideText !== undefined) {
-      updates.founderOverrideText = body.founderOverrideText;
-    }
-    if (body.scorecardWeights) {
-      updates.scorecardWeightsJson = JSON.stringify(
-        normalizeWeights(body.scorecardWeights)
+    if (
+      body.founderDesignation !== undefined &&
+      body.founderDesignation !== null &&
+      !isFounderDesignation(body.founderDesignation)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid founderDesignation value." },
+        { status: 400 }
       );
-    }
-    if (body.founderVerdict !== undefined) {
-      updates.founderVerdict = body.founderVerdict;
-      if (body.founderVerdict === "GO") updates.status = "go";
-      else if (body.founderVerdict === "PIVOT") updates.status = "pivot";
-      else if (body.founderVerdict === "NO-GO") updates.status = "no_go";
-    }
-    if (body.founderConvictionMemo !== undefined) {
-      updates.founderConvictionMemo = body.founderConvictionMemo;
-    }
-    if (typeof body.shareEnabled === "boolean") {
-      updates.shareEnabled = body.shareEnabled;
     }
 
     const db = await ensureDbReady();
-    await db.update(concepts).set(updates).where(eq(concepts.id, id));
-    await syncConceptScores(id);
+
+    if (hasModelFields) {
+      await applyConceptModelAdaptation({
+        conceptId: id,
+        title: typeof body.title === "string" ? body.title : undefined,
+        status: body.status,
+        founderDesignation: body.founderDesignation,
+        businessArchetype: body.businessArchetype,
+        rawIntakeText: body.rawIntakeText,
+        brief: body.brief,
+        goals:
+          body.goals !== undefined ? sanitizeConceptGoals(body.goals) : undefined,
+        founderOverrideText: body.founderOverrideText,
+        reason: body.adaptationReason,
+        affectedPillarsOverride: Array.isArray(body.affectedPillars)
+          ? body.affectedPillars
+          : undefined,
+        clearStaleOverrides: body.clearStaleOverrides,
+      });
+    }
+
+    const secondaryUpdates: Record<string, unknown> = {
+      updatedAt: Date.now(),
+    };
+    let hasSecondary = false;
+
+    if (!hasModelFields) {
+      if (typeof body.title === "string" && body.title.trim()) {
+        secondaryUpdates.title = body.title.trim();
+        secondaryUpdates.slug = slugifyTitle(body.title.trim());
+        hasSecondary = true;
+      }
+      if (body.status) {
+        secondaryUpdates.status = body.status;
+        hasSecondary = true;
+      }
+      if (body.founderDesignation !== undefined) {
+        secondaryUpdates.founderDesignation = body.founderDesignation;
+        hasSecondary = true;
+      }
+      if (typeof body.rawIntakeText === "string") {
+        secondaryUpdates.rawIntakeText = body.rawIntakeText;
+        hasSecondary = true;
+      }
+    }
+    if (body.scorecardWeights) {
+      secondaryUpdates.scorecardWeightsJson = JSON.stringify(
+        normalizeWeights(body.scorecardWeights)
+      );
+      hasSecondary = true;
+    }
+    if (body.founderVerdict !== undefined) {
+      secondaryUpdates.founderVerdict = body.founderVerdict;
+      if (body.founderVerdict === "GO") secondaryUpdates.status = "go";
+      else if (body.founderVerdict === "PIVOT") secondaryUpdates.status = "pivot";
+      else if (body.founderVerdict === "NO-GO") secondaryUpdates.status = "no_go";
+      hasSecondary = true;
+    }
+    if (body.founderConvictionMemo !== undefined) {
+      secondaryUpdates.founderConvictionMemo = body.founderConvictionMemo;
+      hasSecondary = true;
+    }
+    if (typeof body.shareEnabled === "boolean") {
+      secondaryUpdates.shareEnabled = body.shareEnabled;
+      hasSecondary = true;
+    }
+
+    if (hasSecondary) {
+      await db.update(concepts).set(secondaryUpdates).where(eq(concepts.id, id));
+      await syncConceptScores(id);
+    }
 
     const updated = await getConceptById(id);
     return NextResponse.json({ concept: updated });

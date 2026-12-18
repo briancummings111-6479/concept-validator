@@ -659,7 +659,14 @@ export function PortfolioClient({
                         <GitBranch className="h-3 w-3" />
                         {concept.forkReason === "wedge_split"
                           ? "Split Focus"
-                          : "Pivot v2"}
+                          : concept.forkReason === "model_pivot"
+                            ? "Model Pivot"
+                            : "Pivot v2"}
+                      </span>
+                    )}
+                    {concept.modelRevision > 1 && (
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                        Rev {concept.modelRevision}
                       </span>
                     )}
                   </div>

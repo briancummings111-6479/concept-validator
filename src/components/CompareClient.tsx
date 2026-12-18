@@ -5,6 +5,7 @@ import { ArrowLeft, ExternalLink, Scale } from "lucide-react";
 import { useDevice } from "@/components/DeviceProvider";
 import type { HydratedConcept } from "@/lib/concepts";
 import { getDesignationMeta } from "@/lib/designations";
+import { formatConceptGoalsForDisplay } from "@/lib/model-adaptation";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type { VerdictValue } from "@/lib/types";
 
@@ -78,6 +79,16 @@ export function CompareClient({ items }: CompareClientProps) {
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                       {ARCHETYPE_LABELS[c.businessArchetype]}
                     </span>
+                    {c.forkReason === "model_pivot" && (
+                      <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-900">
+                        Model Pivot
+                      </span>
+                    )}
+                    {c.modelRevision > 1 && (
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                        Rev {c.modelRevision}
+                      </span>
+                    )}
                     {c.founderVerdict && (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${verdictBadge(
@@ -257,6 +268,12 @@ export function CompareClient({ items }: CompareClientProps) {
                     </p>
                     <p className="text-slate-700">
                       <span className="font-semibold text-slate-500">
+                        Monetization &amp; Goals:
+                      </span>{" "}
+                      {c.brief?.monetization_model || "—"}
+                    </p>
+                    <p className="text-slate-700">
+                      <span className="font-semibold text-slate-500">
                         Standout Advantage:
                       </span>{" "}
                       {p4?.synthesis?.headline || "Not run yet"}
@@ -299,6 +316,16 @@ export function CompareClient({ items }: CompareClientProps) {
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                         {ARCHETYPE_LABELS[c.businessArchetype]}
                       </span>
+                      {c.forkReason === "model_pivot" && (
+                        <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-900">
+                          Model Pivot
+                        </span>
+                      )}
+                      {c.modelRevision > 1 && (
+                        <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-900">
+                          Rev {c.modelRevision}
+                        </span>
+                      )}
                       {(() => {
                         const meta = getDesignationMeta(c.founderDesignation);
                         if (!meta) return null;
@@ -442,6 +469,39 @@ export function CompareClient({ items }: CompareClientProps) {
                     )}
                   </td>
                 ))}
+              </tr>
+
+              <tr>
+                <td className="bg-slate-50/50 px-4 py-3 font-semibold text-slate-700">
+                  Monetization Model &amp; Goals
+                </td>
+                {items.map((c) => {
+                  const goalItems = formatConceptGoalsForDisplay(c.goals);
+                  return (
+                    <td
+                      key={c.id}
+                      className="border-l border-slate-200 px-4 py-3 align-top text-slate-700"
+                    >
+                      <div>
+                        {c.brief?.monetization_model || (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </div>
+                      {goalItems.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {goalItems.slice(0, 3).map((g) => (
+                            <span
+                              key={g.label}
+                              className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-900"
+                            >
+                              {g.value}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
 
               {[1, 2, 3, 4, 5, 6].map((num) => (

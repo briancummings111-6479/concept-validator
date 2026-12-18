@@ -52,6 +52,7 @@ export async function PATCH(
         source_url?: string;
       };
       removeEvidenceId?: string;
+      acknowledgeStale?: boolean;
     };
 
     const updates: Record<string, unknown> = {
@@ -59,6 +60,10 @@ export async function PATCH(
     };
 
     if (body.status) updates.status = body.status;
+    if (body.acknowledgeStale === true) {
+      updates.evaluatedModelRevision = concept.modelRevision;
+      updates.staleReason = null;
+    }
     if (body.founderContextInput !== undefined) {
       updates.founderContextInput = body.founderContextInput;
     }

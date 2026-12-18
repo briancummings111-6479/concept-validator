@@ -1,8 +1,10 @@
 import type {
   ComputedScorecard,
   ConceptBrief,
+  ConceptGoals,
   DataGapItem,
   EvidenceItem,
+  ModelPivotEntry,
   MonetizationPlayMode,
   Pillar7Synthesis,
   PillarSynthesis,
@@ -10,6 +12,7 @@ import type {
 } from "@/lib/types";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import { getDesignationMeta } from "@/lib/designations";
+import { formatConceptGoalsForDisplay } from "@/lib/model-adaptation";
 import type { BusinessArchetype, FounderDesignation } from "@/lib/types";
 
 const PLAY_MODE_LABELS: Record<MonetizationPlayMode, string> = {
@@ -27,6 +30,9 @@ export interface MemoConceptData {
   founderDesignation?: FounderDesignation | null;
   businessArchetype: BusinessArchetype;
   brief: ConceptBrief | null;
+  goals?: ConceptGoals | null;
+  modelRevision?: number;
+  pivotHistory?: ModelPivotEntry[];
   founderOverrideText: string | null;
   founderVerdict: string | null;
   founderConvictionMemo: string | null;
@@ -45,6 +51,8 @@ export interface MemoConceptData {
     evidence: EvidenceItem[];
     redFlags: RedFlagItem[];
     dataGaps: DataGapItem[];
+    isStale?: boolean;
+    staleReason?: string | null;
   }[];
 }
 
@@ -55,7 +63,11 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
   lines.push(`# Investment Validation Memo: ${data.title}`);
   lines.push("");
   lines.push(
-    `**Archetype:** ${ARCHETYPE_LABELS[data.businessArchetype] || data.businessArchetype}  `
+    `**Archetype:** ${ARCHETYPE_LABELS[data.businessArchetype] || data.businessArchetype}${
+      data.modelRevision && data.modelRevision > 1
+        ? ` (Rev ${data.modelRevision})`
+        : ""
+    }  `
   );
   lines.push(`**Last Updated:** ${dateStr}  `);
   lines.push(
@@ -89,7 +101,32 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
   } else {
     lines.push("_Concept Brief not yet completed._");
   }
+  const goalItems = formatConceptGoalsForDisplay(data.goals);
+  if (goalItems.length > 0) {
+    lines.push("");
+    lines.push("### Concept Goals & Flexibility Overrides");
+    for (const item of goalItems) {
+      lines.push(`- **${item.label}:** ${item.value}`);
+    }
+  }
   lines.push("");
+
+  if (data.pivotHistory && data.pivotHistory.length > 0) {
+    lines.push("## Business Model Evolution (Pivot History)");
+    for (const entry of data.pivotHistory) {
+      const entryDate = new Date(entry.created_at).toISOString().slice(0, 10);
+      lines.push(
+        `- **Rev ${entry.revision} (${entryDate}${
+          entry.trigger_pillar ? ` · Trigger: Pillar ${entry.trigger_pillar}` : ""
+        }):** ${entry.reason} — *${entry.changes_summary}*${
+          entry.affected_pillars.length > 0
+            ? ` (Impacted: ${entry.affected_pillars.map((n) => `P${n}`).join(", ")})`
+            : ""
+        }`
+      );
+    }
+    lines.push("");
+  }
 
   lines.push("## Weighted Scorecard Summary");
   lines.push(
@@ -106,7 +143,7 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
             ? `${row.mitigated_flags} Mitigated`
             : "None";
     lines.push(
-      `| P${row.pillar_number}: ${row.title} | ${row.weight}% | ${row.ai_score ?? "—"} | ${row.founder_score_override ?? "—"} | **${row.effective_score ?? "—"}** | ${flagsLabel} |`
+      `| P${row.pillar_number}: ${row.title}${row.is_stale ? " *(Prior Model)*" : ""} | ${row.weight}% | ${row.ai_score ?? "—"} | ${row.founder_score_override ?? "—"} | **${row.effective_score ?? "—"}** | ${flagsLabel} |`
     );
   }
   lines.push("");
@@ -122,7 +159,11 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
               : ""
           }`
         : "Final Synthesis";
-    lines.push(`*${scoreLine}${p.founderConviction ? ` · Founder Pulse: ${p.founderConviction}` : ""}*`);
+    lines.push(
+      `*${scoreLine}${p.founderConviction ? ` · Founder Pulse: ${p.founderConviction}` : ""}${
+        p.isStale ? ` · Evaluated under prior model` : ""
+      }*`
+    );
     lines.push("");
 
     if (p.founderContextInput) {
@@ -159,16 +200,29 @@ export function renderMemoMarkdown(data: MemoConceptData): string {
               typeof q.low_dr_count === "number"
                 ? ` · Low-DR ≤25: ${q.low_dr_count}`
                 : "";
+            const strongLowDrPart =
+              typeof q.strong_low_dr_count === "number"
+                ? ` · DR ≤15 Top 5: ${q.strong_low_dr_count}`
+                : "";
+            const listDirPart =
+              typeof q.list_directory_count === "number"
+                ? ` · Dir/List: ${q.list_directory_count}/10`
+                : "";
             lines.push(
               `- **Query "${q.query}":** ${q.paid_ad_count} Paid Ads · AI Overview: ${
                 q.has_ai_overview ? "Yes" : "No"
-              }${mapsPart}${lowDrPart} · ${q.forum_count} Page 1 Forums · Mix: ${q.dominant_result_type}`
+              }${mapsPart}${lowDrPart}${strongLowDrPart}${listDirPart} · ${q.forum_count} Page 1 Forums · Mix: ${q.dominant_result_type}`
             );
           }
         }
         if (snap.discovered_buyer_terms?.length) {
           lines.push(
             `- **Discovered Buyer Terms:** ${snap.discovered_buyer_terms.join(", ")}`
+          );
+        }
+        if (snap.non_aggregator_advertisers?.length) {
+          lines.push(
+            `- **Direct Google Ads Prospects:** ${snap.non_aggregator_advertisers.join(", ")}`
           );
         }
         lines.push("");

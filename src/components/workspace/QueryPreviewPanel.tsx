@@ -23,9 +23,12 @@ interface QueryPreviewPanelProps {
   initialContext: string;
   initialPlan: PillarQueryPlan | null;
   hasSynthesis: boolean;
+  hasEvidence?: boolean;
+  isStale?: boolean;
   offlineDemoMode: boolean;
   queuedBuyerTerm?: { term: string; nonce: number } | null;
   onSaveContext: (ctx: string) => Promise<void>;
+  onReevaluateExisting?: () => Promise<void>;
   onRunComplete: (payload: {
     concept: unknown;
     actualDataForSeoCost: number;
@@ -51,9 +54,12 @@ export function QueryPreviewPanel({
   initialContext,
   initialPlan,
   hasSynthesis,
+  hasEvidence = false,
+  isStale = false,
   offlineDemoMode,
   queuedBuyerTerm,
   onSaveContext,
+  onReevaluateExisting,
   onRunComplete,
   onError,
 }: QueryPreviewPanelProps) {
@@ -442,12 +448,21 @@ export function QueryPreviewPanel({
               )}
             </div>
           ) : (
-            <p className="mt-2 text-xs text-slate-500">
-              Click <strong>Preview Queries &amp; Cost</strong> to inspect and
-              tweak the exact Reddit &amp; Google Search queries first, or click{" "}
-              <strong>Run Pillar {def.number}</strong> to plan &amp; execute in
-              one step.
-            </p>
+            <div className="mt-2 space-y-1.5 text-xs text-slate-500">
+              {isStale && (
+                <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-900">
+                  Saved queries were cleared because the business model or goals changed. Click{" "}
+                  <strong>Preview Queries &amp; Cost</strong> or{" "}
+                  <strong>Re-Run Pillar {def.number}</strong> to generate fresh queries for the updated model.
+                </p>
+              )}
+              <p>
+                Click <strong>Preview Queries &amp; Cost</strong> to inspect and
+                tweak the exact Reddit &amp; Google Search queries first, or click{" "}
+                <strong>Run Pillar {def.number}</strong> to plan &amp; execute in
+                one step.
+              </p>
+            </div>
           )}
         </div>
       )}
@@ -473,29 +488,41 @@ export function QueryPreviewPanel({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={handleRunPillar}
-          disabled={running || planning}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
-        >
-          {running ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Running Pillar {def.number}...
-            </>
-          ) : hasSynthesis ? (
-            <>
-              <RefreshCw className="h-4 w-4" />
-              Re-Run Pillar {def.number}
-            </>
-          ) : (
-            <>
-              <Play className="h-4 w-4" />
-              Run Pillar {def.number}
-            </>
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {hasEvidence && hasSynthesis && def.usesExternalResearch && onReevaluateExisting && (
+            <button
+              type="button"
+              disabled={running || planning}
+              onClick={onReevaluateExisting}
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+            >
+              Re-Score Existing Evidence ($0)
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={handleRunPillar}
+            disabled={running || planning}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:w-auto"
+          >
+            {running ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Running Pillar {def.number}...
+              </>
+            ) : hasSynthesis ? (
+              <>
+                <RefreshCw className="h-4 w-4" />
+                Re-Run Pillar {def.number}
+              </>
+            ) : (
+              <>
+                <Play className="h-4 w-4" />
+                Run Pillar {def.number}
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

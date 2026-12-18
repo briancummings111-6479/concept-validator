@@ -7,16 +7,20 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   Send,
   Sparkles,
 } from "lucide-react";
+import { ConceptGoalsEditor } from "@/components/ConceptGoalsEditor";
 import { DirectoryPlaysImporter } from "@/components/DirectoryPlaysImporter";
 import type { DirectoryPlaysConceptDraft } from "@/lib/directoryplays-parser";
 import { ARCHETYPE_LABELS } from "@/lib/pillars/definitions";
 import type {
   BusinessArchetype,
   ConceptBrief,
+  ConceptGoals,
   FounderProfileStore,
 } from "@/lib/types";
 
@@ -54,6 +58,10 @@ export function IntakeClient({
 
   const [rawNotes, setRawNotes] = useState(initialPrefill?.rawNotes ?? "");
   const [founderOverride, setFounderOverride] = useState("");
+  const [goals, setGoals] = useState<ConceptGoals | null>({
+    monetization_flexibility: "open_to_evidence",
+  });
+  const [showGoals, setShowGoals] = useState(false);
   const [title, setTitle] = useState(initialPrefill?.title ?? "");
   const [archetype, setArchetype] = useState<BusinessArchetype>(
     initialPrefill?.archetype ?? "other"
@@ -186,6 +194,7 @@ export function IntakeClient({
             ...brief,
             founder_profile_id: selectedProfileId,
           },
+          goals,
           founderOverrideText: founderOverride.trim() || null,
         }),
       });
@@ -510,6 +519,34 @@ export function IntakeClient({
                   }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
+              </div>
+
+              {/* Collapsible Concept Goals & Monetization Flexibility */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70">
+                <button
+                  type="button"
+                  onClick={() => setShowGoals((v) => !v)}
+                  className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100/70"
+                >
+                  <span>
+                    Concept Goals &amp; Monetization Flexibility (Optional — default: Open to Evidence)
+                  </span>
+                  {showGoals ? (
+                    <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+                  )}
+                </button>
+                {showGoals && (
+                  <div className="border-t border-slate-200 p-4">
+                    <ConceptGoalsEditor
+                      value={goals}
+                      onChange={setGoals}
+                      inheritedProfile={selectedProfile}
+                      compact
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">

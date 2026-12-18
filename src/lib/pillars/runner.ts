@@ -15,6 +15,7 @@ import {
 } from "@/lib/clients/dataforseo";
 import {
   getOfflineIntakeResult,
+  getOfflineModelAdaptationDraft,
   getOfflinePillarResult,
   getOfflineQueryPlan,
 } from "@/lib/clients/fixtures";
@@ -41,9 +42,17 @@ import {
   formatCarryForwardForPrompt,
   formatEvidenceBundleForPrompt,
   formatPillarStateForChallenger,
+  formatPivotHistoryForPrompt,
   humanizePillarReferences,
   sanitizeBriefForPrompt,
 } from "@/lib/pillars/references";
+import {
+  VALID_BUSINESS_ARCHETYPES,
+  diffConceptModel,
+  getEffectiveMonetizationFlexibility,
+  resolveEffectiveFounderProfile,
+  sanitizeConceptGoals,
+} from "@/lib/model-adaptation";
 import {
   getFileSearchConfig,
   getFounderProfileById,
@@ -54,6 +63,7 @@ import { formatDiscoveryPreferencesForPrompt } from "@/lib/discovery-options";
 import type {
   BusinessArchetype,
   ConceptBrief,
+  ConceptGoals,
   DataGapItem,
   EvidenceItem,
   FounderProfile,
@@ -61,6 +71,7 @@ import type {
   MarketServiceSnapshot,
   MonetizationChannelAssessment,
   MonetizationChannelKey,
+  MonetizationFlexibility,
   MonetizationLikelihoodLevel,
   MonetizationLikelihoodSnapshot,
   MonetizationPlayMode,
@@ -72,9 +83,12 @@ import type {
 
 function formatFounderContext(
   profile: FounderProfile,
-  conceptOverride: string | null
+  conceptOverride: string | null,
+  goals?: ConceptGoals | null
 ): string {
-  const sales = profile.sales_willingness;
+  const { effectiveProfile, overrideNotes, flexibility } =
+    resolveEffectiveFounderProfile(profile, goals);
+  const sales = effectiveProfile.sales_willingness;
   const enabledChannels = [
     sales.passive_affiliate_ads && "Passive Affiliate / Display Ads",
     sales.inbound_self_serve && "Inbound Self-Serve Checkout",
@@ -91,19 +105,27 @@ function formatFounderContext(
     !sales.high_touch_enterprise && "High-Touch Enterprise Sales",
   ].filter(Boolean);
 
-  const discoverySummary = profile.discovery_preferences
-    ? formatDiscoveryPreferencesForPrompt(profile.discovery_preferences)
+  const discoverySummary = effectiveProfile.discovery_preferences
+    ? formatDiscoveryPreferencesForPrompt(effectiveProfile.discovery_preferences)
     : "";
 
   return [
-    `Founder Skills: ${profile.skills_summary}`,
-    `Domain Networks: ${profile.domain_networks || "None specified"}`,
-    `Time Budget: ${profile.time_budget_hours_wk} hrs/week | Capital Budget: $${profile.capital_budget_usd}`,
+    `Founder Skills: ${effectiveProfile.skills_summary}`,
+    `Domain Networks: ${effectiveProfile.domain_networks || "None specified"}`,
+    `Time Budget: ${effectiveProfile.time_budget_hours_wk} hrs/week | Capital Budget: $${effectiveProfile.capital_budget_usd}`,
     `Sales Willingness (ENABLED): ${enabledChannels.join(", ") || "None"}`,
     `Sales Willingness (DISABLED — AVOID): ${disabledChannels.join(", ") || "None"}`,
-    `Hard Constraints: ${profile.hard_constraints || "None"}`,
+    `Hard Constraints: ${effectiveProfile.hard_constraints || "None"}`,
+    `Monetization Flexibility Mode: ${
+      flexibility === "committed"
+        ? "COMMITTED (Evaluate the stated monetization model strictly as locked)"
+        : "OPEN TO EVIDENCE (Evaluate the stated model AND proactively flag/recommend stronger alternative revenue models if evidence favors a shift)"
+    }`,
+    overrideNotes.length > 0
+      ? `CONCEPT-SPECIFIC GOAL & PREFERENCE OVERRIDES (THESE SUPERSEDE GLOBAL PROFILE DEFAULTS):\n- ${overrideNotes.join("\n- ")}`
+      : "",
     discoverySummary
-      ? `Founder Discovery & Operating Preferences:\n${discoverySummary}`
+      ? `Effective Discovery & Operating Preferences:\n${discoverySummary}`
       : "",
     conceptOverride ? `Per-Concept Founder Override: ${conceptOverride}` : "",
   ]
@@ -216,6 +238,81 @@ function extractPillar3CustomerLanguage(concept: HydratedConcept): {
   };
 }
 
+function extractPillar4DirectorySignals(concept: HydratedConcept): string {
+  const p4 = concept.pillars.find((p) => p.pillarNumber === 4);
+  if (!p4) return "";
+
+  const advertiserSet = new Map<string, string>();
+  const snap = p4.synthesis?.market_service_snapshot;
+  for (const ad of snap?.non_aggregator_advertisers ?? []) {
+    const trimmed = ad.trim();
+    if (trimmed && !advertiserSet.has(trimmed.toLowerCase())) {
+      advertiserSet.set(trimmed.toLowerCase(), trimmed);
+    }
+  }
+
+  const querySignals: string[] = [];
+  for (const q of snap?.queries_tested ?? []) {
+    const parts: string[] = [];
+    if (typeof q.strong_low_dr_count === "number") {
+      parts.push(`DR<=15 Top5=${q.strong_low_dr_count}`);
+    }
+    if (typeof q.low_dr_count === "number") {
+      parts.push(`DR<=25=${q.low_dr_count}`);
+    }
+    if (typeof q.list_directory_count === "number") {
+      parts.push(`Dir/List=${q.list_directory_count}/10`);
+    }
+    if (parts.length > 0) {
+      querySignals.push(`"${q.query}" (${parts.join(", ")})`);
+    }
+  }
+
+  for (const ev of p4.evidence) {
+    if (ev.source_type !== "dataforseo_serp") continue;
+    const rawAds = ev.metadata?.non_aggregator_advertisers;
+    if (typeof rawAds === "string" && rawAds.trim()) {
+      for (const part of rawAds.split(",")) {
+        const trimmed = part.trim();
+        if (trimmed && !advertiserSet.has(trimmed.toLowerCase())) {
+          advertiserSet.set(trimmed.toLowerCase(), trimmed);
+        }
+      }
+    }
+    if (querySignals.length < 3 && ev.metadata?.signal_kind === "serp_snapshot") {
+      const qName = typeof ev.metadata.query === "string" ? ev.metadata.query : "";
+      const parts: string[] = [];
+      if (typeof ev.metadata.strong_low_dr_count === "number") {
+        parts.push(`DR<=15 Top5=${ev.metadata.strong_low_dr_count}`);
+      }
+      if (typeof ev.metadata.mom_and_pop_count === "number") {
+        parts.push(`DR<=25=${ev.metadata.mom_and_pop_count}`);
+      }
+      if (typeof ev.metadata.list_directory_count === "number") {
+        parts.push(`Dir/List=${ev.metadata.list_directory_count}/10`);
+      }
+      if (qName && parts.length > 0) {
+        querySignals.push(`"${qName}" (${parts.join(", ")})`);
+      }
+    }
+  }
+
+  const lines: string[] = [];
+  if (advertiserSet.size > 0) {
+    lines.push(
+      `Direct Non-Aggregator Google Ads Buyers from Pillar 4 (Sponsor / Featured-Listing Prospects): ${Array.from(
+        advertiserSet.values()
+      )
+        .slice(0, 8)
+        .join(", ")}`
+    );
+  }
+  if (querySignals.length > 0) {
+    lines.push(`Pillar 4 Directory SERP Proof: ${querySignals.slice(0, 3).join(" | ")}`);
+  }
+  return lines.join("\n");
+}
+
 function buildRedditFallbackGroundingAngles(
   plan: PillarQueryPlan,
   concept: HydratedConcept
@@ -320,6 +417,8 @@ function normalizeMarketServiceSnapshot(
     has_ai_overview: l.metrics.hasAiOverview,
     has_local_pack: l.metrics.hasLocalPack,
     low_dr_count: l.metrics.momAndPopCount,
+    strong_low_dr_count: l.metrics.strongLowDrCount,
+    list_directory_count: l.metrics.listDirectoryResultCount,
     forum_count: l.metrics.forumResultCount,
     dominant_result_type:
       l.metrics.forumResultCount >= 2
@@ -371,6 +470,18 @@ function normalizeMarketServiceSnapshot(
               : typeof q.low_dr_count === "number"
                 ? q.low_dr_count
                 : undefined,
+            strong_low_dr_count:
+              matched && typeof matched.metrics.strongLowDrCount === "number"
+                ? matched.metrics.strongLowDrCount
+                : typeof q.strong_low_dr_count === "number"
+                  ? q.strong_low_dr_count
+                  : undefined,
+            list_directory_count:
+              matched && typeof matched.metrics.listDirectoryResultCount === "number"
+                ? matched.metrics.listDirectoryResultCount
+                : typeof q.list_directory_count === "number"
+                  ? q.list_directory_count
+                  : undefined,
             forum_count: matched
               ? matched.metrics.forumResultCount
               : Number(q.forum_count ?? 0),
@@ -390,6 +501,24 @@ function normalizeMarketServiceSnapshot(
       ...discoveredFromSerps,
     ])
   ).slice(0, 8);
+
+  const advertiserMap = new Map<string, string>();
+  for (const candidate of [
+    ...landscapes.flatMap((l) => l.metrics.nonAggregatorPaidAdvertisers ?? []),
+    ...(Array.isArray(raw?.non_aggregator_advertisers)
+      ? raw.non_aggregator_advertisers.filter(
+          (t): t is string => typeof t === "string" && Boolean(t.trim())
+        )
+      : []),
+  ]) {
+    const clean = candidate.trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!advertiserMap.has(key)) {
+      advertiserMap.set(key, clean);
+    }
+  }
+  const nonAggregatorAdvertisers = Array.from(advertiserMap.values()).slice(0, 8);
 
   return {
     service_balance: serviceBalance,
@@ -411,6 +540,9 @@ function normalizeMarketServiceSnapshot(
         : "No Google AI Overview appeared on the tested queries."),
     queries_tested: queriesTested,
     discovered_buyer_terms: discoveredBuyerTerms,
+    ...(nonAggregatorAdvertisers.length > 0
+      ? { non_aggregator_advertisers: nonAggregatorAdvertisers }
+      : {}),
   };
 }
 
@@ -493,6 +625,11 @@ export function normalizeMonetizationLikelihoodSnapshot(
         })
     : [];
 
+  const suggestedArchetype =
+    raw.suggested_archetype && VALID_BUSINESS_ARCHETYPES.has(raw.suggested_archetype)
+      ? raw.suggested_archetype
+      : undefined;
+
   return {
     overall_likelihood: overallLevel,
     overall_label:
@@ -506,6 +643,14 @@ export function normalizeMonetizationLikelihoodSnapshot(
       raw.summary?.trim() ||
       "Review channel-by-channel traffic, payout, and willingness-to-pay evidence below.",
     channels,
+    ...(typeof raw.recommends_model_shift === "boolean"
+      ? { recommends_model_shift: raw.recommends_model_shift }
+      : {}),
+    ...(suggestedArchetype ? { suggested_archetype: suggestedArchetype } : {}),
+    ...(typeof raw.suggested_monetization_text === "string" &&
+    raw.suggested_monetization_text.trim()
+      ? { suggested_monetization_text: raw.suggested_monetization_text.trim() }
+      : {}),
   };
 }
 
@@ -542,6 +687,16 @@ export async function planPillarQueries(params: {
       : { summaryText: "", hasCustomerVoice: false };
   let plan: PillarQueryPlan;
 
+  const flexibility = getEffectiveMonetizationFlexibility(params.concept.goals);
+  const billingModels = params.concept.goals?.target_billing_models ?? [];
+  const shouldProbeAltMonetization =
+    params.pillarNumber === 5 &&
+    (flexibility === "open_to_evidence" ||
+      params.concept.businessArchetype === "marketplace_directory" ||
+      params.concept.businessArchetype === "info_community" ||
+      billingModels.includes("ads_affiliate_listings") ||
+      billingModels.includes("one_time_purchase"));
+
   if (offline) {
     plan = getOfflineQueryPlan(params.pillarNumber, brief);
     if (params.pillarNumber === 4) {
@@ -549,7 +704,7 @@ export async function planPillarQueries(params: {
     }
   } else {
     const systemInstruction = `You are a research query planner for Pillar ${params.pillarNumber}: ${def.title}.
-Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargon or pitch-deck buzzwords) based on the Concept Brief, Founder Context, and any prior customer language provided.
+Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargon or pitch-deck buzzwords) based on the Concept Brief, Concept Goals & Flexibility, Founder Context, and any prior customer language provided.
 - If Pillar 3 (Real Customer Pain / Reddit Research): return 2–3 real, active subreddits (without 'r/' prefix, ordered most relevant first) and 2–3 concise 1–2 word core search terms buyers actually use in Reddit posts (e.g., "cdl school", "cdl training", "tuition contract" — NEVER 4+ word sentences or founder jargon, because Reddit archive search requires every word to match).
 - If Pillar 4 (Competition & Standout Advantage):
   * Return EXACTLY 3 distinct buyer-authentic Google searches in "serp_queries" in this exact order:
@@ -559,10 +714,10 @@ Generate tight, high-signal, buyer-authentic search queries (NEVER founder jargo
   * Return 3–5 matching buyer phrases in "keyword_seeds" (including the 3 serp_queries or concise commercial variants) to verify actual monthly search volume and Cost Per Click (CPC).
   * Return 2–4 likely existing competitor names in "competitor_names".
   * Return 2 focused "web_grounding_angles": (1) what tools or DIY workarounds Google AI Overviews and AI assistants currently recommend for this problem, and (2) verbatim 1-star and 2-star competitor complaints on G2, Capterra, Trustpilot, or Reddit.
-- If Pillar 5 AND archetype is Marketplace / Niche Directory (or monetization relies on ads, affiliates, digital guides, or lead generation):
+- If Pillar 5 AND (${shouldProbeAltMonetization ? "OPEN TO EVIDENCE / ALTERNATIVE MONETIZATION CHECK ACTIVE" : "archetype is Marketplace / Niche Directory"}):
   * Return 3–5 commercial/lookup keyword_seeds to gauge monthly US traffic volume and CPC (remember $0.00 CPC is normal for info/recreation directories and does not rule out ads, adjacent affiliates, or digital guides).
-  * Return 2–3 focused "web_grounding_angles": (1) real adjacent affiliate programs and commission rates plus existing $9–$39 paid digital guides/PDFs/toolkits in this niche, (2) display-ad RPM benchmarks and any sensitive-topic / YMYL ad-network restrictions (Journey by Mediavine, Mediavine, Raptive, AdSense), and (3) what local or vertical providers currently pay for leads or featured directory listings.
-- If Pillar 2, 5 (other archetypes), or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
+  * Return 2–3 focused "web_grounding_angles": (1) live pricing anchors for the stated model AND existing $9–$39 paid digital guides/PDFs/toolkits or SaaS competitors, (2) real adjacent affiliate programs and commission rates plus display-ad RPM benchmarks / any sensitive-topic ad restrictions (Journey by Mediavine, Mediavine, Raptive, AdSense), and (3) what local or vertical providers currently pay for leads or featured directory listings.
+- If Pillar 2, 5 (other committed archetypes), or 6: return 3–5 focused commercial keyword_seeds for DataForSEO search volume and ad cost (CPC) checks and 1–2 web_grounding_angles.
 Return ONLY valid JSON:
 {
   "subreddits": ["string"],
@@ -580,7 +735,14 @@ Return ONLY valid JSON:
       2
     )}\n\nARCHETYPE: ${
       ARCHETYPE_LABELS[params.concept.businessArchetype]
-    }\n\nFOUNDER PRE-RUN HYPOTHESIS / CONTEXT:\n${
+    }\n\nCONCEPT GOALS & FLEXIBILITY:\n${JSON.stringify(
+      {
+        monetization_flexibility: flexibility,
+        ...(params.concept.goals ?? {}),
+      },
+      null,
+      2
+    )}\n\nFOUNDER PRE-RUN HYPOTHESIS / CONTEXT:\n${
       params.founderContextInput?.trim() || "(None provided)"
     }${
       p3Voice.hasCustomerVoice
@@ -666,14 +828,19 @@ Return ONLY valid JSON:
 
 function getPillarSpecificPromptInstructions(
   pillarNumber: number,
-  archetype: BusinessArchetype
+  archetype: BusinessArchetype,
+  flexibility: MonetizationFlexibility = "open_to_evidence"
 ): string {
   switch (pillarNumber) {
     case 1:
       return `PILLAR 1 — FOUNDER-MARKET FIT:
-Evaluate personal alignment with the Concept Brief and Founder Profile:
+Evaluate personal alignment with the Concept Brief and EFFECTIVE Founder Profile (note: any concept-specific goal or sales-willingness overrides supersede global profile defaults!):
 1. Unfair Advantages (lived experience, domain expertise, network access, technical skills).
-2. Operational & Structural Skill Gaps (explicitly check for Sales-Willingness conflicts — e.g., if the concept requires cold outbound or enterprise sales while the founder profile disables them, emit a Red Flag!).
+2. Operational & Structural Skill Gaps (explicitly check for Sales-Willingness conflicts against the EFFECTIVE Sales Willingness settings — e.g., if the concept requires cold outbound or enterprise sales while disabled, emit a Red Flag!${
+        flexibility === "open_to_evidence"
+          ? " Because this concept is OPEN TO EVIDENCE, note clearly when switching monetization model or delivery channel resolves a fit gap rather than treating the initial monetization guess as rigid."
+          : ""
+      }).
 3. "Why Me, Why Now?" concise positioning summary.
 4. Focus & Scope Check: If the Concept Brief blends multiple distinct business models or customer targets (e.g., software tool vs. done-for-you agency vs. directory), set "wedge_split_detected": true and return 2–3 distinct "wedge_candidates" so the founder can pick one focus and send the others to Backlog.`;
 
@@ -707,7 +874,8 @@ Produce 4 crisp plain-English sections in "key_findings":
    Emit a Red Flag if the market is "over_served" without dramatic differentiation OR "ai_commoditized_or_low_demand".
 4. Your Standout Advantage — isolate ONE concrete area where this concept is 10x faster, cheaper, or easier for the under-served segment.${
         archetype === "marketplace_directory"
-          ? `\n   DIRECTORY-SPECIFIC MOAT CHECK ("SWEATY DATA"): Generic name/address/hours directories get crushed by Google Maps and AI Overviews. Explicitly define 5–7 concrete physical-world or domain-specific "sweaty data" filter attributes that Google Maps and generic directories miss, proving why visitors will click through and linger on your hub.`
+          ? `\n   DIRECTORY-SPECIFIC MOAT CHECK ("SWEATY DATA"): Generic name/address/hours directories get crushed by Google Maps and AI Overviews. Explicitly define 5–7 concrete physical-world or domain-specific "sweaty data" filter attributes that Google Maps and generic directories miss, proving why visitors will click through and linger on your hub.
+   DIRECTORY INTENT & SIDE-DOOR PROOF: Check whether >= 3/10 Page 1 results are list/directory pages (if Page 1 is dominated by articles, emit a warning that Google favors informational content over a directory). Distinguish strong side-door proof (DR <= 15 in Top 5, non-UGC) from older DR <= 25 incumbents, and note whether the broad term is giant-owned so entry must come via a side door (specialty, entity/brand, or sub-region pages).`
           : ""
       }`;
 
@@ -720,14 +888,28 @@ Produce 4 crisp plain-English sections in "key_findings":
      * "$0.00 CPC REALITY CHECK": Do NOT penalize $0.00 or low head-keyword CPC for Game 1 traffic, adjacent-affiliate, or digital-guide directories (e.g., battlefields, trails, hobby hubs). Low head-term CPC simply confirms monetization comes from RPM, adjacent purchases, or insider digital guides rather than B2B ad bids.
      * "CONDITIONAL SUB-10K VOLUME RULE": Do NOT blanket-ban sub-10k monthly search niches!
        - If the plan relies PRIMARILY on Display Ads (pure Game 1), sub-10k aggregate US monthly volume IS a Red Flag (typically caps under $200/mo and misses Journey by Mediavine's ~10k-session threshold) — though note DataForSEO can under-report fragmented long-tail city/county/site clusters.
-       - If the plan leads with a Digital Guide / Insider Cheat Sheet ($9–$39), Lead Gen / Featured Listings (Game 2), or High-AOV Adjacent Affiliates, evaluate on **revenue per 1,000 visitors** (e.g., 2,000–3,000 high-intent visitors at 1.5%–2.5% on a $19–$29 guide = $600–$1,800/mo) and treat sub-10k + low competition as a potential sweet spot!
+       - If the plan leads with a Digital Guide / Insider Cheat Sheet ($9–$39), Lead Gen / Featured Listings (Game 2), or High-AOV Adjacent Affiliates, evaluate on **revenue per 1,000 visitors** (e.g., 2,000–3,000 high-intent visitors at 1.5%–2.5% on a $19–$29 guide = $600–$1,800/mo) and treat sub-10k + low competition as a potential sweet spot!${
+         archetype === "marketplace_directory"
+           ? `\n     * "DIRECT ADVERTISER PROSPECTS": Highlight any non-aggregator Google Ads buyers surfaced in Pillar 4 as named Day-1 sponsor / featured-listing prospects (anchoring featured-slot pricing below their Google Ads CPC replacement cost).
+     * "LINK INVESTMENT BREAK-EVEN CHECK": If Pillar 4 shows high-authority incumbents (DR 50+) with scarce DR <= 15 top-5 proof, estimate realistic off-page link-building outlay (e.g., 10–15 quality DR 30+ links at ~$75–$150/link = $1,000–$2,000 over 6 months) and calculate how many featured listings, leads, or digital guides are needed just to break even on links.`
+           : ""
+       }
    - Classify "monetization_play" as one of: "game_1_traffic" (high-volume Ads + Adjacent Affiliates), "game_2_leadgen" (urgent local Lead Gen / Featured Listings), "digital_guide_led" (directory/content traffic funneling into a $9–$39 insider PDF guide or toolkit), "hybrid" (multi-stream stack), or "direct_product" (SaaS/agency/course).
    - If the archetype is "marketplace_directory" OR the concept brief mentions ads, affiliates, digital guides, or lead generation, evaluate ALL FOUR directory/content streams in "monetization_likelihood.channels":
      * "display_ads": Monthly US traffic required at realistic niche RPMs ($15–$40+ Tier-1 US RPM; Journey by Mediavine at ~10k sessions/mo vs. Mediavine/Raptive at 50k+) AND sensitive-topic/YMYL ad-network limits (grief, medical, euthanasia).
      * "affiliate": Adjacent purchases visitors make around the free listing (e.g., lodging/VRBO/Booking, Viator tours, genealogy subscriptions, memorial/end-of-life products, specialty gear), realistic commission rates, and conversion intent.
      * "digital_guide": "Product-Distribution Fit" $9–$39 pre-visit PDF guide, insider checklist, or curated data pack solving an acute decision bottleneck (high margin ~95%; viable even at 1,500–5,000 monthly visitors).
      * "lead_gen_listings": Local/vertical provider LTV and willingness to pay per lead ($25–$100+) or for featured placement ($49–$199/mo) without cold outbound sales.
-   - For non-directory archetypes (SaaS, agency, info, ops), evaluate "direct_checkout" plus any applicable secondary stream ("digital_guide", "affiliate", "lead_gen_listings", or "display_ads").
+   - For non-directory archetypes (SaaS, agency, info, ops), evaluate "direct_checkout" plus ${
+        flexibility === "open_to_evidence"
+          ? `the 2–3 strongest alternative streams ("display_ads", "affiliate", "digital_guide", "lead_gen_listings") so the founder can see objectively whether pivoting monetization beats the initial guess.`
+          : `any applicable secondary stream ("digital_guide", "affiliate", "lead_gen_listings", or "display_ads").`
+      }
+    - ${
+        flexibility === "open_to_evidence"
+          ? `MODEL-SHIFT RECOMMENDATION: If evidence shows an alternative monetization stream (e.g., display ads, adjacent affiliates, digital guide, lead-gen, or SaaS) clearly outperforms the Concept Brief's stated model, set "recommends_model_shift": true, set "suggested_archetype" to the best-fit archetype ("b2b_ops_mso" | "ai_saas" | "service_agency" | "marketplace_directory" | "info_community" | "other"), and write a crisp 1–2 sentence "suggested_monetization_text" ready to adopt. Otherwise set "recommends_model_shift": false.`
+          : `Evaluate strictly against the committed stated model; set "recommends_model_shift": false unless the stated model appears structurally unviable.`
+      }
    - Emit a Red Flag (warning or fatal) if the stated primary monetization model fails its math (e.g., display-ad-dependent plan with sub-10k traffic, ad-network sensitive-topic ban without a stronger non-ad lead model, or thin affiliate/provider payouts).
 3. Profit & Cost Breakdown (gross margin realism, payback against Customer Acquisition Cost (CAC), pricing traps).
 4. Build vs. Plug-In Approach (${ARCHETYPE_LABELS[archetype]}): ${ADAPTIVE_PILLAR5_GUIDANCE[archetype]}`;
@@ -742,7 +924,9 @@ Produce 4 crisp plain-English sections in "key_findings":
    - Evaluate Google Maps / Local Pack & AI Overview zero-click risk on head queries.
    - Recommend Static Pillar-Page hubs (/state/ or /city/ consolidating local listings for scroll depth, ad viewability, and ItemList/FAQPage JSON-LD schema) over thin 1-listing pages.
    - Assess Linkability honestly: do listed entities actually have websites so Automated Badging (BaaS / "Top Rated" embed badges) can earn passive backlinks, or are they unmanned public sites requiring Reddit/Facebook community launches instead?
-   - Keep maintenance 90%+ passive (automated local digest or digital-guide lead magnet instead of a high-labor weekly newsletter).`
+   - Keep maintenance 90%+ passive (automated local digest or digital-guide lead magnet instead of a high-labor weekly newsletter).
+   - Sibling Template Duplication & Expired Listings: Flag if state/city pages risk repeating identical listings (common on remote/national directories where sibling pages share 80%+ of listings/words — require unique local data or canonicalization) and note that expired/closed listings should 301-redirect to the parent category hub rather than returning 404.
+   - Non-Listing Tool / Link Magnet Wedge: Suggest 1–2 concrete non-listing pages (lookup tool, calculator, cost-by-state report, or comparison) that attract natural links or low-DR traffic and link internally to money pages.`
           : ""
       }`;
 
@@ -772,6 +956,9 @@ export async function runPillarEvaluation(params: {
   founderContextInput?: string | null;
   queryPlanOverride?: Partial<PillarQueryPlan>;
   forceRefresh?: boolean;
+  reuseExistingEvidence?: boolean;
+  regenerateQueries?: boolean;
+  clearPriorScoreOverride?: boolean;
 }) {
   const concept = await getConceptById(params.conceptId);
   if (!concept) throw new Error("Concept not found.");
@@ -802,33 +989,45 @@ export async function runPillarEvaluation(params: {
       ? params.founderContextInput
       : existingPillar.founderContextInput;
 
+  const isReuseMode =
+    Boolean(params.reuseExistingEvidence) && existingPillar.evidence.length > 0;
+
   // Preserve any founder manual field notes already logged on this pillar!
   const preservedFieldNotes = existingPillar.evidence.filter(
     (e) => e.source_type === "founder_field_note"
   );
 
   // Merge active query plan
-  const basePlan =
-    existingPillar.proposedQueries ||
-    (await planPillarQueries({
-      concept,
-      pillarNumber: params.pillarNumber,
-      founderContextInput: founderContext,
-      forceRefresh: params.forceRefresh,
-    }));
+  const basePlan = isReuseMode
+    ? existingPillar.executedQueries ??
+      existingPillar.proposedQueries ?? {
+        estimated_dataforseo_cost_usd: 0,
+        cached_calls_count: 0,
+        live_calls_count: 0,
+      }
+    : !params.regenerateQueries && existingPillar.proposedQueries
+      ? existingPillar.proposedQueries
+      : await planPillarQueries({
+          concept,
+          pillarNumber: params.pillarNumber,
+          founderContextInput: founderContext,
+          forceRefresh: params.forceRefresh,
+        });
 
   const activePlan: PillarQueryPlan = {
     ...basePlan,
     ...(params.queryPlanOverride ?? {}),
   };
 
-  // Step 1: Collect live/cached external research evidence
-  const collectedEvidence: EvidenceItem[] = [...preservedFieldNotes];
+  // Step 1: Collect live/cached external research evidence (skipped in reuseExistingEvidence mode)
+  const collectedEvidence: EvidenceItem[] = isReuseMode
+    ? [...existingPillar.evidence]
+    : [...preservedFieldNotes];
   const collectedSerpLandscapes: SerpLandscapeBundle[] = [];
   const collectorWarnings: string[] = [];
   let actualDataForSeoCost = 0;
 
-  if (def.usesArcticShift && activePlan.reddit_queries?.length) {
+  if (!isReuseMode && def.usesArcticShift && activePlan.reddit_queries?.length) {
     const asResult = await searchArcticShiftReddit({
       subreddits: activePlan.subreddits ?? [],
       queries: activePlan.reddit_queries,
@@ -844,13 +1043,15 @@ export async function runPillarEvaluation(params: {
     (e) => e.source_type === "arctic_shift_reddit"
   ).length;
   const useRedditWebGroundingFallback =
+    !isReuseMode &&
     !useOffline &&
     Boolean(def.usesRedditGroundingFallback) &&
     arcticShiftCount < 3;
-  const effectiveUseGoogleSearch =
-    def.usesGeminiGrounding || useRedditWebGroundingFallback;
+  const effectiveUseGoogleSearch = isReuseMode
+    ? false
+    : def.usesGeminiGrounding || useRedditWebGroundingFallback;
 
-  if (def.usesDataForSeo) {
+  if (!isReuseMode && def.usesDataForSeo) {
     const nowIso = new Date().toISOString();
     const organicEvidenceBuffer: EvidenceItem[] = [];
     const keywordSeeds = activePlan.keyword_seeds ?? [];
@@ -938,6 +1139,7 @@ export async function runPillarEvaluation(params: {
       const adDomains = Array.from(
         new Set(landscape.paidAds.map((a) => a.domain).filter(Boolean))
       );
+      const nonAggAds = landscape.metrics.nonAggregatorPaidAdvertisers ?? [];
       collectedEvidence.push({
         id: `dfs-serp-snap-${crypto.randomUUID().slice(0, 8)}`,
         quote_or_fact: `Page 1 Landscape for "${sq}": ${landscape.metrics.paidAdCount} Paid Ads${
@@ -952,8 +1154,16 @@ export async function runPillarEvaluation(params: {
           landscape.metrics.highAuthorityCount
         } · Mom & Pop / Low-DR sites (DR <= 25): ${
           landscape.metrics.momAndPopCount
-        } · Small/Niche sites (DR <35): ${
+        } · Strong Low-DR Top-5 (DR ≤15): ${
+          landscape.metrics.strongLowDrCount ?? 0
+        } · Directory/List Results in Top 10: ${
+          landscape.metrics.listDirectoryResultCount ?? 0
+        }/10 · Small/Niche sites (DR <35): ${
           landscape.metrics.nicheSiteCount
+        }${
+          nonAggAds.length > 0
+            ? ` · Direct Non-Aggregator Advertisers: ${nonAggAds.join(", ")}`
+            : ""
         }${
           landscape.serpFeatureTypes.length > 0
             ? ` · Features: ${landscape.serpFeatureTypes.join(", ")}`
@@ -970,6 +1180,9 @@ export async function runPillarEvaluation(params: {
           forum_count: landscape.metrics.forumResultCount,
           high_authority_count: landscape.metrics.highAuthorityCount,
           mom_and_pop_count: landscape.metrics.momAndPopCount,
+          strong_low_dr_count: landscape.metrics.strongLowDrCount ?? 0,
+          list_directory_count: landscape.metrics.listDirectoryResultCount ?? 0,
+          non_aggregator_advertisers: nonAggAds.join(", "),
           niche_site_count: landscape.metrics.nicheSiteCount,
           cached: serpRes.fromCache,
         },
@@ -1077,14 +1290,35 @@ export async function runPillarEvaluation(params: {
     aiScore = mock.ai_score;
     redFlags = mock.red_flags;
     dataGaps = mock.data_gaps;
-    collectedEvidence.push(...mock.grounding_evidence);
+    if (!isReuseMode) {
+      collectedEvidence.push(...mock.grounding_evidence);
+    } else {
+      const existingIds = new Set(collectedEvidence.map((e) => e.id));
+      for (const item of mock.grounding_evidence) {
+        if (!existingIds.has(item.id)) {
+          collectedEvidence.push(item);
+        }
+      }
+    }
   } else {
+    const flexibility = getEffectiveMonetizationFlexibility(concept.goals);
     const carryForward = buildCarryForwardSummaries(concept, params.pillarNumber);
-    const founderStr = formatFounderContext(profile, concept.founderOverrideText);
+    const pivotTimeline = formatPivotHistoryForPrompt(concept.pivotHistory);
+    const founderStr = formatFounderContext(
+      profile,
+      concept.founderOverrideText,
+      concept.goals
+    );
     const basePillarGuidance = getPillarSpecificPromptInstructions(
       params.pillarNumber,
-      concept.businessArchetype
+      concept.businessArchetype,
+      flexibility
     );
+    const p4DirectorySignals =
+      params.pillarNumber === 5 &&
+      concept.businessArchetype === "marketplace_directory"
+        ? extractPillar4DirectorySignals(concept)
+        : "";
     const fallbackRedditAngles = useRedditWebGroundingFallback
       ? buildRedditFallbackGroundingAngles(activePlan, concept)
       : [];
@@ -1158,11 +1392,14 @@ export async function runPillarEvaluation(params: {
         "has_ai_overview": true | false,
         "has_local_pack": true | false,
         "low_dr_count": 0,
+        "strong_low_dr_count": 0,
+        "list_directory_count": 0,
         "forum_count": 0,
         "dominant_result_type": "Short 2-5 word summary of Page 1 (e.g., Reddit & DIY Workarounds, Enterprise EHR Suites)"
       }
     ],
-    "discovered_buyer_terms": ["Up to 6-8 real customer search phrases from Google Related Searches & People Also Ask"]
+    "discovered_buyer_terms": ["Up to 6-8 real customer search phrases from Google Related Searches & People Also Ask"],
+    "non_aggregator_advertisers": ["Non-aggregator domains actively buying Google Ads on these queries (drop Indeed, Yelp, Amazon, etc.)"]
   }`
         : "";
 
@@ -1175,6 +1412,9 @@ export async function runPillarEvaluation(params: {
     "monetization_play": "game_1_traffic" | "game_2_leadgen" | "digital_guide_led" | "hybrid" | "direct_product",
     "recommended_primary_model": "Single best primary revenue stream to lead with",
     "summary": "1-2 plain-English sentences advising on overall monetization likelihood, whether this is Game 1 / Game 2 / Digital-Guide-Led / Hybrid, and what revenue mix is most realistic",
+    "recommends_model_shift": true | false,
+    "suggested_archetype": "b2b_ops_mso" | "ai_saas" | "service_agency" | "marketplace_directory" | "info_community" | "other",
+    "suggested_monetization_text": "Optional 1-2 sentence monetization description if recommends_model_shift is true",
     "channels": [
       {
         "channel": "display_ads" | "affiliate" | "lead_gen_listings" | "digital_guide" | "direct_checkout",
@@ -1200,7 +1440,15 @@ CORE RULES:
 2. EVIDENCE-FIRST RIGOR: Never fabricate statistics, review quotes, or pricing numbers. Cite exact URLs from the supplied evidence or Google Search Grounding. If evidence is thin or missing, add an explicit entry to "data_gaps".
 3. SEPARATE EXTERNAL EVIDENCE FROM FOUNDER JUDGMENT: Respect and engage directly with the founder's pre-run hypothesis, manual field notes, and carry-forward decisions—while clearly tagging each finding section as "external_evidence", "founder_assumption", or "mixed".
 4. DIRECT, CRISP WRITING: Concrete specifics, active voice, zero hype or AI filler.
-5. PLAIN-ENGLISH REFERENCES: Never output internal system IDs or codes (e.g., rf-..., dg-..., dfs-..., gem-..., as-...). Refer to prior flags, gaps, or evidence by their human-readable title, topic, or source name.${toolDisciplineRule}
+5. PLAIN-ENGLISH REFERENCES: Never output internal system IDs or codes (e.g., rf-..., dg-..., dfs-..., gem-..., as-...). Refer to prior flags, gaps, or evidence by their human-readable title, topic, or source name.${
+      pivotTimeline.length > 0
+        ? `\n6. PRIOR-MODEL CARRY-FORWARD RULE: This concept has evolved (currently Rev ${concept.modelRevision}). Pillars marked \`evaluated_under_prior_model: true\` were scored before the latest business model/goal shift — reuse their verified market/customer facts, but do NOT enforce superseded pre-pivot monetization/delivery critiques or red flags.`
+        : ""
+    }${
+      isReuseMode
+        ? `\nRE-EVALUATION MODE: You are re-scoring ALREADY-COLLECTED evidence ($0 external fetch) against the updated Concept Brief, Business Model Type, and Concept Goals. Do not fabricate new web findings.`
+        : ""
+    }${toolDisciplineRule}
 
 ${pillarGuidance}${
       useDirectoryFileSearch
@@ -1253,17 +1501,29 @@ Return ONLY valid JSON with this exact schema:
 }`;
 
     const evidencePromptLimit = params.pillarNumber === 4 ? 38 : 26;
-    const prompt = `CONCEPT TITLE: ${concept.title}
+    const prompt = `CONCEPT TITLE: ${concept.title} (Model Revision ${concept.modelRevision})
 ARCHETYPE: ${ARCHETYPE_LABELS[concept.businessArchetype]}
 
 STEP 0 CONCEPT BRIEF:
 ${JSON.stringify(sanitizeBriefForPrompt(concept.brief), null, 2)}
 
-FOUNDER PROFILE:
+FOUNDER PROFILE (WITH CONCEPT-LEVEL GOAL & CONSTRAINT OVERRIDES APPLIED):
 ${founderStr}
 
 FOUNDER PRE-RUN HYPOTHESIS / PRIVATE CONTEXT FOR PILLAR ${params.pillarNumber}:
-${founderContext?.trim() || "(None provided)"}
+${founderContext?.trim() || "(None provided)"}${
+      pivotTimeline.length > 0
+        ? `\n\nBUSINESS MODEL EVOLUTION / PIVOT LOG:\n${JSON.stringify(
+            pivotTimeline,
+            null,
+            2
+          )}`
+        : ""
+    }${
+      p4DirectorySignals
+        ? `\n\nPILLAR 4 DIRECTORY SIGNALS (ADVERTISER PROSPECTS & SERP PROOF):\n${p4DirectorySignals}`
+        : ""
+    }
 
 CARRY-FORWARD DECISIONS & JUDGMENT FROM OTHER PILLARS:
 ${
@@ -1421,23 +1681,31 @@ ${collectorWarnings.length > 0 ? collectorWarnings.join("\n") : "None"}`;
 
   // Persist pillar output while preserving any existing founder takeaway/override/conviction
   const db = await ensureDbReady();
+  const pillarUpdate: Record<string, unknown> = {
+    status: "draft",
+    founderContextInput: founderContext ?? null,
+    proposedQueriesJson: JSON.stringify(activePlan),
+    executedQueriesJson: JSON.stringify({
+      ...activePlan,
+      estimated_dataforseo_cost_usd: actualDataForSeoCost,
+    }),
+    evidenceBundleJson: JSON.stringify(collectedEvidence),
+    synthesisJson: JSON.stringify(synthesis),
+    redFlagsJson: JSON.stringify(redFlags),
+    dataGapsJson: JSON.stringify(dataGaps),
+    aiScore,
+    evaluatedModelRevision: concept.modelRevision,
+    staleReason: null,
+    updatedAt: Date.now(),
+  };
+  if (params.clearPriorScoreOverride) {
+    pillarUpdate.founderScoreOverride = null;
+    pillarUpdate.overrideReason = null;
+  }
+
   await db
     .update(pillarRuns)
-    .set({
-      status: "draft",
-      founderContextInput: founderContext ?? null,
-      proposedQueriesJson: JSON.stringify(activePlan),
-      executedQueriesJson: JSON.stringify({
-        ...activePlan,
-        estimated_dataforseo_cost_usd: actualDataForSeoCost,
-      }),
-      evidenceBundleJson: JSON.stringify(collectedEvidence),
-      synthesisJson: JSON.stringify(synthesis),
-      redFlagsJson: JSON.stringify(redFlags),
-      dataGapsJson: JSON.stringify(dataGaps),
-      aiScore,
-      updatedAt: Date.now(),
-    })
+    .set(pillarUpdate)
     .where(
       and(
         eq(pillarRuns.conceptId, concept.id),
@@ -1476,16 +1744,37 @@ export async function runPillarChallengerChat(params: {
     return `[Offline Demo Devil's Advocate — Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}]\n\nYou asked: "${params.userMessage}"\n\nPoint to consider: Separate what is proven by external buyer behavior from what relies on founder optimism. If you have private customer knowledge that addresses a red flag here, log it via "+ Add Founder Field Note" or mark the flag Mitigated with your 1-line rationale so Pillar 7's Failure Risk Audit can design a crisp 14-day test for it.`;
   }
 
+  const pivotTimeline = formatPivotHistoryForPrompt(params.concept.pivotHistory);
+  const flexibility = getEffectiveMonetizationFlexibility(params.concept.goals);
+
   const systemInstruction = `You are a sharp, candid Devil's Advocate helping a solo founder stress-test Pillar ${params.pillarNumber}: ${PILLAR_TITLES[params.pillarNumber]}.
 Your role is NOT to flatter the founder and NOT to lecture blindly:
 - Engage seriously with the founder's real-world experience and hypotheses.
 - Point out exact tensions between founder beliefs and the collected external evidence.
-- Suggest concrete ways to update a red-flag disposition, log a manual Founder Field Note, or adjust queries if an angle was missed.
+- Suggest concrete ways to update a red-flag disposition, log a manual Founder Field Note, adjust queries, or pivot the monetization model/concept goals if evidence favors a shift.
 - NEVER output internal codes, IDs, or hashes (such as \`rf-...\`, \`dg-...\`, \`dfs-...\`, \`gem-...\`, \`as-...\`, or snake_case enum keys). Always refer to items in plain English the founder sees on screen—for example, Red Flag #1 ("<title>"), Data Gap #1 ("<topic>"), or the evidence source label.
 - Keep answers concise, tactical, and plain-spoken (under 200 words unless asked for depth).
 
-CONCEPT BRIEF:
+CONCEPT BRIEF (Model Revision ${params.concept.modelRevision}):
 ${JSON.stringify(sanitizeBriefForPrompt(params.concept.brief), null, 2)}
+
+CONCEPT GOALS & FLEXIBILITY:
+${JSON.stringify(
+    {
+      monetization_flexibility: flexibility,
+      ...(params.concept.goals ?? {}),
+    },
+    null,
+    2
+  )}${
+    pivotTimeline.length > 0
+      ? `\n\nBUSINESS MODEL EVOLUTION / PIVOT LOG:\n${JSON.stringify(
+          pivotTimeline,
+          null,
+          2
+        )}`
+      : ""
+  }
 
 ACTIVE PILLAR STATE:
 ${JSON.stringify(formatPillarStateForChallenger(pillar), null, 2)}`;
@@ -1515,4 +1804,213 @@ ${JSON.stringify(formatPillarStateForChallenger(pillar), null, 2)}`;
     pillar,
     allPillars: params.concept.pillars,
   });
+}
+
+export interface ModelAdaptationDraft {
+  suggested_title: string;
+  suggested_archetype: BusinessArchetype;
+  suggested_brief: ConceptBrief;
+  suggested_goals: ConceptGoals | null;
+  reason: string;
+  rationale: string;
+  recommended_affected_pillars: number[];
+  offline_fixture: boolean;
+}
+
+export async function draftModelAdaptation(params: {
+  concept: HydratedConcept;
+  founderIntent: string;
+  triggerPillar?: number | null;
+}): Promise<ModelAdaptationDraft> {
+  const { concept, founderIntent, triggerPillar } = params;
+  const offline = (await getOfflineDemoMode()) || !isGeminiConfigured();
+
+  const baseBrief: ConceptBrief = concept.brief ?? {
+    target_customer: "",
+    core_problem_hypothesis: "",
+    delivery_mechanism: "",
+    monetization_model: "",
+    founder_background: "",
+  };
+
+  if (offline) {
+    const mock = getOfflineModelAdaptationDraft({
+      title: concept.title,
+      businessArchetype: concept.businessArchetype,
+      brief: baseBrief,
+      goals: concept.goals,
+      founderIntent,
+      triggerPillar,
+    });
+    const cleanGoals = sanitizeConceptGoals(mock.suggested_goals);
+    const diff = diffConceptModel(
+      {
+        title: concept.title,
+        businessArchetype: concept.businessArchetype,
+        brief: concept.brief,
+        goals: concept.goals,
+        founderOverrideText: concept.founderOverrideText,
+      },
+      {
+        title: mock.suggested_title,
+        businessArchetype: mock.suggested_archetype,
+        brief: mock.suggested_brief,
+        goals: cleanGoals,
+        founderOverrideText: concept.founderOverrideText,
+      }
+    );
+    return {
+      ...mock,
+      suggested_goals: cleanGoals,
+      recommended_affected_pillars: diff.recommendedAffectedPillars,
+      offline_fixture: true,
+    };
+  }
+
+  const profile = await getFounderProfileById(concept.brief?.founder_profile_id);
+  const founderStr = formatFounderContext(
+    profile,
+    concept.founderOverrideText,
+    concept.goals
+  );
+  const carryForward = buildCarryForwardSummaries(concept, 0);
+
+  const systemInstruction = `You help a solo founder adapt an existing business concept's monetization model, archetype, brief, and concept-level goals midstream based on new evidence.
+Preserve everything that is still true (especially Target Customer, Core Problem, and Founder Background unless the founder explicitly asked to change them).
+Only override concept goals when needed to prevent false conflicts with the global Founder Profile (for example, shifting to a Display Ads play should set payback_horizon="compounding_seo", target_billing_models=["ads_affiliate_listings"], and sales_willingness_overrides={"passive_affiliate_ads": true}).
+
+Valid business_archetype values: "b2b_ops_mso" | "ai_saas" | "service_agency" | "marketplace_directory" | "info_community" | "other".
+Valid income_goal values: "side_cashflow" | "income_replacement" | "build_to_sell" | "open".
+Valid payback_horizon values: "fast_cash" | "balanced" | "compounding_seo".
+Valid target_billing_models values: "recurring_subscription" | "one_time_purchase" | "usage_credits" | "ads_affiliate_listings".
+Valid target_product_shapes values: "micro_saas" | "data_monitoring" | "platform_plugin" | "digital_toolkit" | "niche_directory" | "paid_community".
+
+Return ONLY valid JSON:
+{
+  "suggested_title": "string (usually keep current title unless the pivot fundamentally renames the product)",
+  "suggested_archetype": "b2b_ops_mso" | "ai_saas" | "service_agency" | "marketplace_directory" | "info_community" | "other",
+  "suggested_brief": {
+    "target_customer": "string",
+    "core_problem_hypothesis": "string",
+    "delivery_mechanism": "string",
+    "monetization_model": "string",
+    "founder_background": "string"
+  },
+  "suggested_goals": {
+    "monetization_flexibility": "open_to_evidence" | "committed",
+    "income_goal": "side_cashflow" | "income_replacement" | "build_to_sell" | "open" | null,
+    "payback_horizon": "fast_cash" | "balanced" | "compounding_seo" | null,
+    "target_billing_models": ["string"] | null,
+    "target_product_shapes": ["string"] | null,
+    "sales_willingness_overrides": {
+      "passive_affiliate_ads": true | false,
+      "inbound_self_serve": true | false,
+      "warm_network_outreach": true | false,
+      "cold_outbound_sales": true | false,
+      "high_touch_enterprise": true | false
+    },
+    "custom_goal_statement": "optional concise 1-line goal"
+  },
+  "reason": "Crisp 1-sentence pivot reason for the audit log",
+  "rationale": "1-2 sentences explaining what changed and which pillars stay reusable"
+}`;
+
+  const prompt = `CURRENT CONCEPT TITLE: ${concept.title}
+CURRENT ARCHETYPE: ${concept.businessArchetype} (${ARCHETYPE_LABELS[concept.businessArchetype]})
+TRIGGER PILLAR: ${triggerPillar ? `Pillar ${triggerPillar}` : "General / Workspace"}
+
+FOUNDER'S PIVOT INTENT:
+${founderIntent.trim()}
+
+CURRENT STEP 0 BRIEF:
+${JSON.stringify(sanitizeBriefForPrompt(baseBrief), null, 2)}
+
+CURRENT CONCEPT GOALS:
+${JSON.stringify(concept.goals ?? {}, null, 2)}
+
+EFFECTIVE FOUNDER PROFILE:
+${founderStr}
+
+EXISTING PILLAR SUMMARIES:
+${JSON.stringify(formatCarryForwardForPrompt(carryForward), null, 2)}`;
+
+  const { data } = await generateStructuredJson<{
+    suggested_title?: string;
+    suggested_archetype?: BusinessArchetype;
+    suggested_brief?: Partial<ConceptBrief>;
+    suggested_goals?: Partial<ConceptGoals>;
+    reason?: string;
+    rationale?: string;
+  }>({
+    tier: "fast",
+    systemInstruction,
+    prompt,
+    thinkingLevel: "low",
+    attemptTimeoutMs: 30_000,
+    retryTimeoutMs: 22_000,
+    forceRefresh: true,
+  });
+
+  const nextArchetype: BusinessArchetype =
+    data.suggested_archetype &&
+    VALID_BUSINESS_ARCHETYPES.has(data.suggested_archetype)
+      ? data.suggested_archetype
+      : concept.businessArchetype;
+
+  const nextBrief: ConceptBrief = {
+    target_customer:
+      data.suggested_brief?.target_customer?.trim() || baseBrief.target_customer,
+    core_problem_hypothesis:
+      data.suggested_brief?.core_problem_hypothesis?.trim() ||
+      baseBrief.core_problem_hypothesis,
+    delivery_mechanism:
+      data.suggested_brief?.delivery_mechanism?.trim() ||
+      baseBrief.delivery_mechanism,
+    monetization_model:
+      data.suggested_brief?.monetization_model?.trim() ||
+      baseBrief.monetization_model,
+    founder_background:
+      data.suggested_brief?.founder_background?.trim() ||
+      baseBrief.founder_background,
+    ...(baseBrief.founder_profile_id
+      ? { founder_profile_id: baseBrief.founder_profile_id }
+      : {}),
+  };
+
+  const cleanGoals = sanitizeConceptGoals({
+    ...(concept.goals ?? {}),
+    ...(data.suggested_goals ?? {}),
+  });
+
+  const nextTitle = data.suggested_title?.trim() || concept.title;
+
+  const diff = diffConceptModel(
+    {
+      title: concept.title,
+      businessArchetype: concept.businessArchetype,
+      brief: concept.brief,
+      goals: concept.goals,
+      founderOverrideText: concept.founderOverrideText,
+    },
+    {
+      title: nextTitle,
+      businessArchetype: nextArchetype,
+      brief: nextBrief,
+      goals: cleanGoals,
+      founderOverrideText: concept.founderOverrideText,
+    }
+  );
+
+  return {
+    suggested_title: nextTitle,
+    suggested_archetype: nextArchetype,
+    suggested_brief: nextBrief,
+    suggested_goals: cleanGoals,
+    reason: data.reason?.trim() || founderIntent.trim(),
+    rationale:
+      data.rationale?.trim() ||
+      "Updated business model and concept goals to reflect the new direction.",
+    recommended_affected_pillars: diff.recommendedAffectedPillars,
+    offline_fixture: false,
+  };
 }

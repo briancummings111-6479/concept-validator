@@ -1,7 +1,9 @@
 import { createClient } from "@libsql/client";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ensureDbReady, resetDbForTests } from "@/db";
-import { createConceptRecord } from "@/lib/concepts";
+import { pillarRuns } from "@/db/schema";
+import { createConceptRecord, getConceptById } from "@/lib/concepts";
 import {
   buildDeterministicDirectoryManifest,
   encodeManifestForUrlHash,
@@ -186,5 +188,132 @@ describe("Niche-Directory-Builder handoff manifest", () => {
 
     const rejected = await setDirectoryBuilderUrl("javascript:alert(1)");
     expect(rejected).toBe(DEFAULT_DIRECTORY_BUILDER_URL);
+  });
+
+  it("extracts advertiser_prospects and tool_or_magnet_ideas from Pillars 4 and 6 and sanitizes/caps them cleanly", async () => {
+    const concept = await createConceptRecord({
+      title: "Remote Nurse Jobs Board",
+      rawIntakeText: "Niche remote RN job board in Texas and Florida.",
+      businessArchetype: "marketplace_directory",
+      brief: {
+        target_customer: "Registered nurses seeking remote clinical triage jobs",
+        core_problem_hypothesis: "General boards hide compact-license and specialty tags.",
+        delivery_mechanism: "State & specialty job board + $19 compact license guide.",
+        monetization_model: "Featured employer posts and digital career kit.",
+        founder_background: "Solo operator.",
+      },
+    });
+
+    const db = await ensureDbReady();
+    await db
+      .update(pillarRuns)
+      .set({
+        synthesisJson: JSON.stringify({
+          headline: "Split market with low-DR specialty openings",
+          summary: "Direct staffing advertisers bid on specialty nurse terms.",
+          key_findings: [],
+          market_service_snapshot: {
+            service_balance: "split_market",
+            service_balance_label: "Split Market",
+            crowding_level: "moderate",
+            diagnosis_summary: "Specialty pages show DR <= 15 proof.",
+            ai_answer_summary: "AI cites broad boards.",
+            queries_tested: [],
+            discovered_buyer_terms: [],
+            non_aggregator_advertisers: ["vivian.com", "HCAHealthcare.com"],
+          },
+          ai_score_rationale: "Good opening.",
+        }),
+        evidenceBundleJson: JSON.stringify([
+          {
+            id: "dfs-serp-snap-1",
+            quote_or_fact: "Direct advertisers: vivian.com, triage-staffing.com",
+            source_type: "dataforseo_serp",
+            source_label: "Google SERP Snapshot",
+            metadata: {
+              signal_kind: "serp_snapshot",
+              non_aggregator_advertisers: "VIVIAN.COM, triage-staffing.com, trustedhealth.com",
+            },
+            created_at: new Date().toISOString(),
+          },
+        ]),
+      })
+      .where(
+        and(eq(pillarRuns.conceptId, concept.id), eq(pillarRuns.pillarNumber, 4))
+      );
+
+    await db
+      .update(pillarRuns)
+      .set({
+        synthesisJson: JSON.stringify({
+          headline: "Build license lookup and pay-by-state link magnets",
+          summary: "Tools and state data reports drive links without cold outreach.",
+          key_findings: [
+            {
+              heading: "Non-Listing Tool / Link Magnet Wedge",
+              bullets: [
+                "State Nursing License Lookup Tool linking directly to each state remote RN hub",
+                "Remote Nurse Pay by State Data Report built from live board listings",
+                "Compact License vs Non-Compact State Comparison",
+                "Extra 4th idea that should be capped at 3",
+              ],
+              external_vs_founder: "external_evidence",
+            },
+          ],
+          ai_score_rationale: "Strong organic magnet path.",
+        }),
+      })
+      .where(
+        and(eq(pillarRuns.conceptId, concept.id), eq(pillarRuns.pillarNumber, 6))
+      );
+
+    const hydrated = (await getConceptById(concept.id))!;
+    const manifest = buildDeterministicDirectoryManifest(hydrated);
+
+    expect(manifest.advertiser_prospects).toEqual([
+      "vivian.com",
+      "HCAHealthcare.com",
+      "triage-staffing.com",
+      "trustedhealth.com",
+    ]);
+    expect(manifest.tool_or_magnet_ideas).toHaveLength(3);
+    expect(manifest.tool_or_magnet_ideas?.[0]).toContain("State Nursing License Lookup Tool");
+
+    const sanitized = sanitizeDirectoryManifest(
+      {
+        advertiser_prospects: [
+          "vivian.com",
+          "VIVIAN.COM",
+          " ",
+          "a1.com",
+          "a2.com",
+          "a3.com",
+          "a4.com",
+          "a5.com",
+          "a6.com",
+          "a7.com",
+          "a8.com",
+        ],
+        tool_or_magnet_ideas: [
+          "License Lookup Tool",
+          "license lookup tool",
+          "Pay Calculator",
+          "Cost Report",
+          "Comparison Guide",
+          "Checklist Tool",
+          "Should be capped 6th",
+        ],
+      },
+      manifest
+    );
+    expect(sanitized.advertiser_prospects).toHaveLength(8);
+    expect(sanitized.tool_or_magnet_ideas).toHaveLength(5);
+
+    const sanitizedEmpty = sanitizeDirectoryManifest(
+      { advertiser_prospects: [], tool_or_magnet_ideas: [] },
+      { ...manifest, advertiser_prospects: [], tool_or_magnet_ideas: [] }
+    );
+    expect(sanitizedEmpty.advertiser_prospects).toBeUndefined();
+    expect(sanitizedEmpty.tool_or_magnet_ideas).toBeUndefined();
   });
 });

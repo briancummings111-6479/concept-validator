@@ -10,6 +10,9 @@ import {
   extractSerpLandscapeFromRaw,
   fetchKeywordMetrics,
   fetchSerpAndDomainStrength,
+  isAggregatorAdDomain,
+  isListOrDirectoryResult,
+  isUgcDomain,
   type RawDataForSeoSerpItem,
   type SerpDomainRow,
 } from "@/lib/clients/dataforseo";
@@ -164,6 +167,9 @@ describe("extractSerpLandscapeFromRaw", () => {
       nicheSiteCount: 1, // tiny-auth-app (18)
       momAndPopCount: 1, // tiny-auth-app (DR 18 <= 25)
       uniqueOrganicDomains: 3,
+      strongLowDrCount: 0,
+      listDirectoryResultCount: 0,
+      nonAggregatorPaidAdvertisers: ["infinx.com", "webpt.com"],
     });
   });
 
@@ -220,7 +226,153 @@ describe("extractSerpLandscapeFromRaw", () => {
       nicheSiteCount: 0,
       momAndPopCount: 0,
       uniqueOrganicDomains: 0,
+      strongLowDrCount: 0,
+      listDirectoryResultCount: 0,
+      nonAggregatorPaidAdvertisers: [],
     });
+  });
+
+  it("scores directory search intent (>= 3 list/directory results), strict DR <= 15 top-5 proof, and excludes UGC", () => {
+    const organicRows: SerpDomainRow[] = [
+      {
+        position: 1,
+        domain: "reddit.com",
+        url: "https://www.reddit.com/r/nursing/comments/jobs/",
+        title: "Remote nurse jobs directory discussion",
+        description: "Community thread.",
+        domainRank: 12,
+        estimatedMonthlyVisits: 9000000,
+      },
+      {
+        position: 2,
+        domain: "nurseremotely.com",
+        url: "https://nurseremotely.com/jobs/texas",
+        title: "145 Remote Nurse Jobs in Texas",
+        description: "Updated remote nursing job board.",
+        domainRank: 6,
+        estimatedMonthlyVisits: 4400,
+      },
+      {
+        position: 3,
+        domain: "nursefern.com",
+        url: "https://nursefern.com/directory/remote-rn",
+        title: "Remote RN Job Directory",
+        description: "Curated remote RN openings.",
+        domainRank: 15,
+        estimatedMonthlyVisits: 31000,
+      },
+      {
+        position: 4,
+        domain: "indeed.com",
+        url: "https://www.indeed.com/q-remote-nurse-jobs.html",
+        title: "1,240 Remote Nurse Jobs, Employment",
+        description: "Apply to remote nurse jobs.",
+        domainRank: 91,
+        estimatedMonthlyVisits: 50000000,
+      },
+      {
+        position: 5,
+        domain: "nicheboard.org",
+        url: "https://nicheboard.org/listings",
+        title: "Telehealth Nursing Listings",
+        description: "Niche listings.",
+        domainRank: 18, // > 15 so not strongLowDrCount
+        estimatedMonthlyVisits: 2200,
+      },
+      {
+        position: 6,
+        domain: "freshsite.io",
+        url: "https://freshsite.io/blog/tips",
+        title: "How to get a remote RN role",
+        description: "Informational guide.",
+        domainRank: 8, // position 6 > 5 so not strongLowDrCount
+        estimatedMonthlyVisits: 500,
+      },
+    ];
+
+    expect(isUgcDomain("www.reddit.com")).toBe(true);
+    expect(isUgcDomain("nurseremotely.com")).toBe(false);
+    expect(isListOrDirectoryResult(organicRows[0])).toBe(false); // UGC excluded
+    expect(isListOrDirectoryResult(organicRows[1])).toBe(true);
+    expect(isListOrDirectoryResult(organicRows[5])).toBe(false);
+
+    const landscape = extractSerpLandscapeFromRaw("remote nurse jobs texas", [], organicRows);
+    expect(landscape.metrics.strongLowDrCount).toBe(2); // pos 2 (DR 6) & pos 3 (DR 15)
+    expect(landscape.metrics.listDirectoryResultCount).toBe(4); // pos 2, 3, 4, 5
+  });
+
+  it("filters major aggregators from paid ads while preserving direct sponsor prospects", () => {
+    const rawItems: RawDataForSeoSerpItem[] = [
+      { type: "paid", domain: "www.indeed.com", url: "https://www.indeed.com/", title: "Indeed" },
+      { type: "paid", domain: "yelp.com", url: "https://yelp.com/", title: "Yelp" },
+      { type: "paid", domain: "g2.com", url: "https://g2.com/", title: "G2" },
+      { type: "paid", domain: "tripadvisor.com", url: "https://tripadvisor.com/", title: "TripAdvisor" },
+      { type: "paid", domain: "www.hcahealthcare.com", url: "https://www.hcahealthcare.com/", title: "HCA Careers" },
+      { type: "paid", domain: "infinx.com", url: "https://infinx.com/", title: "Infinx" },
+      { type: "paid", domain: "infinx.com", url: "https://infinx.com/alt", title: "Infinx 2" },
+    ];
+
+    expect(isAggregatorAdDomain("www.indeed.com")).toBe(true);
+    expect(isAggregatorAdDomain("hcahealthcare.com")).toBe(false);
+
+    const landscape = extractSerpLandscapeFromRaw("remote nurse jobs", rawItems, []);
+    expect(landscape.metrics.paidAdCount).toBe(7);
+    expect(landscape.metrics.nonAggregatorPaidAdvertisers).toEqual([
+      "hcahealthcare.com",
+      "infinx.com",
+    ]);
+  });
+
+  it("returns legacy cached SerpLandscapeBundle rows missing new optional fields cleanly", async () => {
+    const legacyBundle = {
+      query: "legacy cached niche",
+      organic: [
+        {
+          position: 1,
+          domain: "old-directory.org",
+          url: "https://old-directory.org/listings",
+          title: "Old Directory",
+          description: "Legacy cached row.",
+          domainRank: 19,
+          estimatedMonthlyVisits: 1200,
+        },
+      ],
+      paidAds: [],
+      aiOverview: { present: false, summarySnippet: "", citedDomains: [], citedSources: [] },
+      forumsAndDiscussions: [],
+      peopleAlsoAsk: [],
+      relatedSearches: [],
+      serpFeatureTypes: ["organic"],
+      metrics: {
+        paidAdCount: 0,
+        hasAiOverview: false,
+        hasLocalPack: false,
+        forumResultCount: 0,
+        highAuthorityCount: 0,
+        nicheSiteCount: 1,
+        momAndPopCount: 1,
+        uniqueOrganicDomains: 1,
+      },
+    };
+
+    await setCachedPayload({
+      provider: "dataforseo",
+      endpoint: SERP_LANDSCAPE_CACHE_ENDPOINT,
+      payload: { keyword: "legacy cached niche", location_code: 2840 },
+      requestSummary: "legacy bundle without new optional fields",
+      responseData: legacyBundle,
+      costUsd: 0.02,
+    });
+
+    const res = await fetchSerpAndDomainStrength({
+      query: "legacy cached niche",
+      offline: false,
+    });
+    expect(res.fromCache).toBe(true);
+    expect(res.costUsd).toBe(0);
+    expect(res.items).toHaveLength(1);
+    expect(res.landscape.metrics.momAndPopCount).toBe(1);
+    expect(res.landscape.metrics.strongLowDrCount).toBeUndefined();
   });
 });
 

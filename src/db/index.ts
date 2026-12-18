@@ -45,6 +45,9 @@ const BOOTSTRAP_STATEMENTS: string[] = [
     fork_reason TEXT,
     raw_intake_text TEXT NOT NULL DEFAULT '',
     concept_brief_json TEXT,
+    concept_goals_json TEXT,
+    model_revision INTEGER NOT NULL DEFAULT 1,
+    pivot_history_json TEXT NOT NULL DEFAULT '[]',
     founder_override_text TEXT,
     scorecard_weights_json TEXT,
     ai_baseline_score REAL,
@@ -77,6 +80,8 @@ const BOOTSTRAP_STATEMENTS: string[] = [
     ai_score REAL,
     founder_score_override REAL,
     override_reason TEXT,
+    evaluated_model_revision INTEGER,
+    stale_reason TEXT,
     updated_at INTEGER NOT NULL
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS pillar_runs_concept_pillar_idx ON pillar_runs (concept_id, pillar_number)`,
@@ -119,19 +124,45 @@ export async function ensureDbReady(): Promise<LibSQLDatabase<typeof schema>> {
       for (const stmt of BOOTSTRAP_STATEMENTS) {
         await client.execute(stmt);
       }
-      // Idempotent column migration for existing databases created before founder_designation existed
-      const tableInfo = await client.execute("PRAGMA table_info(concepts)");
-      const hasFounderDesignation = tableInfo.rows.some(
-        (row) => row.name === "founder_designation"
-      );
-      if (!hasFounderDesignation) {
+      // Idempotent column migrations for existing databases
+      const conceptTableInfo = await client.execute("PRAGMA table_info(concepts)");
+      const conceptCols = new Set(conceptTableInfo.rows.map((row) => String(row.name)));
+      if (!conceptCols.has("founder_designation")) {
         await client.execute(
           "ALTER TABLE concepts ADD COLUMN founder_designation TEXT"
+        );
+      }
+      if (!conceptCols.has("concept_goals_json")) {
+        await client.execute(
+          "ALTER TABLE concepts ADD COLUMN concept_goals_json TEXT"
+        );
+      }
+      if (!conceptCols.has("model_revision")) {
+        await client.execute(
+          "ALTER TABLE concepts ADD COLUMN model_revision INTEGER NOT NULL DEFAULT 1"
+        );
+      }
+      if (!conceptCols.has("pivot_history_json")) {
+        await client.execute(
+          "ALTER TABLE concepts ADD COLUMN pivot_history_json TEXT NOT NULL DEFAULT '[]'"
         );
       }
       await client.execute(
         "CREATE INDEX IF NOT EXISTS concepts_designation_idx ON concepts (founder_designation)"
       );
+
+      const pillarTableInfo = await client.execute("PRAGMA table_info(pillar_runs)");
+      const pillarCols = new Set(pillarTableInfo.rows.map((row) => String(row.name)));
+      if (!pillarCols.has("evaluated_model_revision")) {
+        await client.execute(
+          "ALTER TABLE pillar_runs ADD COLUMN evaluated_model_revision INTEGER"
+        );
+      }
+      if (!pillarCols.has("stale_reason")) {
+        await client.execute(
+          "ALTER TABLE pillar_runs ADD COLUMN stale_reason TEXT"
+        );
+      }
       _initialized = true;
     })().catch((err) => {
       _initPromise = null;

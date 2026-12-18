@@ -330,6 +330,14 @@ Every concept opens inside the **3-Zone Investor Workspace (`/concepts/[id]`)**:
 
 ## Part 4: Post-Validation Tools & Cost Guardrails
 
+### Adapting Business Model & Goals Midstream
+Evidence often shows a better revenue model than your initial guess—for example, starting with a `$29` digital workbook and discovering that display ads plus adjacent affiliates offer stronger upside. Concept Validator supports midstream adaptation without discarding valid research or fighting global Founder Profile defaults:
+- **Open to Evidence (Default) vs. Committed:** At Step 0 or inside **Adapt Model & Goals**, concepts default to *Open to Evidence*, prompting Pillars 1 and 5 to test your stated model while actively flagging stronger alternatives.
+- **Per-Concept Goal & Profile Overrides:** Override `Income Goal`, `Payback Horizon`, `Target Billing Models`, `Sales Willingness`, or the linked Founder Profile preset for one concept alone—eliminating false Red Flags (e.g., shifting a single concept from *Fast Cash* to *Compounding Organic* with *Passive Affiliate & Display Ads*).
+- **Adapt In-Place (`Rev N → N+1`):** Click **Adapt Model & Goals** in the workspace (or **Shift to This Model** directly on Pillar 5's Monetization Likelihood card) to edit fields or use AI Quick-Draft. Unchanged pillars stay valid (e.g., Pillar 2 timing and Pillar 3 customer pain notes), while only impacted pillars are flagged *Prior Model* and have their stale queries cleared.
+- **Three Non-Destructive Stale Pillar Actions:** Any flagged pillar offers **Regenerate Queries & Re-Run**, **Re-Evaluate Existing Evidence (`$0`)** (re-scores already-fetched Reddit/SERP data and field notes against the new model), or **Mark Still Valid**. Prior Founder Score Overrides are preserved by default unless you check the clear-override option.
+- **Research-Preserving Forking:** Switch the modal to **Fork Variant (Keep Research)** to spin off a side-by-side variant—carrying full pillars (e.g., P2/P3), raw evidence only (`$0` re-scoring), or starting fresh—and compare both models in `/compare`.
+
 ### AI Challenger Drawer (Devil's Advocate)
 Available on every pillar via **`Open Devil's Advocate`** in the top-right pillar header. Clicking it toggles the button to amber **`Hide Devil's Advocate`** and slides open Zone 3 on the right. The Challenger reads the active pillar's evidence, red flags, and your overrides—its job is to poke holes in your reasoning, highlight tensions between your notes and external data, and help you sharpen queries or test designs.
 

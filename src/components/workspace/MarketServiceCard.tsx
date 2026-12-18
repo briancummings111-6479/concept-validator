@@ -52,6 +52,19 @@ export function MarketServiceCard({
   const localPackCount = queries.filter((q) => q.has_local_pack).length;
   const hasLowDrData = queries.some((q) => typeof q.low_dr_count === "number");
   const totalLowDr = queries.reduce((sum, q) => sum + (q.low_dr_count || 0), 0);
+  const hasStrongLowDrData = queries.some(
+    (q) => typeof q.strong_low_dr_count === "number"
+  );
+  const totalStrongLowDr = queries.reduce(
+    (sum, q) => sum + (q.strong_low_dr_count || 0),
+    0
+  );
+  const hasListIntentData = queries.some(
+    (q) => typeof q.list_directory_count === "number"
+  );
+  const passingListIntentCount = queries.filter(
+    (q) => (q.list_directory_count ?? 0) >= 3
+  ).length;
   const totalForums = queries.reduce((sum, q) => sum + (q.forum_count || 0), 0);
   const avgAds =
     totalQueries > 0
@@ -104,6 +117,33 @@ export function MarketServiceCard({
                 title="Page 1 organic sites with Domain Authority (DR) <= 25 ('Mom & Pop' SERP proof)"
               >
                 Low-DR ≤25: <strong>{totalLowDr}</strong>
+              </span>
+            )}
+            {hasStrongLowDrData && (
+              <span
+                className={`rounded-md border px-2 py-1 font-medium ${
+                  totalStrongLowDr > 0
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+                title="Non-UGC organic sites in Top 5 with DR <= 15 (strong side-door proof)"
+              >
+                DR ≤15 Top 5: <strong>{totalStrongLowDr}</strong>
+              </span>
+            )}
+            {hasListIntentData && (
+              <span
+                className={`rounded-md border px-2 py-1 font-medium ${
+                  passingListIntentCount > 0
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+                title="Queries where >= 3 of Top 10 results are list/directory pages"
+              >
+                Dir Intent (≥3/10):{" "}
+                <strong>
+                  {passingListIntentCount}/{totalQueries}
+                </strong>
               </span>
             )}
             <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700">
@@ -173,6 +213,18 @@ export function MarketServiceCard({
                       <span>Low-DR ≤25: {q.low_dr_count}</span>
                     </>
                   )}
+                  {typeof q.strong_low_dr_count === "number" && (
+                    <>
+                      <span>·</span>
+                      <span>DR ≤15 (T5): {q.strong_low_dr_count}</span>
+                    </>
+                  )}
+                  {typeof q.list_directory_count === "number" && (
+                    <>
+                      <span>·</span>
+                      <span>Dir/List: {q.list_directory_count}/10</span>
+                    </>
+                  )}
                   <span>·</span>
                   <span>Forums: {q.forum_count}</span>
                 </div>
@@ -204,6 +256,22 @@ export function MarketServiceCard({
                       title="Page 1 organic sites with DR <= 25"
                     >
                       DR ≤25
+                    </th>
+                  )}
+                  {hasStrongLowDrData && (
+                    <th
+                      className="px-2 py-2 text-center font-semibold"
+                      title="Non-UGC Top-5 organic sites with DR <= 15"
+                    >
+                      DR ≤15 (T5)
+                    </th>
+                  )}
+                  {hasListIntentData && (
+                    <th
+                      className="px-2 py-2 text-center font-semibold"
+                      title="List/directory pages in Top 10"
+                    >
+                      Dir/List
                     </th>
                   )}
                   <th className="px-2 py-2 text-center font-semibold">
@@ -267,6 +335,36 @@ export function MarketServiceCard({
                         </span>
                       </td>
                     )}
+                    {hasStrongLowDrData && (
+                      <td className="px-2 py-2 text-center font-semibold">
+                        <span
+                          className={
+                            (q.strong_low_dr_count ?? 0) > 0
+                              ? "text-emerald-800"
+                              : "text-slate-600"
+                          }
+                        >
+                          {typeof q.strong_low_dr_count === "number"
+                            ? q.strong_low_dr_count
+                            : "—"}
+                        </span>
+                      </td>
+                    )}
+                    {hasListIntentData && (
+                      <td className="px-2 py-2 text-center font-semibold">
+                        <span
+                          className={
+                            (q.list_directory_count ?? 0) >= 3
+                              ? "text-emerald-800"
+                              : "text-slate-600"
+                          }
+                        >
+                          {typeof q.list_directory_count === "number"
+                            ? `${q.list_directory_count}/10`
+                            : "—"}
+                        </span>
+                      </td>
+                    )}
                     <td className="px-2 py-2 text-center font-semibold text-slate-800">
                       {q.forum_count}
                     </td>
@@ -318,6 +416,26 @@ export function MarketServiceCard({
                   </span>
                 )
               )}
+            </div>
+          </div>
+        )}
+
+      {/* Non-Aggregator Google Ads Buyers (Sponsor / Featured-Listing Prospects) */}
+      {snapshot.non_aggregator_advertisers &&
+        snapshot.non_aggregator_advertisers.length > 0 && (
+          <div className="min-w-0 border-t border-slate-100 pt-3">
+            <div className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
+              Direct Google Ads Advertisers (Sponsor Prospects)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {snapshot.non_aggregator_advertisers.map((domain) => (
+                <span
+                  key={domain}
+                  className="max-w-full rounded-full border border-emerald-200 bg-emerald-50/70 px-2.5 py-0.5 text-[11px] font-medium break-words text-emerald-900"
+                >
+                  {domain}
+                </span>
+              ))}
             </div>
           </div>
         )}

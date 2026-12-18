@@ -430,6 +430,24 @@ export function DirectoryHandoffModal({
                       </div>
                     )}
                   </div>
+                  {activeManifest.advertiser_prospects &&
+                    activeManifest.advertiser_prospects.length > 0 && (
+                      <div className="mt-2.5 border-t border-slate-100 pt-2">
+                        <div className="text-[11px] font-medium text-slate-500">
+                          Direct Sponsor Prospects (Google Ads):
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {activeManifest.advertiser_prospects.map((domain) => (
+                            <span
+                              key={domain}
+                              className="max-w-full break-words rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-900 ring-1 ring-emerald-200"
+                            >
+                              {domain}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 </div>
 
                 <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 break-words">
@@ -446,6 +464,21 @@ export function DirectoryHandoffModal({
                       </span>
                     ))}
                   </div>
+                  {activeManifest.tool_or_magnet_ideas &&
+                    activeManifest.tool_or_magnet_ideas.length > 0 && (
+                      <div className="mt-2.5 border-t border-slate-100 pt-2">
+                        <div className="text-[11px] font-medium text-slate-500">
+                          Tool / Link Magnet Ideas:
+                        </div>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-slate-700">
+                          {activeManifest.tool_or_magnet_ideas.map((idea) => (
+                            <li key={idea} className="break-words">
+                              {idea}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                 </div>
               </div>
 

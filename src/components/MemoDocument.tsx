@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { HydratedConcept } from "@/lib/concepts";
 import { getDesignationMeta } from "@/lib/designations";
+import { formatConceptGoalsForDisplay } from "@/lib/model-adaptation";
 import { ARCHETYPE_LABELS, PILLAR_TITLES } from "@/lib/pillars/definitions";
 import type {
   MonetizationPlayMode,
@@ -66,6 +67,11 @@ export function MemoDocument({
           <span className="max-w-full break-words rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
             {ARCHETYPE_LABELS[concept.businessArchetype]}
           </span>
+          {concept.modelRevision > 1 && (
+            <span className="rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-900">
+              Rev {concept.modelRevision}
+            </span>
+          )}
           {concept.founderVerdict && (
             <span
               className={`max-w-full break-words rounded-full border px-2.5 py-0.5 font-bold ${verdictBadgeClass(
@@ -197,7 +203,65 @@ export function MemoDocument({
             Concept Brief not yet completed.
           </p>
         )}
+
+        {(() => {
+          const goalItems = formatConceptGoalsForDisplay(concept.goals);
+          if (goalItems.length === 0) return null;
+          return (
+            <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50/40 p-3 text-xs">
+              <div className="mb-1.5 font-bold tracking-wide text-blue-950 uppercase">
+                Concept Goals &amp; Flexibility Overrides
+              </div>
+              <ul className="space-y-1 text-slate-800">
+                {goalItems.map((item) => (
+                  <li key={item.label} className="break-words [overflow-wrap:anywhere]">
+                    <strong>{item.label}:</strong> {item.value}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
       </section>
+
+      {/* Business Model Evolution (Pivot History) */}
+      {concept.pivotHistory.length > 0 && (
+        <section className="mt-6 min-w-0 print-break-inside-avoid">
+          <h2 className="border-b border-slate-200 pb-1.5 text-base font-bold text-slate-900">
+            Business Model Evolution
+          </h2>
+          <div className="mt-3 space-y-2 text-xs">
+            {concept.pivotHistory.map((entry) => (
+              <div
+                key={entry.id}
+                className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3 break-words"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">
+                    Rev {entry.revision}
+                    {entry.trigger_pillar
+                      ? ` · Triggered from Pillar ${entry.trigger_pillar}`
+                      : ""}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {new Date(entry.created_at).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </span>
+                </div>
+                <p className="mt-1 text-slate-800 [overflow-wrap:anywhere]">
+                  <strong>Reason:</strong> {entry.reason}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-600 [overflow-wrap:anywhere]">
+                  {entry.changes_summary}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Weighted Scorecard Summary */}
       <section className="mt-8 min-w-0 print-break-inside-avoid">
@@ -215,6 +279,11 @@ export function MemoDocument({
               <div className="flex items-start justify-between gap-2">
                 <span className="min-w-0 break-words font-semibold text-slate-900">
                   P{row.pillar_number}: {row.title}
+                  {row.is_stale && (
+                    <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                      Prior Model
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-[11px] font-medium text-slate-600">
                   {row.active_fatal_flags > 0
@@ -280,6 +349,11 @@ export function MemoDocument({
                 <tr key={row.pillar_number}>
                   <td className="py-2 pr-3 font-medium text-slate-900">
                     P{row.pillar_number}: {row.title}
+                    {row.is_stale && (
+                      <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                        Prior Model
+                      </span>
+                    )}
                     {row.override_reason && (
                       <div className="text-[11px] font-normal text-violet-700">
                         Override reason: {row.override_reason}
@@ -425,6 +499,12 @@ export function MemoDocument({
                                     : ""}
                                   {typeof q.low_dr_count === "number"
                                     ? ` · Low-DR ≤25: ${q.low_dr_count}`
+                                    : ""}
+                                  {typeof q.strong_low_dr_count === "number"
+                                    ? ` · DR ≤15 Top 5: ${q.strong_low_dr_count}`
+                                    : ""}
+                                  {typeof q.list_directory_count === "number"
+                                    ? ` · Dir/List: ${q.list_directory_count}/10`
                                     : ""}{" "}
                                   · {q.forum_count} forums (
                                   {q.dominant_result_type})
@@ -433,6 +513,17 @@ export function MemoDocument({
                             )}
                           </ul>
                         )}
+                        {p.synthesis.market_service_snapshot
+                          .non_aggregator_advertisers &&
+                          p.synthesis.market_service_snapshot
+                            .non_aggregator_advertisers.length > 0 && (
+                            <p className="mt-1.5 text-[11px] text-slate-700">
+                              <strong>Direct Google Ads Prospects:</strong>{" "}
+                              {p.synthesis.market_service_snapshot.non_aggregator_advertisers.join(
+                                ", "
+                              )}
+                            </p>
+                          )}
                       </div>
                     )}
 

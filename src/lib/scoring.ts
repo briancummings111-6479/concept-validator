@@ -14,6 +14,7 @@ export interface PillarScoreInput {
   founderScoreOverride: number | null;
   overrideReason: string | null;
   redFlags: RedFlagItem[];
+  isStale?: boolean;
 }
 
 export function normalizeWeights(
@@ -115,6 +116,7 @@ export function computeWeightedScorecard(
       active_fatal_flags: activeFatal,
       active_warning_flags: activeWarning,
       mitigated_flags: mitigated,
+      is_stale: Boolean(row?.isStale),
     });
   }
 

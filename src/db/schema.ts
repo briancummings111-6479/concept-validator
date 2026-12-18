@@ -17,9 +17,12 @@ export const concepts = sqliteTable(
     founderDesignation: text("founder_designation"), // promising | approved | rejected | null
     businessArchetype: text("business_archetype").notNull().default("other"),
     parentConceptId: text("parent_concept_id"),
-    forkReason: text("fork_reason"), // wedge_split | pivot_v2 | null
+    forkReason: text("fork_reason"), // wedge_split | pivot_v2 | model_pivot | null
     rawIntakeText: text("raw_intake_text").notNull().default(""),
     conceptBriefJson: text("concept_brief_json"), // JSON: ConceptBrief
+    conceptGoalsJson: text("concept_goals_json"), // JSON: ConceptGoals
+    modelRevision: integer("model_revision").notNull().default(1),
+    pivotHistoryJson: text("pivot_history_json").notNull().default("[]"), // JSON: ModelPivotEntry[]
     founderOverrideText: text("founder_override_text"),
     scorecardWeightsJson: text("scorecard_weights_json"), // JSON: ScorecardWeights
     aiBaselineScore: real("ai_baseline_score"),
@@ -62,6 +65,8 @@ export const pillarRuns = sqliteTable(
     aiScore: real("ai_score"),
     founderScoreOverride: real("founder_score_override"),
     overrideReason: text("override_reason"),
+    evaluatedModelRevision: integer("evaluated_model_revision"),
+    staleReason: text("stale_reason"),
     updatedAt: integer("updated_at").notNull(),
   },
   (table) => [

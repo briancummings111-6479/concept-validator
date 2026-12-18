@@ -29,6 +29,7 @@ interface ChallengerDrawerProps {
 const QUICK_PROMPTS = [
   "Attack my biggest blind spot on this pillar.",
   "Stress-test my founder assumptions against the raw evidence.",
+  "Should I shift the monetization model or goals based on this evidence?",
   "What concrete proof would change this score by +15 points?",
 ];
 
